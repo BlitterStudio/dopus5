@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.26 (15.11.2026)
+@$VER: Dopus5Guide 58.27 (04.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -2029,6 +2029,9 @@ In the archive lister:
     extract them to that lister's directory.  The archive itself is never
     changed, so Move does the same as Copy.
 
+Extracted files and drawers keep the date, protection bits and comment
+stored in the archive.
+
 Encrypted archives ask for the password.  To open archives in the lister
 they are in instead of a new one, use @{" XADOpenInLister " link "XADOpenInLister"}.
 
@@ -2061,6 +2064,9 @@ XADExtract is a command of xadopus.module.  It extracts the selected
 archives in the source lister into the directory of the destination
 lister, which is read again afterwards.  The Archive, XAD filetype runs
 it when you drag an archive to another lister.
+
+Extracted files and drawers keep the date, protection bits and comment
+stored in the archive.
 
 For a disk archive, such as a DMS file, XADExtract asks whether to extract
 the files on it or write it to a drive you pick.
