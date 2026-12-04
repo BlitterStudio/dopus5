@@ -266,6 +266,74 @@ static void UpdateTreeFromXADFileInfo(struct Tree *tree,
 	tree->xfi = xfi;
 }
 
+// xadFileUnArc() writes only the data: the date, protection bits and comment
+// stored in the archive are for the caller to restore
+static void XADSetFileAttributes(char *name, struct xadFileInfo *xfi)
+{
+	struct DateStamp ds;
+
+	if (!(xfi->xfi_Flags & XADFIF_NODATE) &&
+		!xadConvertDates(XAD_DATEXADDATE, (IPTR)&xfi->xfi_Date, XAD_GETDATEDATESTAMP, (IPTR)&ds, TAG_DONE))
+		SetFileDate(name, &ds);
+	SetProtection(name, xfi->xfi_Protection & ~FIBF_ARCHIVE);
+	if (xfi->xfi_Comment)
+		SetComment(name, xfi->xfi_Comment);
+}
+
+// Depth of a drawer entry at or below prefix (any entry when prefixlen is
+// 0), or -1 for entries that are not such a drawer
+static LONG XADDrawerDepth(struct xadFileInfo *xfi, char *prefix, ULONG prefixlen)
+{
+	char *name, *p;
+	LONG depth = 0;
+
+	if (XADFileInfoSkipListerEntry(xfi) || !XADFileInfoIsDirectory(xfi))
+		return -1;
+
+	name = xfi->xfi_FileName;
+	if (prefixlen && (strncmp(name, prefix, prefixlen) || (name[prefixlen] && name[prefixlen] != '/')))
+		return -1;
+
+	for (p = name; *p; p++)
+		if (*p == '/' && p[1])
+			depth++;
+	return depth;
+}
+
+// Every file written into a drawer moves the drawer's date, so drawers get
+// their attributes once all files are out, deepest first: restoring a drawer
+// can move its parent's date as well. prefix itself maps to dest.
+static void XADSetDrawerAttributes(struct xadFileInfo *list, char *prefix, char *dest, char *path, ULONG size)
+{
+	struct xadFileInfo *xfi;
+	ULONG prefixlen = strlen(prefix), len;
+	LONG depth, maxdepth = -1;
+	char *rest;
+
+	for (xfi = list; xfi; xfi = xfi->xfi_Next)
+		if ((depth = XADDrawerDepth(xfi, prefix, prefixlen)) > maxdepth)
+			maxdepth = depth;
+
+	for (; maxdepth >= 0; maxdepth--)
+	{
+		for (xfi = list; xfi; xfi = xfi->xfi_Next)
+		{
+			if (XADDrawerDepth(xfi, prefix, prefixlen) != maxdepth)
+				continue;
+
+			rest = xfi->xfi_FileName + prefixlen;
+			if (prefixlen && *rest)
+				rest++;
+			strcpy(path, dest);
+			if (*rest && !AddPart(path, rest, size))
+				continue;
+			if ((len = strlen(path)) && path[len - 1] == '/')
+				path[len - 1] = 0;
+			XADSetFileAttributes(path, xfi);
+		}
+	}
+}
+
 void BuildTree(struct xoData *data)
 {
 	struct xadFileInfo *xfi;
@@ -816,6 +884,9 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 						else if (err == XADERR_PASSWORD)
 							retry = PasswordReq(data);
 					} while (retry && !over);
+
+					if (err == XADERR_OK)
+						XADSetFileAttributes(FileName, tmp->xfi);
 				}
 				else
 				{
@@ -848,6 +919,7 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 									UnLock(dir);
 							}
 							else
+							{
 								do
 								{
 									retry = FALSE;
@@ -891,10 +963,16 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 									else if (err == XADERR_PASSWORD)
 										retry = PasswordReq(data);
 								} while (retry && !over);
+
+								if (err == XADERR_OK)
+									XADSetFileAttributes(TreeName, xfi);
+							}
 						}
 
 						xfi = xfi->xfi_Next;
 					}
+
+					XADSetDrawerAttributes(data->ArcInf->xai_FileInfo, Drawer, FileName, TreeName, 1024);
 				}
 				sprintf(data->buf, "lister select %s \"%s\" off", data->lists, FilePart(tmp->fib.fib_FileName));
 				DC_CALL4(infoptr,
@@ -1118,6 +1196,7 @@ BOOL ExtractF(struct xoData *data)
 				UnLock(dir);
 		}
 		else
+		{
 			do
 			{
 				retry = FALSE;
@@ -1161,8 +1240,14 @@ BOOL ExtractF(struct xoData *data)
 				else if (err == XADERR_PASSWORD)
 					retry = PasswordReq(data);
 			} while (retry && !over);
+
+			if (err == XADERR_OK)
+				XADSetFileAttributes(FileName, xfi);
+		}
 		xfi = xfi->xfi_Next;
 	}
+
+	XADSetDrawerAttributes(data->ArcInf->xai_FileInfo, "", data->listpath, FileName, sizeof(FileName));
 
 	return (over);
 }

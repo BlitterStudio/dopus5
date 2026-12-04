@@ -1,5 +1,5 @@
 [dopus5 next] Pens 4-7 on Opus's own screen hold the top four colours
-Program and configopus change; version bump deferred.
+Program, configopus and xadopus change; version bump deferred.
 
 - On its own screen with more than eight colours, Opus now also locks
   pens 4-7 to the last four system colours, as Workbench does with
@@ -19,6 +19,14 @@ Program and configopus change; version bump deferred.
   that checks whether the screen can close failed to start.  That
   process also no longer reads the main window, which a reset could
   close and free while it ran.
+
+- Files and drawers extracted by xadopus keep the date, protection
+  bits and comment stored in the archive, as with C:lha.  They were
+  all dated the time of extraction, with default protection and no
+  comment, because xadmaster.library writes only the data and leaves
+  the rest to the caller.  This covers XADExtract and copying out of
+  an archive lister.  As in Opus's own copy, the archive bit is
+  cleared.
 
 [dopus5 5.105] Release summary
 Program bumps to 5.105, library and modules to v73r9; the commands
