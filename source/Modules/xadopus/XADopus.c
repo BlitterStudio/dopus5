@@ -302,21 +302,28 @@ static LONG XADDrawerDepth(struct xadFileInfo *xfi, char *prefix, ULONG prefixle
 
 // Every file written into a drawer moves the drawer's date, so drawers get
 // their attributes once all files are out, deepest first: restoring a drawer
-// can move its parent's date as well. prefix itself maps to dest.
-static void XADSetDrawerAttributes(struct xadFileInfo *list, char *prefix, char *dest, char *path, ULONG size)
+// can move its parent's date as well. prefix itself maps to dest. Only the
+// entries before end were extracted (end is NULL after a complete run, or
+// the first entry not reached after an abort).
+static void XADSetDrawerAttributes(struct xadFileInfo *list,
+								   struct xadFileInfo *end,
+								   char *prefix,
+								   char *dest,
+								   char *path,
+								   ULONG size)
 {
 	struct xadFileInfo *xfi;
 	ULONG prefixlen = strlen(prefix), len;
 	LONG depth, maxdepth = -1;
 	char *rest;
 
-	for (xfi = list; xfi; xfi = xfi->xfi_Next)
+	for (xfi = list; xfi != end; xfi = xfi->xfi_Next)
 		if ((depth = XADDrawerDepth(xfi, prefix, prefixlen)) > maxdepth)
 			maxdepth = depth;
 
 	for (; maxdepth >= 0; maxdepth--)
 	{
-		for (xfi = list; xfi; xfi = xfi->xfi_Next)
+		for (xfi = list; xfi != end; xfi = xfi->xfi_Next)
 		{
 			if (XADDrawerDepth(xfi, prefix, prefixlen) != maxdepth)
 				continue;
@@ -972,7 +979,7 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 						xfi = xfi->xfi_Next;
 					}
 
-					XADSetDrawerAttributes(data->ArcInf->xai_FileInfo, Drawer, FileName, TreeName, 1024);
+					XADSetDrawerAttributes(data->ArcInf->xai_FileInfo, xfi, Drawer, FileName, TreeName, 1024);
 				}
 				sprintf(data->buf, "lister select %s \"%s\" off", data->lists, FilePart(tmp->fib.fib_FileName));
 				DC_CALL4(infoptr,
@@ -1247,7 +1254,7 @@ BOOL ExtractF(struct xoData *data)
 		xfi = xfi->xfi_Next;
 	}
 
-	XADSetDrawerAttributes(data->ArcInf->xai_FileInfo, "", data->listpath, FileName, sizeof(FileName));
+	XADSetDrawerAttributes(data->ArcInf->xai_FileInfo, xfi, "", data->listpath, FileName, sizeof(FileName));
 
 	return (over);
 }
