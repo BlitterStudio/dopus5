@@ -1127,3 +1127,6 @@ Explicit FTPS
 MSG_FTP_CONNECTION_SFTP (//)
 SFTP (SSH)
 ;
+MSG_FTP_TLS_NO_AMISSL (1347//)
+FTPS needs AmiSSL 6 or newer
+;

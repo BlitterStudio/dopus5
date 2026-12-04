@@ -96,6 +96,12 @@ each supported system.
 Directory Opus assigns `DOpus5:` to its own drawer when it starts, so
 copying the `DOpus5` drawer by hand also works for a new installation.
 
+FTPS and SFTP on AmigaOS 3 and AmigaOS 4 need
+[AmiSSL](https://github.com/jens-maus/amissl/releases) 6 or newer
+(`util/libs/AmiSSL-v6-OS3.lha` or `util/libs/AmiSSL-v6-OS4.lha` on
+Aminet). With an older AmiSSL only plain FTP connects; FTPS and SFTP
+connections report that AmiSSL 6 is needed.
+
 ## Building
 
 The project builds with cross-compilation toolchains. The recommended way is
@@ -121,9 +127,9 @@ binutils 2.47 build in `amigadev/crosstools:m68k-amigaos`. After an OS3 build,
 `make os3 verify-os3-stubs` (or `make os3-68000 verify-os3-stubs`) fails if a
 binary has such a stub. CI runs it for both OS3 targets.
 
-The images include the SDKs required by the FTP module: the AmiSSL 5 SDK,
-zlib and codesets on OS3; AmiSSL, zlib and codesets on OS4; and codesets on
-MorphOS, whose SDK provides OpenSSL and zlib.
+The images include the SDKs required by the FTP module: the AmiSSL 6 SDK,
+zlib and codesets on OS3; the AmiSSL 6 SDK, zlib and codesets on OS4; and
+codesets on MorphOS, whose SDK provides OpenSSL and zlib.
 
 The AROS aarch64 image uses Clang 18 with the large, non-PIC code model and
 links through AROS `collect-aros`; the other AROS images use GCC. The makefiles
@@ -141,7 +147,7 @@ working compiler, libc, and the platform SDK installed.
 Outside the images, the FTP module needs the same SDKs in your cross
 toolchain. For OS3 these are:
 
-- the AmiSSL 5 SDK (`AmiSSL-5.x-SDK.lha` from the
+- the AmiSSL 6 SDK (`AmiSSL-6.x-SDK.lha` from the
   [AmiSSL releases](https://github.com/jens-maus/amissl/releases)): copy
   `AmiSSL/Developer/include/*` into the compiler's include directory
   (`<prefix>/m68k-amigaos/include`) and

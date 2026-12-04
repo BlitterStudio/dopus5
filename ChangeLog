@@ -1,5 +1,6 @@
 [dopus5 next] Pens 4-7 on Opus's own screen hold the top four colours
-Program, configopus and xadopus change; version bump deferred.
+Program, configopus, xadopus and ftp.module change; version bump
+deferred.
 
 - On its own screen with more than eight colours, Opus now also locks
   pens 4-7 to the last four system colours, as Workbench does with
@@ -27,6 +28,14 @@ Program, configopus and xadopus change; version bump deferred.
   the rest to the caller.  This covers XADExtract and copying out of
   an archive lister.  As in Opus's own copy, the archive bit is
   cleared.
+
+- ftp.module on AmigaOS 3 and AmigaOS 4 is built with the AmiSSL 6
+  SDK (OpenSSL 4.1) and needs AmiSSL 6 or newer for FTPS and SFTP.
+  With an older AmiSSL, FTPS connections fail with "FTPS needs
+  AmiSSL 6 or newer" and SFTP connections with "SFTP needs AmiSSL 6
+  or newer"; plain FTP works as before.  The server name is now
+  checked through X509_VERIFY_PARAM_set1_host(), as OpenSSL 4
+  deprecates SSL_set1_host().
 
 [dopus5 5.105] Release summary
 Program bumps to 5.105, library and modules to v73r9; the commands
