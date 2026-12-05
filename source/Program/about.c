@@ -29,7 +29,9 @@ For more information on Directory Opus for Windows please see:
 short version_num = PROG_REVISION;
 char *version_string = "Magellan II  " STRI(PLATFORM);
 
-char *_version_str = "\0$VER: DirectoryOpus " PROG_STRING;
+// Nothing references the version string, so USED_VAR keeps LTO from
+// dropping it; without it the OS3 binary had no $VER for Version.
+const char USED_VAR _version_str[] = "\0$VER: DirectoryOpus " PROG_STRING;
 
 // Show about requester
 void show_about(struct Screen *screen, IPCData *ipc)
