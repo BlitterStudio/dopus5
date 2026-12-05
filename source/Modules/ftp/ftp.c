@@ -535,6 +535,11 @@ static const char *ftp_tls_failure_string(struct ftp_tls_session *session)
 	if (ftp_tls_failure_is_verify(session))
 		return GetString(locale, MSG_FTP_TLS_VERIFY_FAILED);
 
+#if defined(__amigaos3__) || defined(__amigaos4__)
+	if (ftp_tls_session_error(session) == FTP_TLS_ERROR_BACKEND)
+		return GetString(locale, MSG_FTP_TLS_NO_AMISSL);
+#endif
+
 	return GetString(locale, MSG_FTP_TLS_FAILED);
 }
 

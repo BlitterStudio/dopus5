@@ -381,7 +381,7 @@ static int ftp_tls_set_verify_name(SSL *ssl, const char *host)
 	if (X509_VERIFY_PARAM_set1_ip_asc(param, host))
 		return 1;
 
-	return SSL_set1_host(ssl, host);
+	return X509_VERIFY_PARAM_set1_host(param, host, 0);
 }
 
 static SSL_CTX *ftp_tls_new_context(int verify_peer, int *error)

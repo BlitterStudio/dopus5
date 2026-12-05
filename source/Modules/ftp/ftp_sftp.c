@@ -78,10 +78,15 @@ static void ftp_sftp_buffer_free(void *buffer)
 }
 
 static void ftp_sftp_connect_update(const struct ftp_sftp_connect_options *options, const char *text);
+static void ftp_sftp_set_detail(struct ftp_sftp_session *session, const char *text);
 
-static int ftp_sftp_libssh2_acquire(const struct ftp_sftp_connect_options *options)
+static int ftp_sftp_libssh2_acquire(struct ftp_sftp_session *session, const struct ftp_sftp_connect_options *options)
 {
 	int flags = 0;
+
+#if !defined(__amigaos3__) && !defined(__amigaos4__)
+	(void)session;
+#endif
 
 	if (ftp_sftp_libssh2_users > 0)
 	{
@@ -98,7 +103,12 @@ static int ftp_sftp_libssh2_acquire(const struct ftp_sftp_connect_options *optio
 #if defined(__amigaos3__) || defined(__amigaos4__) || defined(__MORPHOS__)
 	ftp_sftp_connect_update(options, "SFTP: Opening AmiSSL...");
 	if (!ftp_tls_backend_acquire())
+	{
+#if defined(__amigaos3__) || defined(__amigaos4__)
+		ftp_sftp_set_detail(session, "SFTP needs AmiSSL 6 or newer");
+#endif
 		return 0;
+	}
 
 	flags = LIBSSH2_INIT_NO_CRYPTO;
 #endif
@@ -1554,7 +1564,7 @@ int ftp_sftp_connect_with_options(struct ftp_sftp_session *session,
 	}
 
 	ftp_sftp_connect_update(options, "SFTP: Initializing SSH...");
-	if (!ftp_sftp_libssh2_acquire(options))
+	if (!ftp_sftp_libssh2_acquire(session, options))
 	{
 		ftp_sftp_set_error(session, FTP_SFTP_ERROR_BACKEND);
 		ftp_sftp_session_cleanup(session);

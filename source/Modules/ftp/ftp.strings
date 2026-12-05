@@ -392,6 +392,7 @@ modify it under the terms of the AROS Public License version 1.1.
 #define MSG_FTP_CONNECTION_STANDARD 1343
 #define MSG_FTP_CONNECTION_FTPS 1344
 #define MSG_FTP_CONNECTION_SFTP 1345
+#define MSG_FTP_TLS_NO_AMISSL 1347
 
 #endif /* CATCOMP_NUMBERS */
 
@@ -748,6 +749,7 @@ modify it under the terms of the AROS Public License version 1.1.
 #define MSG_FTP_CONNECTION_STANDARD_STR "Standard FTP"
 #define MSG_FTP_CONNECTION_FTPS_STR "Explicit FTPS"
 #define MSG_FTP_CONNECTION_SFTP_STR "SFTP (SSH)"
+#define MSG_FTP_TLS_NO_AMISSL_STR "FTPS needs AmiSSL 6 or newer"
 
 #endif /* CATCOMP_STRINGS */
 
@@ -1112,6 +1114,7 @@ static const struct CatCompArrayType CatCompArray[] =
     {MSG_FTP_CONNECTION_STANDARD,(STRPTR)MSG_FTP_CONNECTION_STANDARD_STR},
     {MSG_FTP_CONNECTION_FTPS,(STRPTR)MSG_FTP_CONNECTION_FTPS_STR},
     {MSG_FTP_CONNECTION_SFTP,(STRPTR)MSG_FTP_CONNECTION_SFTP_STR},
+    {MSG_FTP_TLS_NO_AMISSL,(STRPTR)MSG_FTP_TLS_NO_AMISSL_STR},
 };
 
 #endif /* CATCOMP_ARRAY */
@@ -1818,6 +1821,8 @@ static const char CatCompBlock[] =
     MSG_FTP_CONNECTION_FTPS_STR "\x00"
     "\x00\x00\x05\x41\x00\x0C"
     MSG_FTP_CONNECTION_SFTP_STR "\x00\x00"
+    "\x00\x00\x05\x43\x00\x1E"
+    MSG_FTP_TLS_NO_AMISSL_STR "\x00\x00"
 };
 
 #endif /* CATCOMP_BLOCK */
