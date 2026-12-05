@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.28 (04.12.2026)
+@$VER: Dopus5Guide 58.29 (05.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -1125,7 +1125,7 @@ will be allowed.
 FTPSetVar             VAR, VALUE/F
 
   The @{b}FTPSetVar@{ub} command lets you set the value of the internal
-  OpusFTP�variables.
+  OpusFTP variables.
 
   * Note that this command can be used only with Arexx at present.
     See the provided buttons for examples of use.
@@ -1141,25 +1141,25 @@ FTPSetVar             VAR, VALUE/F
 
   * @{b}LogFile [name]@{ub}
     If name is specified, a new log will be opened using the new
-    name.�If a log was already open, it will be closed. If no name is
-    specified,�the log will be toggled between open/closed using the
-    original name in�the configuration file:
+    name. If a log was already open, it will be closed. If no name is
+    specified, the log will be toggled between open/closed using the
+    original name in the configuration file:
 
   FTPSetVar LogFile "CON:////FTP Log"
   FTPSetVar LogFile
 
   * @{b}Debug [n]@{ub}
     If n is provided, the debugging level will be set to this new
-    value.�If n is not provided, the debugging level will be toggled
-    between 0�and 1. n must be a decimal integer:
+    value. If n is not provided, the debugging level will be toggled
+    between 0 and 1. n must be a decimal integer:
 
   FTPSetVar Debug 1
   FTPSetVar Debug
 
   * @{b}Timeout n@{ub}
     n must be provided. This sets the maximum number of seconds
-    OpusFTP�will wait for replies from the server before giving up
-    and�disconnecting:
+    OpusFTP will wait for replies from the server before giving up
+    and disconnecting:
 
   FTPSetVar Timeout 60
 
@@ -3914,11 +3914,11 @@ press Modify to choose its foreground and background colours.
 
 Besides the system and user pens, each element can have a custom colour
 of its own. In the Select Colours requester it is the square after the
-user pens: select it and set its colour with the red, green and blue
-sliders below the palette. Custom colours apply to every element: file
-and directory entries, selected entries, the source and destination
-title bars, devices, assigns, the free space gauge, tooltips and
-alternate rows.
+user pens: select it and set its colour with the R, G and B sliders
+under the "Custom" caption below the palette. Custom colours apply to
+every element: file and directory entries, selected entries, the source
+and destination title bars, devices, assigns, the free space gauge,
+tooltips and alternate rows.
 
 Each custom colour takes a free pen on the screen. If no pen is free when
 a lister opens, the closest existing colour is used. If no pen is free

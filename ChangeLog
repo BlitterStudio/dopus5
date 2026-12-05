@@ -1,6 +1,59 @@
-[dopus5 next] Pens 4-7 on Opus's own screen hold the top four colours
-Program, configopus, xadopus and ftp.module change; version bump
-deferred.
+[dopus5 5.106] Release summary
+Program bumps to 5.106, library and modules to v73r10, commands to
+v65r7.  FTPS and SFTP on AmigaOS 3 and 4 now need AmiSSL 6.  The
+release also lets Opus close again when IPrefs resets the Workbench
+screen, keeps answering CloseWorkBench() after a reset, keeps the
+MagicWB icon colours right on Opus's own screen, labels the custom
+colour in Select Colours, and keeps file dates, protection bits and
+comments when xadopus extracts.  The detailed entries for each change
+follow this summary.
+
+Program:
+- Opus closes for an IPrefs Workbench screen reset again; it did not
+  recognise the requester IPrefs opens (#252).
+- Opus keeps answering CloseWorkBench() after a reset, refresh or
+  reveal reopened the display while Opus was closed for one, and
+  after the close check failed to start (#255, #256).
+- On its own screen with more than eight colours, Opus locks pens 4-7
+  to the last four system colours, so MagicWB icons get the right
+  colours (#254).
+- On AmigaOS 3, DirectoryOpus has a version string again, so Version
+  and other version checks can read it (#260).
+
+Modules:
+- ftp: built with the AmiSSL 6 SDK (OpenSSL 4.1).  FTPS and SFTP on
+  AmigaOS 3 and 4 need AmiSSL 6 or newer and say so when it is
+  missing; plain FTP is unchanged (#259).
+- xadopus: extracted files and drawers keep the date, protection bits
+  and comment stored in the archive (#258).
+- configopus: Select Colours labels the custom colour and its red,
+  green and blue sliders (#253, issue #251); the palette editor sets
+  pens 4-7 along with the top four (#254).
+
+Commands:
+- ViewFont: the copyright sign in its About requester is shown again
+  (#252).
+
+Build:
+- OS3 and OS4 are built from toolchain images that carry the AmiSSL
+  6.2 SDK (#259).
+
+Documentation:
+- DOpus5.guide 58.29: the Lister Colours node describes the new
+  Select Colours labels, and eight characters in the FTPSetVar node
+  that a lossy re-encode had turned into U+FFFD are spaces again.
+  The README lists AmiSSL 6 as the requirement for FTPS and SFTP.
+
+Versioning notes:
+- PROG_REVISION moves 105 -> 106.
+- Global LIB_REVISION moves 9 -> 10 (dopus5.library and all modules
+  ship at v73r10; dopus5.library itself has no code changes).
+- CMD_REVISION moves 6 -> 7: ViewFont changed.
+
+2026-12-05 by Dimitris Panokostas <midwan@gmail.com>
+
+[dopus5 5.106] Pens 4-7 on Opus's own screen hold the top four colours
+Program and configopus change; ships in 5.106.
 
 - On its own screen with more than eight colours, Opus now also locks
   pens 4-7 to the last four system colours, as Workbench does with
@@ -10,6 +63,9 @@ deferred.
   The Environment palette editor changes them along with the top
   four.  On a 16 colour screen this leaves four pens for user pens
   of their own instead of eight; the others use the closest colour.
+
+[dopus5 5.106] CloseWorkBench() requests after a reset (#255, #256)
+Program change; ships in 5.106.
 
 - Opus could stop closing for CloseWorkBench() for good.  A reset,
   refresh or reveal that reopened the display after Opus had closed
@@ -21,6 +77,39 @@ deferred.
   process also no longer reads the main window, which a reset could
   close and free while it ran.
 
+[dopus5 5.106] Program version string on AmigaOS 3 (#260)
+Program change; ships in 5.106.
+
+- The OS3 builds of DirectoryOpus had no $VER string, so Version and
+  other version checks found nothing; 5.105 was affected too.  The
+  string is not referenced anywhere, and GCC 16's LTO removed it.  It
+  is now declared USED_VAR, like the commands' version strings.
+
+[dopus5 5.106] IPrefs reset requester recognised again (#252)
+Program and ViewFont change; ships in 5.106.
+
+- The IPrefs and sysihack task names and the copyright sign in
+  ViewFont's About requester had been stored as UTF-8 replacement
+  characters after a lossy re-encode of the Latin-1 sources.  Opus
+  then did not recognise the "Intuition is attempting to reset the
+  Workbench screen" requester as IPrefs', counted it as a foreign
+  window and stayed open, and Retry repeated the loop, so the reset
+  never completed.  The three strings are now written as hex
+  escapes, so they no longer depend on how the file is encoded.
+
+[dopus5 5.106] Custom colour labelled in Select Colours (issue #251)
+configopus change; ships in 5.106.
+
+- On screens with a free pen, Select Colours shows the element's
+  custom colour as a square after the user pens, set with the three
+  sliders below the palette, but nothing said so and on RTG screens
+  it looked like a stray pen.  The sliders now have a "Custom"
+  caption and R, G and B labels; the window is one row taller.  The
+  new strings are not translated yet and show in English.
+
+[dopus5 5.106] xadopus keeps file attributes on extraction (#258)
+xadopus change; ships in 5.106.
+
 - Files and drawers extracted by xadopus keep the date, protection
   bits and comment stored in the archive, as with C:lha.  They were
   all dated the time of extraction, with default protection and no
@@ -29,6 +118,9 @@ deferred.
   an archive lister.  As in Opus's own copy, the archive bit is
   cleared.
 
+[dopus5 5.106] FTP module built with the AmiSSL 6 SDK (#259)
+ftp.module and build change; ships in 5.106.
+
 - ftp.module on AmigaOS 3 and AmigaOS 4 is built with the AmiSSL 6
   SDK (OpenSSL 4.1) and needs AmiSSL 6 or newer for FTPS and SFTP.
   With an older AmiSSL, FTPS connections fail with "FTPS needs
@@ -36,6 +128,8 @@ deferred.
   or newer"; plain FTP works as before.  The server name is now
   checked through X509_VERIFY_PARAM_set1_host(), as OpenSSL 4
   deprecates SSL_set1_host().
+- The OS3 and OS4 CI builds use toolchain images that carry the
+  AmiSSL 6.2 SDK.
 
 [dopus5 5.105] Release summary
 Program bumps to 5.105, library and modules to v73r9; the commands
