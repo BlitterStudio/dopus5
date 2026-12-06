@@ -1,3 +1,10 @@
+[dopus5 next] Show the level beside the Select Colours sliders
+Configopus change; version bump deferred.
+
+- The red, green and blue sliders in Select Colours show their level
+  (0-255 on true-colour screens), as the palette editor does; the
+  requester is four characters wider to make room (issue #251).
+
 [dopus5 next] Space out the custom colour sliders
 Configopus change; version bump deferred.
 
