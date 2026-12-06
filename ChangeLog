@@ -1,3 +1,14 @@
+[dopus5 next] Fix WBPattern picture placement and fallback
+Program change; version bump deferred.
+
+- With backgrounds and Use WBPattern Prefs enabled, Opus honours
+  WBPattern's Centered setting on the desktop and in icon-mode listers.
+  Scaled and Interpolated both use Opus scaling on the desktop. The
+  default remains tiled.
+- If an alternate WBPattern prefs file is missing, Opus uses the
+  Workbench settings until the file appears. Opus switches to the file
+  automatically on filesystems that support change notifications.
+
 [dopus5 next] Translate five Settings labels
 Configopus catalog change; version bump deferred.
 

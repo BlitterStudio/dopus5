@@ -38,6 +38,7 @@ void GetPattern(PatternData *pattern, struct Screen *screen, ULONG border_col)
 	// Initially make invalid
 	pattern->valid = FALSE;
 	pattern->border_pen = 0;
+	pattern->border_from_comment = FALSE;
 
 	// Set screen pointer
 	pattern->screen = screen;
@@ -308,6 +309,7 @@ void GetPattern(PatternData *pattern, struct Screen *screen, ULONG border_col)
 					// Border
 					else if (val == 8)
 					{
+						pattern->border_from_comment = TRUE;
 						// Off?
 						rexx_skip_space(&args);
 						if (rexx_match_keyword(&args, on_off_strings2, 0) == 0)
@@ -448,6 +450,7 @@ void FreePattern(PatternData *pattern)
 {
 	// Mark as invalid
 	pattern->valid = FALSE;
+	pattern->border_from_comment = FALSE;
 
 	// Free object
 	if (pattern->object)

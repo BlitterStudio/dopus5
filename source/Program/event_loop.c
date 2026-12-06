@@ -50,6 +50,7 @@ void event_loop()
 	struct DateStamp last_janitor;
 	struct MinList notify_list;
 	ULONG seed = 1;
+	BOOL pattern_reload_pending = FALSE;
 
 	// Open timer for drag deadlock checking and menu updating
 	if (!(drag_timer = AllocTimer(UNIT_VBLANK, 0)) || !(menu_timer = AllocTimer(UNIT_VBLANK, drag_timer->port)) ||
@@ -187,13 +188,7 @@ void event_loop()
 				// Pattern changed?
 				case NOTIFY_PATTERN_CHANGED:
 
-					// Ignore if iconified, or pattern disabled
-					if (GUI->window && !(environment->env->display_options & DISPOPTF_NO_BACKDROP) &&
-						environment->env->display_options & DISPOPTF_USE_WBPATTERN)
-					{
-						// Launch process to read pattern
-						misc_startup(NAME_PATTERNS, CMD_REMAP_PATTERNS, 0, 0, TRUE);
-					}
+					pattern_reload_pending = TRUE;
 					break;
 
 				// Modules changed?
@@ -552,6 +547,16 @@ void event_loop()
 
 			// Reply to the message
 			IPC_Reply(ipc_msg);
+		}
+
+		// A prefs change may arrive while the current pattern is still loading.
+		// The worker's IPC_GOODBYE wakes this loop once it has left the list.
+		if (pattern_reload_pending && !IPC_FindProc(&GUI->process_list, NAME_PATTERNS, FALSE, 0))
+		{
+			pattern_reload_pending = FALSE;
+			if (!quit_flag && GUI->window && !(environment->env->display_options & DISPOPTF_NO_BACKDROP) &&
+				(environment->env->display_options & DISPOPTF_USE_WBPATTERN))
+				misc_startup(NAME_PATTERNS, CMD_REMAP_PATTERNS, 0, 0, FALSE);
 		}
 
 		// Icon notification

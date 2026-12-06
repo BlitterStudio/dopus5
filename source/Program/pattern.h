@@ -65,8 +65,10 @@ typedef struct PatternData
 
 	struct Screen *screen;	// Screen pattern is displayed on
 
-	ULONG flags;	  // FastIPrefs flags
-	short precision;  // Precision type
+	ULONG flags;		  // Effective pattern flags
+	ULONG picture_layout; // Requested layout, before picture comment overrides
+	short precision;	  // Precision type
+	BOOL border_from_comment;
 } PatternData;
 
 #define PATF_LOCK 0x00000002

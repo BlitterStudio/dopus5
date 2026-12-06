@@ -80,6 +80,7 @@ void quit(BOOL script)
 
 		// Stop notifications
 		stop_file_notify(GUI->pattern_notify);
+		stop_file_notify(GUI->pattern_fallback_notify);
 		stop_file_notify(GUI->font_notify);
 		stop_file_notify(GUI->modules_notify);
 		stop_file_notify(GUI->commands_notify);
