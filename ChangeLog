@@ -1,3 +1,9 @@
+[dopus5 next] Space out the custom colour sliders
+Configopus change; version bump deferred.
+
+- Select Colours gives the foreground and background RGB sliders
+  more room. The sliders grow with the screen font (issue #251).
+
 [dopus5 5.106] Release summary
 Program bumps to 5.106, library and modules to v73r10, commands to
 v65r7.  FTPS and SFTP on AmigaOS 3 and 4 now need AmiSSL 6.  The

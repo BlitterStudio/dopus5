@@ -3,7 +3,7 @@
 // Palette box window dimensions
 ConfigWindow _palette_box_window = {{POS_RIGHT_JUSTIFY, POS_RIGHT_JUSTIFY, 16, 5}, {0, 0, 76, 28}},
 
-			 _palette_box_cust_window = {{POS_RIGHT_JUSTIFY, POS_RIGHT_JUSTIFY, 20, 8}, {0, 0, 74, 66}};
+			 _palette_box_cust_window = {{POS_RIGHT_JUSTIFY, POS_RIGHT_JUSTIFY, 22, 11}, {0, 0, 74, 62}};
 
 // Tag lists
 struct TagItem _palette_box_tags[] = {{GTCustom_LayoutRel, GAD_PALETTE_LAYOUT}, {TAG_END, 0}},
@@ -55,7 +55,7 @@ ObjectDef
 		{OD_AREA,
 		 0,
 		 {0, 0, SIZE_MAXIMUM, SIZE_MAX_LESS - 1},
-		 {2, 2, -2, -10},
+		 {2, 2, -2, -14},
 		 0,
 		 AREAFLAG_RECESSED | AREAFLAG_ERASE,
 		 GAD_PALETTE_LAYOUT,
@@ -64,7 +64,7 @@ ObjectDef
 		// Foreground
 		{OD_GADGET,
 		 PALETTE_KIND,
-		 {0, 1, 10, 5},
+		 {0, 1, 11, 5},
 		 {4, 4, 24, 8},
 		 MSG_PALETTE_FOREGROUND,
 		 PLACETEXT_ABOVE,
@@ -74,7 +74,7 @@ ObjectDef
 		// Background
 		{OD_GADGET,
 		 PALETTE_KIND,
-		 {10, 1, 10, 5},
+		 {11, 1, 11, 5},
 		 {36, 4, 24, 8},
 		 MSG_PALETTE_BACKGROUND,
 		 PLACETEXT_ABOVE,
@@ -82,16 +82,16 @@ ObjectDef
 		 _palette_box_tags},
 
 		// Custom colour caption foreground
-		{OD_TEXT, TEXTPEN, {0, 6, 10, 1}, {4, 14, 24, 0}, MSG_PALETTE_CUSTOM, TEXTFLAG_CENTER, 0, _palette_box_tags},
+		{OD_TEXT, TEXTPEN, {0, 6, 11, 1}, {4, 14, 24, 0}, MSG_PALETTE_CUSTOM, TEXTFLAG_CENTER, 0, _palette_box_tags},
 
 		// Custom colour caption background
-		{OD_TEXT, TEXTPEN, {10, 6, 10, 1}, {36, 14, 24, 0}, MSG_PALETTE_CUSTOM, TEXTFLAG_CENTER, 0, _palette_box_tags},
+		{OD_TEXT, TEXTPEN, {11, 6, 11, 1}, {36, 14, 24, 0}, MSG_PALETTE_CUSTOM, TEXTFLAG_CENTER, 0, _palette_box_tags},
 
 		// Red slider foreground
 		{OD_GADGET,
 		 SLIDER_KIND,
-		 {2, 7, 8, 0},
-		 {4, 16, 24, 10},
+		 {2, 7, 9, 1},
+		 {4, 20, 24, 4},
 		 MSG_PALETTE_RED,
 		 PLACETEXT_LEFT,
 		 GAD_PALETTE_RED_FORE,
@@ -100,8 +100,8 @@ ObjectDef
 		// Green slider foreground
 		{OD_GADGET,
 		 SLIDER_KIND,
-		 {2, 7, 8, 0},
-		 {4, 27, 24, 10},
+		 {2, 8, 9, 1},
+		 {4, 28, 24, 4},
 		 MSG_PALETTE_GREEN,
 		 PLACETEXT_LEFT,
 		 GAD_PALETTE_GREEN_FORE,
@@ -110,8 +110,8 @@ ObjectDef
 		// Blue slider foreground
 		{OD_GADGET,
 		 SLIDER_KIND,
-		 {2, 7, 8, 0},
-		 {4, 38, 24, 10},
+		 {2, 9, 9, 1},
+		 {4, 36, 24, 4},
 		 MSG_PALETTE_BLUE,
 		 PLACETEXT_LEFT,
 		 GAD_PALETTE_BLUE_FORE,
@@ -120,8 +120,8 @@ ObjectDef
 		// Red slider background
 		{OD_GADGET,
 		 SLIDER_KIND,
-		 {12, 7, 8, 0},
-		 {36, 16, 24, 10},
+		 {13, 7, 9, 1},
+		 {36, 20, 24, 4},
 		 MSG_PALETTE_RED,
 		 PLACETEXT_LEFT,
 		 GAD_PALETTE_RED_BACK,
@@ -130,8 +130,8 @@ ObjectDef
 		// Green slider background
 		{OD_GADGET,
 		 SLIDER_KIND,
-		 {12, 7, 8, 0},
-		 {36, 27, 24, 10},
+		 {13, 8, 9, 1},
+		 {36, 28, 24, 4},
 		 MSG_PALETTE_GREEN,
 		 PLACETEXT_LEFT,
 		 GAD_PALETTE_GREEN_BACK,
@@ -140,8 +140,8 @@ ObjectDef
 		// Blue slider background
 		{OD_GADGET,
 		 SLIDER_KIND,
-		 {12, 7, 8, 0},
-		 {36, 38, 24, 10},
+		 {13, 9, 9, 1},
+		 {36, 36, 24, 4},
 		 MSG_PALETTE_BLUE,
 		 PLACETEXT_LEFT,
 		 GAD_PALETTE_BLUE_BACK,
