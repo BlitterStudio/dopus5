@@ -153,7 +153,8 @@ typedef struct
 	struct RastPort drag_screen_rp;
 
 	struct NotifyRequest *filetype_notify;	// Filetype notification
-	struct NotifyRequest *pattern_notify;	// Pattern file notification
+	struct NotifyRequest *pattern_notify;		   // Alternate WBPattern file notification
+	struct NotifyRequest *pattern_fallback_notify; // Default WBPattern file notification
 	struct NotifyRequest *font_notify;		// Font prefs notification
 
 	IPCData *hide_clock;  // Hide stuff

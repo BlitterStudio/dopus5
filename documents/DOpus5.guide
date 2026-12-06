@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.31 (06.12.2026)
+@$VER: Dopus5Guide 58.32 (06.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -3499,17 +3499,21 @@ tiled, centred or stretched to fit, and the remapping used for each
 picture.  The border colour for a picture smaller than the screen size, can
 also be selected.  See your Opus manual for more detailed information.
 
-If Use WBPattern Prefs is selected you should specify in the string
-gadget below the name of a preferences file created with the WBPattern
-program which came with Workbench.
+Turn on Enable Backgrounds and Use WBPattern Prefs to use WBPattern
+settings. Leave the filename field blank to use the current Workbench
+settings, or enter the name of an alternate WBPattern preferences file.
 
-To the right of the name field there is a gadget with an exclamation mark
-(!) which will call the standard WBPattern preferences editor for you.
-Use the editor to create the display you require, SaveAs the settings
-under the name (e.g. "envarc:DOPatern.prefs"), then use this for Opus.
+The exclamation mark (!) to the right of the field opens the WBPattern
+preferences editor. Use Save As to save your settings under a different
+name (e.g. "envarc:DOPatern.prefs"), then enter that name in the field.
 
-NOTE: The backdrop pattern will use the current Workbench pattern unless you
-have entered a specific WBPrefs filename.
+If the named file is missing, Opus uses the current Workbench settings.
+On filesystems that support change notifications, Opus switches to the
+named file when it appears.
+
+Opus honours WBPattern's Centered setting on the desktop and in
+icon-mode listers. On the desktop, Scaled and Interpolated both use
+Opus's normal scaling. Opus tiles the picture by default.
 
 Default Theme Path:
 This string gadget allows you to enter the path that Opus will use for

@@ -27,6 +27,12 @@ For more information on Directory Opus for Windows please see:
 #define DISPLAY_FIP_KNOWN_MASK \
 	(PATF_LOCK | PATF_RANDOM | PATF_STRETCH | PATF_CENTER | PATF_TILE | PATF_FILL | 0x03000000 | 0x00030000)
 
+// Picture layout bits in the AmigaOS WBPattern PTRN flags.
+#define DISPLAY_WBP_LAYOUT_MASK 0x3000
+#define DISPLAY_WBP_CENTERED 0x1000
+#define DISPLAY_WBP_SCALED 0x2000
+#define DISPLAY_WBP_INTERPOLATED 0x3000
+
 static ULONG display_prepare_fastiprefs_flags(ULONG flags)
 {
 #ifdef __AROS__
@@ -101,6 +107,59 @@ static void display_prepare_wbpattern_data(struct WBPatternPrefs *prefs, char *d
 #endif
 }
 
+static ULONG display_wbpattern_layout(UWORD prefs_flags, ULONG fastiprefs_flags, short which)
+{
+	switch (prefs_flags & DISPLAY_WBP_LAYOUT_MASK)
+	{
+	case DISPLAY_WBP_CENTERED:
+		return PATF_CENTER;
+	case DISPLAY_WBP_SCALED:
+	case DISPLAY_WBP_INTERPOLATED:
+		return (which == PATTERN_MAIN) ? PATF_STRETCH : 0;
+	}
+
+	if (which == PATTERN_MAIN && (fastiprefs_flags & PATF_STRETCH))
+		return PATF_STRETCH;
+	return fastiprefs_flags & PATF_CENTER;
+}
+
+static void display_watch_pattern(struct NotifyRequest **watch, char *path)
+{
+	if (*watch && (!path || stricmp((*watch)->nr_Name, path) != 0))
+	{
+		stop_file_notify(*watch);
+		*watch = 0;
+	}
+	if (path && !*watch)
+		*watch = start_file_notify(path, NOTIFY_PATTERN_CHANGED, GUI->appmsg_port);
+}
+
+static char *display_wbpattern_file(void)
+{
+	char *fallback =
+		(((struct Library *)IntuitionBase)->lib_Version < 39) ? "env:sys/wb.pat" : "env:sys/wbpattern.prefs";
+	char *custom = environment->env->backdrop_prefs;
+	BPTR lock = 0;
+
+	// Keep watching an alternate path even while it does not exist.
+	if (*custom && stricmp(custom, fallback) != 0)
+	{
+		display_watch_pattern(&GUI->pattern_notify, custom);
+		lock = Lock(custom, ACCESS_READ);
+	}
+	else
+		display_watch_pattern(&GUI->pattern_notify, 0);
+
+	if (lock)
+	{
+		UnLock(lock);
+		display_watch_pattern(&GUI->pattern_fallback_notify, 0);
+		return custom;
+	}
+	display_watch_pattern(&GUI->pattern_fallback_notify, fallback);
+	return fallback;
+}
+
 // Take the pattern lock (see close_display()). FALSE, without the lock, if the
 // screen has gone: patterns are freed with it, and display_open() starts a new
 // pattern process for the next display, as this one may still be in the list
@@ -167,6 +226,8 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 	short change = 0;
 	ULONG flags = 0;
 	ULONG generation;
+	ULONG options;
+	BOOL use_wbpattern;
 
 	// Display closed (or closing)?
 	if (!display_lock_pattern())
@@ -189,8 +250,16 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 		}
 	}
 
+	options = environment->env->display_options;
+	use_wbpattern = (options & DISPOPTF_USE_WBPATTERN) != 0;
+	if (!use_wbpattern || (options & DISPOPTF_NO_BACKDROP))
+	{
+		display_watch_pattern(&GUI->pattern_notify, 0);
+		display_watch_pattern(&GUI->pattern_fallback_notify, 0);
+	}
+
 	// Pattern disabled?
-	if (environment->env->display_options & DISPOPTF_NO_BACKDROP)
+	if (options & DISPOPTF_NO_BACKDROP)
 	{
 		// No main backdrop to wait for
 		GUI->pattern_main_pending = FALSE;
@@ -219,28 +288,9 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 	}
 
 	// Use pattern prefs?
-	if (environment->env->display_options & DISPOPTF_USE_WBPATTERN)
+	if (use_wbpattern)
 	{
-		// End pattern notification
-		stop_file_notify(GUI->pattern_notify);
-
-		// Get filename
-
-		filename = (((struct Library *)IntuitionBase)->lib_Version < 39) ? "env:sys/wb.pat" : "env:sys/wbpattern.prefs";
-
-		// User-specified file?
-		if (environment->env->backdrop_prefs[0])
-		{
-			BPTR lock;
-
-			// Does file exist?
-			if ((lock = Lock(environment->env->backdrop_prefs, ACCESS_READ)))
-			{
-				// Yep
-				UnLock(lock);
-				filename = environment->env->backdrop_prefs;
-			}
-		}
+		filename = display_wbpattern_file();
 
 		// Initialise pattern and data pointers
 		for (a = 0; a < NUM_PATTERNS; a++)
@@ -339,9 +389,6 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 			// Close file
 			Close(file);
 		}
-
-		// Start notification of wbpattern prefs
-		GUI->pattern_notify = start_file_notify(filename, NOTIFY_PATTERN_CHANGED, GUI->appmsg_port);
 	}
 
 	// Otherwise, under 39 user-defined pictures
@@ -392,11 +439,12 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 	// Go through both patterns
 	for (a = 0; a < NUM_PATTERNS; a++)
 	{
-		BOOL diff = 0;
+		short diff = 0;
 		short precision = 0;
+		ULONG layout = 0;
 
 		// Using Opus settings?
-		if (!(environment->env->display_options & DISPOPTF_USE_WBPATTERN))
+		if (!use_wbpattern)
 		{
 			// Get precision
 			if (GUI->env_BackgroundFlags[a] & ENVBF_PRECISION_NONE)
@@ -407,13 +455,19 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 				precision = 1;
 			else if (GUI->env_BackgroundFlags[a] & ENVBF_PRECISION_EXACT)
 				precision = 3;
+
+			if (a == PATTERN_MAIN && (GUI->env_BackgroundFlags[a] & ENVBF_STRETCH_PIC))
+				layout = PATF_STRETCH;
+			else if (GUI->env_BackgroundFlags[a] & ENVBF_CENTER_PIC)
+				layout = PATF_CENTER;
 		}
 
 		// Maybe set in prefs
 		else
 		{
-			// Get precision
-			precision = (a == 0) ? PATF_WB_MODE(flags) : PATF_LISTER_MODE(flags);
+			precision = (a == PATTERN_MAIN) ? PATF_WB_MODE(flags) : PATF_LISTER_MODE(flags);
+			if (!(pattern[a].wbp_Flags & WBPF_PATTERN))
+				layout = display_wbpattern_layout(pattern[a].wbp_Flags, flags, a);
 		}
 
 		// Valid data?
@@ -462,8 +516,8 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 			// Picture?
 			else
 			{
-				// Different name for picture, or it's random?
-				if (strcmp(data[a], GUI->pattern[a].data) != 0 || GUI->pattern[a].random)
+				// Reload after a failed decode, for a new filename, or for random pictures.
+				if (!GUI->pattern[a].bitmap || strcmp(data[a], GUI->pattern[a].data) != 0 || GUI->pattern[a].random)
 				{
 					diff = 1;
 				}
@@ -474,21 +528,10 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 					diff = 1;
 				}
 
-				// Stretching changed?
-				else if (a == 0 && (((GUI->env_BackgroundFlags[a] & ENVBF_STRETCH_PIC) &&
-									 !(GUI->pattern[a].flags & PATF_STRETCH)) ||
-									!((GUI->env_BackgroundFlags[a] & ENVBF_STRETCH_PIC) &&
-									  (GUI->pattern[a].flags & PATF_STRETCH))))
-				{
+				// Reload even if only the layout changed: stretching replaces the bitmap,
+				// and picture comments can override the requested layout.
+				else if (layout != GUI->pattern[a].picture_layout)
 					diff = 1;
-				}
-
-				// Centering changed?
-				else if (((GUI->env_BackgroundFlags[a] & ENVBF_CENTER_PIC) && !(GUI->pattern[a].flags & PATF_CENTER)) ||
-						 !((GUI->env_BackgroundFlags[a] & ENVBF_CENTER_PIC) && (GUI->pattern[a].flags & PATF_CENTER)))
-				{
-					diff = 2;
-				}
 			}
 		}
 
@@ -496,7 +539,7 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 		else if (GUI->pattern[a].data)
 			diff = 1;
 
-		if (diff != 1)
+		if (diff != 1 && !GUI->pattern[a].border_from_comment)
 		{
 			// Border pen changed?
 			if ((GUI->env_BackgroundFlags[a] & ENVBF_USE_COLOUR && GUI->pattern[a].border_pen == 0) ||
@@ -534,7 +577,7 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 				}
 			}
 
-			// Change more than centering?
+			// Reload changed picture or pattern data
 			if (diff == 1)
 			{
 				// Free existing pattern
@@ -545,24 +588,8 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 				GUI->pattern[a].prefs = pattern[a];
 				GUI->pattern[a].data = data[a];
 
-				// Stretch?
-				if (a == 0 && GUI->env_BackgroundFlags[a] & ENVBF_STRETCH_PIC)
-				{
-					flags |= PATF_STRETCH;
-					flags &= ~PATF_CENTER;
-				}
-				else
-				{
-					flags &= ~PATF_STRETCH;
-					if (!(environment->env->display_options & DISPOPTF_USE_WBPATTERN) &&
-						GUI->env_BackgroundFlags[a] & ENVBF_CENTER_PIC)
-						flags |= PATF_CENTER;
-					else
-						flags &= ~PATF_CENTER;
-				}
-
-				// Set flags and precision
-				GUI->pattern[a].flags = flags;
+				GUI->pattern[a].picture_layout = layout;
+				GUI->pattern[a].flags = layout;
 				GUI->pattern[a].precision = precision;
 
 				// Initialise pattern
@@ -571,25 +598,13 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 						   GUI->env_BackgroundBorderColour[a] | (GUI->env_BackgroundFlags[a] & ENVBF_USE_COLOUR));
 			}
 
-			// Change colour
-			else if (diff == 3)
+			// A border-only change does not need to reload the image.
+			else
 			{
 				// Initialise pattern colour
 				GetPatternBorder(&GUI->pattern[a],
 								 GUI->screen_pointer,
 								 GUI->env_BackgroundBorderColour[a] | (GUI->env_BackgroundFlags[a] & ENVBF_USE_COLOUR));
-				FreeVec(data[a]);
-			}
-
-			// Centering changed
-			else
-			{
-				// Environment flags set for centering?
-				if (!(environment->env->display_options & DISPOPTF_USE_WBPATTERN) &&
-					GUI->env_BackgroundFlags[a] & ENVBF_CENTER_PIC)
-					GUI->pattern[a].flags |= PATF_CENTER;
-				else
-					GUI->pattern[a].flags &= ~PATF_CENTER;
 				FreeVec(data[a]);
 			}
 
