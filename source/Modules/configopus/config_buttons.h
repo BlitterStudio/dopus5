@@ -25,6 +25,7 @@ typedef struct
 	NewConfigWindow newwin;	 // New window definition
 	struct Window *window;	 // Our window
 	ObjectList *objlist;	 // Object list
+	struct _ConfigFit *fit;	 // Labels of this language
 
 	struct List bank_list;	// List of banks we know about
 	bank_node *bank_node;	// Current bank we're editing

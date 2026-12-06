@@ -1,5 +1,6 @@
 #include "config_lib.h"
 #include "config_environment.h"
+#include "config_fit.h"
 #include <proto/module.h>
 
 //#define FUNKOFF
@@ -486,8 +487,9 @@ unsigned long LIBFUNC L_Config_Environment(REG(a0, Cfg_Environment *env),
 
 						// Create option list
 						data->option = _environment_options[data->option_node->data].num;
-						data->option_list =
-							AddObjectList(data->window, _environment_options[data->option_node->data].objects);
+						data->option_list = AddObjectList(
+							data->window,
+							config_fit_objects(data->fit, _environment_options[data->option_node->data].objects));
 
 #ifndef FUNKOFF
 						// Initialise gadgets
@@ -1641,13 +1643,30 @@ unsigned long LIBFUNC L_Config_Environment(REG(a0, Cfg_Environment *env),
 // Open display
 BOOL _config_env_open(config_env_data *data, struct Screen *screen)
 {
+	short num, item;
+	Att_Node *item_node;
+
 	// Initialise palette stuff
 	data->slide_gun = -1;
 	data->alloc_pen_count = data->config->palette_count;
 
+	// Make room for the labels and the page names of this language
+	if (!(data->fit = config_fit_new(screen, &_config_environment_window)))
+		return 0;
+	config_fit_add_list(data->fit, _config_environment_objects);
+	for (num = 0; _environment_options[num].num > -1; num++)
+	{
+		config_fit_add_list(data->fit, _environment_options[num].objects);
+		config_fit_add_text(
+			data->fit, GAD_ENVIRONMENT_ITEM_LISTER, GetString(locale, _environment_options[num].name));
+	}
+	for (item = 0; (item_node = Att_FindNode(data->lister_items, item)); item++)
+		config_fit_add_text(data->fit, GAD_ENVIRONMENT_LISTER_COLOUR_ITEMS, item_node->node.ln_Name);
+	config_fit_calculate(data->fit);
+
 	// Open window
 	data->newwin.parent = screen;
-	data->newwin.dims = &_config_environment_window;
+	data->newwin.dims = config_fit_window(data->fit);
 	data->newwin.title = GetString(locale, MSG_ENVIRONMENT_TITLE);
 	data->newwin.locale = locale;
 	data->newwin.flags = WINDOW_SCREEN_PARENT | WINDOW_VISITOR | WINDOW_AUTO_KEYS | WINDOW_REQ_FILL;
@@ -1678,7 +1697,7 @@ BOOL _config_env_open(config_env_data *data, struct Screen *screen)
 	data->drag.window = data->window;
 
 	// Create objects
-	if (!(data->objlist = AddObjectList(data->window, _config_environment_objects)))
+	if (!(data->objlist = AddObjectList(data->window, config_fit_objects(data->fit, _config_environment_objects))))
 		return 0;
 
 	// Set sub-option list
@@ -1777,7 +1796,8 @@ BOOL _config_env_open(config_env_data *data, struct Screen *screen)
 		data->option = _environment_options[data->option_node->data].num;
 
 		// Create option list
-		if ((data->option_list = AddObjectList(data->window, _environment_options[data->option_node->data].objects)))
+		if ((data->option_list = AddObjectList(
+				 data->window, config_fit_objects(data->fit, _environment_options[data->option_node->data].objects))))
 		{
 
 #ifndef FUNKOFF
@@ -1831,7 +1851,12 @@ void _config_env_close(config_env_data *data)
 		// Close window
 		CloseConfigWindow(data->window);
 		data->window = 0;
+
 	}
+
+	// The layouts go with the window
+	config_fit_free(data->fit);
+	data->fit = 0;
 }
 
 void _config_env_cleanup(config_env_data *data)

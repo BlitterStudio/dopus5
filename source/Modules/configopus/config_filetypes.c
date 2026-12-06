@@ -1,5 +1,6 @@
 #include "config_lib.h"
 #include "config_filetypes.h"
+#include "config_fit.h"
 
 static BOOL filetypes_saved_size_matches_font(struct Screen *screen, short fontsize)
 {
@@ -33,6 +34,7 @@ short LIBFUNC L_Config_Filetypes(REG(a0, struct Screen *screen),
 	short ret = 0, fontsize;
 	struct IBox pos;
 	ConfigWindow dims;
+	ConfigWindow limits;
 
 	// Allocate data and memory handle
 	if (!(data = AllocVec(sizeof(config_filetypes_data), MEMF_CLEAR)) ||
@@ -59,8 +61,16 @@ short LIBFUNC L_Config_Filetypes(REG(a0, struct Screen *screen),
 	// Get default size
 	dims = _config_filetypes_window;
 
-	// Get saved position
-	if (LoadPos("dopus/windows/filetypes", &pos, &fontsize) && filetypes_saved_size_matches_font(screen, fontsize))
+	// Make room for the labels of this language
+	if ((data->fit = config_fit_new(screen, &dims)) && config_fit_add_list(data->fit, _config_filetypes_objects))
+	{
+		config_fit_calculate(data->fit);
+		dims = *config_fit_window(data->fit);
+	}
+
+	// Get saved position, unless it leaves no room for the labels
+	if (LoadPos("dopus/windows/filetypes", &pos, &fontsize) && filetypes_saved_size_matches_font(screen, fontsize) &&
+		pos.Width >= config_fit_width(data->fit))
 	{
 		dims.char_dim.Width = 0;
 		dims.char_dim.Height = 0;
@@ -70,16 +80,19 @@ short LIBFUNC L_Config_Filetypes(REG(a0, struct Screen *screen),
 
 	// Open window and add objects
 	if (!(data->window = OpenConfigWindow(&data->newwin)) ||
-		!(data->objlist = AddObjectList(data->window, _config_filetypes_objects)))
+		!(data->objlist = AddObjectList(data->window, config_fit_objects(data->fit, _config_filetypes_objects))))
 	{
 		CloseConfigWindow(data->window);
 		FreeMemHandle(data->memory);
+		config_fit_free(data->fit);
 		FreeVec(data);
 		return 0;
 	}
 
 	// Set minimum size
-	SetConfigWindowLimits(data->window, &_config_filetypes_window, 0);
+	limits = _config_filetypes_window;
+	config_fit_scale(data->fit, &limits);
+	SetConfigWindowLimits(data->window, &limits, 0);
 
 	// Read filetype list
 	SetWindowBusy(data->window);
@@ -412,6 +425,7 @@ short LIBFUNC L_Config_Filetypes(REG(a0, struct Screen *screen),
 	// Free data
 	Att_RemList(data->filetype_list, REMLIST_FREEDATA);
 	FreeMemHandle(data->memory);
+	config_fit_free(data->fit);
 	FreeVec(data);
 
 	// Reply quit message

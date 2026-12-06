@@ -1,3 +1,18 @@
+[dopus5 next] Give translated labels room in the Settings windows
+Configopus change; version bump deferred.
+
+- The Environment editor, File Types, User Menus, Hotkeys, Scripts and
+  the Button Bank Editor open wide enough for the labels of the
+  selected language: a label fits beside its gadget, a button's text
+  fits inside the button, and the page list and the Lister Colours
+  list show their longest entry in full. English layouts are
+  unchanged and no window grows past the edge of the screen
+  (follow-up to #251).
+- Seven labels are shorter, where a 640-pixel screen left no room for
+  them: the German Reset, the Spanish default action, the Norwegian
+  and Portuguese user pens, the Portuguese default action and item
+  name, and the Greek desktop label.
+
 [dopus5 next] Show the level beside the Select Colours sliders
 Configopus change; version bump deferred.
 

@@ -104,13 +104,15 @@ class ListerOptionsLayoutTests(unittest.TestCase):
         self.assertRegex(
             source,
             r"(?s)if \(\(data->option_list =\s*"
-            r"AddObjectList\(data->window, _environment_options\[data->option_node->data\]\.objects\)\)\)\s*\{\s*"
+            r"AddObjectList\(\s*data->window,\s*(?:config_fit_objects\(data->fit,\s*)?"
+            r"_environment_options\[data->option_node->data\]\.objects\)\)\)\)?\s*\{\s*"
             r".*?_config_env_set\(data, data->option\);",
         )
         self.assertRegex(
             source,
             r"(?s)data->option_list =\s*"
-            r"AddObjectList\(data->window, _environment_options\[data->option_node->data\]\.objects\);\s*"
+            r"AddObjectList\(\s*data->window,\s*(?:config_fit_objects\(data->fit,\s*)?"
+            r"_environment_options\[data->option_node->data\]\.objects\)\)\)?;\s*"
             r"#ifndef FUNKOFF\s*"
             r".*?"
             r"if \(data->option_list\)\s*"

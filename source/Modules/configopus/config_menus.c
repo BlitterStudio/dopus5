@@ -1,5 +1,6 @@
 #include "config_lib.h"
 #include "config_menus.h"
+#include "config_fit.h"
 #include "config_buttons.h"
 
 IPTR LIBFUNC L_Config_Menus(REG(a0, IPCData *ipc),
@@ -113,6 +114,8 @@ IPTR LIBFUNC L_Config_Menus(REG(a0, IPCData *ipc),
 					// Close window
 					CloseConfigWindow(data->window);
 					data->window = 0;
+					config_fit_free(data->fit);
+					data->fit = 0;
 				}
 				break;
 
@@ -703,6 +706,8 @@ IPTR LIBFUNC L_Config_Menus(REG(a0, IPCData *ipc),
 // Open window
 BOOL config_menus_open(config_menus_data *data, struct Screen *screen)
 {
+	const ObjectDef *objects;
+
 	// Already open?
 	if (data->window)
 	{
@@ -718,8 +723,14 @@ BOOL config_menus_open(config_menus_data *data, struct Screen *screen)
 	data->newwin.locale = locale;
 	data->newwin.flags = WINDOW_VISITOR | WINDOW_SCREEN_PARENT | WINDOW_REQ_FILL | WINDOW_AUTO_KEYS;
 
-	// Initial dimensions
+	// Initial dimensions, with room for the labels of this language
+	objects = (data->type == MENUTYPE_KEYS) ? config_menukeys_objects : config_menu_objects;
 	data->dims = (data->type == MENUTYPE_KEYS) ? config_menukeys_window : config_menu_window;
+	config_fit_free(data->fit);
+	if (!((data->fit = config_fit_new(screen, &data->dims)) && config_fit_add_list(data->fit, objects)))
+		return 0;
+	config_fit_calculate(data->fit);
+	data->dims = *config_fit_window(data->fit);
 
 	// Reopening?
 	if (data->pos_valid)
@@ -732,8 +743,7 @@ BOOL config_menus_open(config_menus_data *data, struct Screen *screen)
 
 	// Open window and add objects
 	if (!(data->window = OpenConfigWindow(&data->newwin)) ||
-		!(data->objlist = AddObjectList(data->window,
-										(data->type == MENUTYPE_KEYS) ? config_menukeys_objects : config_menu_objects)))
+		!(data->objlist = AddObjectList(data->window, config_fit_objects(data->fit, objects))))
 		return 0;
 
 	// Store window pointer for dragging
@@ -798,6 +808,8 @@ void config_menus_close(config_menus_data *data)
 		// Close window
 		CloseConfigWindow(data->window);
 		data->window = 0;
+		config_fit_free(data->fit);
+		data->fit = 0;
 
 		// Free AppPort
 		if (data->app_port)

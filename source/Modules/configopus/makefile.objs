@@ -1,6 +1,6 @@
 NAME := configopus.module
 
-COMMON_OBJS := 	init/libinit.o config.o config_drag.o config_settings.o \
+COMMON_OBJS := 	init/libinit.o config.o config_drag.o config_fit.o config_settings.o \
 		config_environment.o config_environment_data.o \
 		config_environment_lister.o config_environment_desktop.o \
 		config_environment_palette.o config_environment_output.o \
