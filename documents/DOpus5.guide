@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.30 (06.12.2026)
+@$VER: Dopus5Guide 58.31 (06.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -3448,6 +3448,13 @@ Environment editor:
     @{" Priority " link "Environment - Priority"}
     @{" Sound Events " link "Environment - Sound Events"}
     @{" WB Emulation " link "Environment - WB Emulation"}
+
+The Settings windows are laid out in characters of the screen font, so
+they grow with the font.  With a translated catalog they also open wide
+enough for the translated labels: a label fits beside its gadget, a
+button's text fits inside the button, and the page list shows the
+longest page name in full.  None of these windows grows past the edge
+of the screen.
 
 @endnode
 

@@ -963,7 +963,7 @@ Menú _emergente
 ; _PopUp Enabled
 ;
 MSG_ENVIRONMENT_DESKTOP_DEFAULT
-_Acción por defecto
+_Acción estándar
 ; Default _Action:
 ;
 MSG_ENVIRONMENT_DEFAULT_NONE

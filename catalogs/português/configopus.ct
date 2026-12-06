@@ -299,7 +299,7 @@ _Azul
 ; _Blue
 ;
 MSG_ENVIRONMENT_PALETTE_COUNT
-Cores a usar
+Suas cores
 ; User _Pens
 ;
 MSG_ENVIRONMENT_LISTER_EXAMPLE
@@ -815,7 +815,7 @@ _PopUp ligado
 ; _PopUp Enabled
 ;
 MSG_ENVIRONMENT_DESKTOP_DEFAULT
-Acção p. omição:
+Por omissão:
 ; Default _Action:
 ;
 MSG_ENVIRONMENT_DEFAULT_NONE
@@ -1615,7 +1615,7 @@ _Editar
 ; _Edit
 ;
 MSG_LISTER_MENU_NAME
-Nome do Elemento
+Nome do item
 ; Item _Name
 ;
 MSG_LISTER_MENU_ENTER_NAME

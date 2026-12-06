@@ -27,6 +27,7 @@ typedef struct
 
 	struct Window *window;
 	ObjectList *objlist;
+	struct _ConfigFit *fit;	 // Labels and page names of this language
 	ObjectList *option_list;
 	CFG_ENVR *config;
 

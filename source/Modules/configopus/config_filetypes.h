@@ -18,6 +18,7 @@ typedef struct
 	NewConfigWindow newwin;	 // New window definition
 	struct Window *window;	 // Our window
 	ObjectList *objlist;	 // Object list
+	struct _ConfigFit *fit;	 // Labels of this language
 
 	struct List list_list;	  // List of filetype lists
 	Att_List *filetype_list;  // List of filetypes

@@ -1,5 +1,6 @@
 #include "config_lib.h"
 #include "config_buttons.h"
+#include "config_fit.h"
 #include <Program/main_commands.h>
 
 int LIBFUNC L_Config_Buttons(REG(a0, ButtonsStartup *startup),
@@ -1200,8 +1201,15 @@ BOOL _config_buttons_open(config_buttons_data *data, struct Screen *screen)
 	data->newwin.locale = locale;
 	data->newwin.flags = WINDOW_SCREEN_PARENT | WINDOW_VISITOR | WINDOW_REQ_FILL | WINDOW_AUTO_KEYS;
 
-	// Initial position
+	// Initial dimensions, with room for the labels of this language
 	data->win_dims = _config_buttons_window;
+	config_fit_free(data->fit);
+	if ((data->fit = config_fit_new(screen, &data->win_dims)) &&
+		config_fit_add_list(data->fit, _config_buttons_objects))
+	{
+		config_fit_calculate(data->fit);
+		data->win_dims = *config_fit_window(data->fit);
+	}
 
 	// Stored position valid?
 	if (data->pos_valid)
@@ -1214,7 +1222,7 @@ BOOL _config_buttons_open(config_buttons_data *data, struct Screen *screen)
 
 	// Open window and add objects
 	if (!(data->window = OpenConfigWindow(&data->newwin)) ||
-		!(data->objlist = AddObjectList(data->window, _config_buttons_objects)))
+		!(data->objlist = AddObjectList(data->window, config_fit_objects(data->fit, _config_buttons_objects))))
 	{
 		return 0;
 	}
@@ -1254,6 +1262,7 @@ void _config_buttons_cleanup(config_buttons_data *data)
 		FreeTimer(data->drag.timer);
 
 		// Free data
+		config_fit_free(data->fit);
 		FreeVec(data);
 	}
 

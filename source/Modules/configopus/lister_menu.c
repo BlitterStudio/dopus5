@@ -1,5 +1,6 @@
 #include "config_lib.h"
 #include "lister_menu.h"
+#include "config_fit.h"
 #include "config_buttons.h"
 
 BOOL buttoned_function_empty(Cfg_ButtonFunction *);
@@ -684,6 +685,9 @@ ULONG LIBFUNC L_Config_Menu(REG(a0, char *menu_name),
 // Open window
 BOOL lister_menu_open(lister_menu_data *data, struct Screen *screen)
 {
+	const ObjectDef *objects;
+	ConfigWindow limits;
+
 	// Already open?
 	if (data->window)
 	{
@@ -700,8 +704,25 @@ BOOL lister_menu_open(lister_menu_data *data, struct Screen *screen)
 	data->newwin.flags =
 		WINDOW_VISITOR | WINDOW_SCREEN_PARENT | WINDOW_REQ_FILL | WINDOW_AUTO_KEYS | WINDOW_SIZE_BOTTOM;
 
-	// Initial dimensions
+	// Initial dimensions, with room for the labels of this language
+	objects = (data->type == TYPE_HOTKEYS) ? hotkeys_objects : scripts_objects;
 	data->dims = (data->type == TYPE_HOTKEYS) ? hotkeys_window : scripts_window;
+	{
+		struct Screen *pub = 0;
+
+		if (screen || (pub = LockPubScreen(0)))
+		{
+			config_fit_free(data->fit);
+			if ((data->fit = config_fit_new(screen ? screen : pub, &data->dims)) &&
+				config_fit_add_list(data->fit, objects))
+			{
+				config_fit_calculate(data->fit);
+				data->dims = *config_fit_window(data->fit);
+			}
+			if (pub)
+				UnlockPubScreen(0, pub);
+		}
+	}
 
 	// Reopening?
 	if (data->pos_valid)
@@ -721,8 +742,8 @@ BOOL lister_menu_open(lister_menu_data *data, struct Screen *screen)
 			if (!screen)
 				screen = pub;
 
-			// Is font size the same?
-			if (data->font_size == screen->RastPort.TxHeight)
+			// Is the font size the same, and is the size still enough for the labels?
+			if (data->font_size == screen->RastPort.TxHeight && data->window_pos.Width >= config_fit_width(data->fit))
 			{
 				// Get dimension
 				data->dims.char_dim.Width = 0;
@@ -745,7 +766,9 @@ BOOL lister_menu_open(lister_menu_data *data, struct Screen *screen)
 	store_window_pos(data->window, &data->old_pos);
 
 	// Set minimum size
-	SetConfigWindowLimits(data->window, &scripts_window, 0);
+	limits = scripts_window;
+	config_fit_scale(data->fit, &limits);
+	SetConfigWindowLimits(data->window, &limits, 0);
 
 	// Store font size
 	data->font_size = data->window->WScreen->RastPort.TxHeight;
@@ -754,8 +777,7 @@ BOOL lister_menu_open(lister_menu_data *data, struct Screen *screen)
 	data->drag.window = data->window;
 
 	// Add objects
-	if (!(data->objlist =
-			  AddObjectList(data->window, (data->type == TYPE_HOTKEYS) ? hotkeys_objects : scripts_objects)))
+	if (!(data->objlist = AddObjectList(data->window, config_fit_objects(data->fit, objects))))
 		return 0;
 
 	// Stuff for non-scripts
@@ -832,7 +854,8 @@ void lister_menu_close(lister_menu_data *data, BOOL free)
 		// Close timer
 		FreeTimer(data->drag.timer);
 
-		// Free data
+		// Free the layouts, then the data
+		config_fit_free(data->fit);
 		FreeVec(data);
 	}
 }

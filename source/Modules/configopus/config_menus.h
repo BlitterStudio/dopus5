@@ -23,6 +23,7 @@ typedef struct
 	NewConfigWindow newwin;
 	struct Window *window;	// Window pointer
 	ObjectList *objlist;	// Object list
+	struct _ConfigFit *fit;  // Labels of this language
 
 	Cfg_ButtonBank *bank;		   // Current button bank
 	Cfg_ButtonBank *restore_bank;  // Backup of original bank

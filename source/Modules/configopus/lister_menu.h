@@ -19,6 +19,7 @@ typedef struct
 	NewConfigWindow newwin;
 	struct Window *window;	// Window pointer
 	ObjectList *objlist;	// Object list
+	struct _ConfigFit *fit;	 // Labels of this language
 
 	Cfg_ButtonBank *bank;  // Current button bank
 
