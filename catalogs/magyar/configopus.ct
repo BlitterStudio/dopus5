@@ -250,6 +250,18 @@ MSG_SETTINGS_POPKEY
 _Hívógomb:
 ; _PopKey:
 ;
+MSG_SETTINGS_SUB_PATHLIST
+Útvonallista
+; Path List
+;
+MSG_SETTINGS_SUB_SOUNDLIST
+Hangesemények
+; Sound Events
+;
+MSG_SETTINGS_SUB_DIRECTORIES
+Könyvtárak
+; Directories
+;
 MSG_ENVIRONMENT_TITLE
 Környezet
 ; Environment
@@ -906,6 +918,10 @@ MSG_FUNCED_IMAGE
 K_ép
 ; I_mage
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Ikonelrendezés
+; Icon Layout
+;
 MSG_FUNCED_FLAG_OUTPUT_WINDOW
 Kimenetet ablakba
 ; Output to window
@@ -1105,6 +1121,10 @@ _Csíkos sorok
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Váltakozó sorok
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+Egyéni
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Gombszerkesztõ

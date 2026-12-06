@@ -1090,6 +1090,10 @@ MSG_ENVIRONMENT_VOSTY_ZOOM
 _Minimizar lista hasta la barra de título
 ; Window _Zooms to Title Bar
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Colocar iconos
+; Icon Layout
+;
 MSG_ENVIRONMENT_PICTURE_STRETCHED
 Estirada
 ; Stretch Picture
@@ -1413,6 +1417,10 @@ Filas a _rayas
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Filas alternas
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+A medida
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Editor de Botones

@@ -250,6 +250,18 @@ MSG_SETTINGS_FILETYPE_SNIFFER
 Ανιχνευτής είδους αρχείου
 ; _Filetype Sniffer
 ;
+MSG_SETTINGS_SUB_PATHLIST
+Διαδρομές
+; Path List
+;
+MSG_SETTINGS_SUB_SOUNDLIST
+Ήχοι
+; Sound Events
+;
+MSG_SETTINGS_SUB_DIRECTORIES
+Κατάλογοι
+; Directories
+;
 MSG_ENVIRONMENT_TITLE
 Περιβάλλον
 ; Environment
@@ -898,6 +910,10 @@ MSG_FUNCED_IMAGE
 Εικόνα
 ; I_mage
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Διάταξη Εικ/δίων
+; Icon Layout
+;
 MSG_FUNCED_FLAG_OUTPUT_WINDOW
 Έξοδος σε παράθυρο
 ; Output to window
@@ -1093,6 +1109,10 @@ MSG_ENVIRONMENT_STRIPED_ROWS
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Εναλλασσόμενες γραμμές
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+Προσαρμ.
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Επεξεργαστής Κουμπιών

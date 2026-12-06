@@ -246,6 +246,18 @@ MSG_SETTINGS_POPKEY
 _Hurtigtast:
 ; _PopKey:
 ;
+MSG_SETTINGS_SUB_PATHLIST
+Stiliste
+; Path List
+;
+MSG_SETTINGS_SUB_SOUNDLIST
+Lyder
+; Sound Events
+;
+MSG_SETTINGS_SUB_DIRECTORIES
+Kataloger
+; Directories
+;
 MSG_ENVIRONMENT_TITLE
 Arbeidsmiljø
 ; Environment
@@ -882,6 +894,10 @@ MSG_FUNCED_IMAGE
 B_ilde
 ; I_mage
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Ikonplassering
+; Icon Layout
+;
 MSG_FUNCED_FLAG_OUTPUT_WINDOW
 Utskrift til vindu
 ; Output to window
@@ -1077,6 +1093,10 @@ Stripete _rader
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Vekslende rader
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+Tilpasset
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Knapp Editor
