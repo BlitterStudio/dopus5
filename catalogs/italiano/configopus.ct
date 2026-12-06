@@ -250,6 +250,18 @@ MSG_SETTINGS_POPKEY
 _Richiamo:
 ; _PopKey:
 ;
+MSG_SETTINGS_SUB_PATHLIST
+Percorsi
+; Path List
+;
+MSG_SETTINGS_SUB_SOUNDLIST
+Suoni
+; Sound Events
+;
+MSG_SETTINGS_SUB_DIRECTORIES
+Directory
+; Directories
+;
 MSG_ENVIRONMENT_TITLE
 Ambiente
 ; Environment
@@ -894,6 +906,10 @@ MSG_FUNCED_IMAGE
 I_mmagine
 ; I_mage
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Disposiz. icone
+; Icon Layout
+;
 MSG_FUNCED_FLAG_OUTPUT_WINDOW
 Output alla finestra
 ; Output to window
@@ -1089,6 +1105,10 @@ Righe a _strisce
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Righe alternate
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+Su misura
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Editor Bottoni

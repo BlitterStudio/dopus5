@@ -246,6 +246,18 @@ MSG_SETTINGS_POPKEY
 _Toets:
 ; _PopKey:
 ;
+MSG_SETTINGS_SUB_PATHLIST
+Padlijst
+; Path List
+;
+MSG_SETTINGS_SUB_SOUNDLIST
+Geluiden
+; Sound Events
+;
+MSG_SETTINGS_SUB_DIRECTORIES
+Directory's
+; Directories
+;
 MSG_ENVIRONMENT_TITLE
 Omgeving
 ; Environment
@@ -882,6 +894,10 @@ MSG_ENVIRONMENT_DROP_SUBDIR
 _Sleep naar subdirectory's
 ; Dra_g Into Sub-Directories
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Icoonindeling
+; Icon Layout
+;
 MSG_FUNCED_FLAG_OUTPUT_WINDOW
 Uitvoer naar venster
 ; Output to window
@@ -1077,6 +1093,10 @@ Gestreepte _rijen
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Afwisselende rijen
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+Aangepast
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Bewerk knop

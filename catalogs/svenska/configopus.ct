@@ -250,6 +250,18 @@ MSG_SETTINGS_POPKEY
 _D.val
 ; _PopKey:
 ;
+MSG_SETTINGS_SUB_PATHLIST
+Sökvägar
+; Path List
+;
+MSG_SETTINGS_SUB_SOUNDLIST
+Ljud
+; Sound Events
+;
+MSG_SETTINGS_SUB_DIRECTORIES
+Lådor
+; Directories
+;
 MSG_ENVIRONMENT_TITLE
 Miljö
 ; Environment
@@ -906,6 +918,10 @@ MSG_FUNCED_IMAGE
 _Bild
 ; I_mage
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Ikonplacering
+; Icon Layout
+;
 MSG_FUNCED_FLAG_OUTPUT_WINDOW
 Utmatning i fönster
 ; Output to window
@@ -1101,6 +1117,10 @@ Rand_iga rader
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Växlande rader
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+Egen
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Knappredigerare

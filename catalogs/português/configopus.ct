@@ -246,6 +246,18 @@ MSG_SETTINGS_FILETYPE_SNIFFER
 Gerênciador de _Tipos de Ficheiros
 ; _Filetype Sniffer
 ;
+MSG_SETTINGS_SUB_PATHLIST
+Caminhos
+; Path List
+;
+MSG_SETTINGS_SUB_SOUNDLIST
+Sons
+; Sound Events
+;
+MSG_SETTINGS_SUB_DIRECTORIES
+Directórias
+; Directories
+;
 MSG_ENVIRONMENT_TITLE
 Ambiente
 ; Environment
@@ -890,6 +902,10 @@ MSG_FUNCED_IMAGE
 I_magem
 ; I_mage
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Dispor ícones
+; Icon Layout
+;
 MSG_FUNCED_FLAG_OUTPUT_WINDOW
 Saída para uma janela
 ; Output to window
@@ -1089,6 +1105,10 @@ Linhas às _riscas
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Linhas alternadas
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+À medida
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Editor de Botões

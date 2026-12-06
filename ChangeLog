@@ -1,3 +1,10 @@
+[dopus5 next] Translate five Settings labels
+Configopus catalog change; version bump deferred.
+
+- Select Colours translates the Custom heading. The Environment editor
+  translates Directories, Icon Layout, Path List and Sound Events in
+  all eleven shipped catalogs.
+
 [dopus5 next] Give translated labels room in the Settings windows
 Configopus change; version bump deferred.
 

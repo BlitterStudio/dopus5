@@ -254,6 +254,18 @@ MSG_SETTINGS_POPKEY
 _PopupKey:
 ; _PopKey:
 ;
+MSG_SETTINGS_SUB_PATHLIST
+Pfadliste
+; Path List
+;
+MSG_SETTINGS_SUB_SOUNDLIST
+Klänge
+; Sound Events
+;
+MSG_SETTINGS_SUB_DIRECTORIES
+Verzeichnisse
+; Directories
+;
 MSG_ENVIRONMENT_TITLE
 Umgebung
 ; Environment
@@ -910,6 +922,10 @@ MSG_ENVIRONMENT_SCREEN_TITLE
 Custom Bildschirm Titel ...
 ; Custom Screen Title...
 ;
+MSG_ENVIRONMENT_SUB_ICON_LAYOUT
+Pikt.-Layout
+; Icon Layout
+;
 MSG_ENVIRONMENT_PICTURE_TILED
 Kachel
 ; Tile
@@ -1121,6 +1137,10 @@ Gestreifte _Zeilen
 MSG_ENVIRONMENT_STRIPE_COLOUR
 Wechselnde Zeilen
 ; Alternate Rows
+;
+MSG_PALETTE_CUSTOM
+Eigene
+; Custom
 ;
 MSG_BUTTONED_TITLE
 Knopf-Editor
