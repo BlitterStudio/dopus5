@@ -58,7 +58,8 @@ typedef struct
 
 struct _ConfigFit
 {
-	struct Screen *screen;
+	struct Screen *default_screen;
+	long max_width;
 	struct TextFont *font;
 	short xsize, ysize;
 	ConfigWindow dims;
@@ -133,6 +134,12 @@ static void fit_dims(ConfigFit *fit, FitList *list, short index, ULONG scale, st
 		dims[0].Width = pixels / x;
 		dims[1].Width += pixels % x;
 	}
+	else if (dims[0].Width < SIZE_MAX_LESS)
+	{
+		pixels = fit_scaled(scale, (SIZE_MAX_LESS - dims[0].Width) * x);
+		dims[0].Width = SIZE_MAX_LESS - pixels / x;
+		dims[1].Width -= pixels % x;
+	}
 	dims[1].Width += list->extra[index];
 
 	if (dims[0].Left >= 0 && (dims[0].Left & POS_REL_RIGHT))
@@ -146,6 +153,12 @@ static void fit_dims(ConfigFit *fit, FitList *list, short index, ULONG scale, st
 		pixels = fit_scaled(scale, dims[0].Left * x);
 		dims[0].Left = pixels / x;
 		dims[1].Left += pixels % x;
+	}
+	else if (dims[0].Left < POS_RIGHT_JUSTIFY)
+	{
+		pixels = fit_scaled(scale, (POS_RIGHT_JUSTIFY - dims[0].Left) * x);
+		dims[0].Left = POS_RIGHT_JUSTIFY - pixels / x;
+		dims[1].Left -= pixels % x;
 	}
 	dims[1].Left += list->shift[index];
 }
@@ -479,14 +492,17 @@ static ULONG fit_measure(ConfigFit *fit, ULONG from, ULONG to, FitCheck *checks)
 	return scale;
 }
 
-// Widen a listview until its widest entry shows in full, moving along what lies to its right
+// Widen a listview as space allows, moving what lies to its right.
 static void fit_widen(ConfigFit *fit, FitText *text)
 {
 	FitList *list = 0;
 	GL_Object *obj = 0;
 	const ObjectDef *other;
 	short a, i, j, right, extra;
+	long available = fit->max_width - config_fit_width(fit);
 
+	if (available <= 0)
+		return;
 	fit_layout(fit, FIT_ONE);
 	for (a = 0; a < fit->list_count && !obj; a++)
 	{
@@ -503,7 +519,10 @@ static void fit_widen(ConfigFit *fit, FitText *text)
 	if (!obj)
 		return;
 
-	if ((extra = text->width + FIT_LIST_CHROME + 1 - obj->dims.Width) <= 0)
+	extra = text->width + FIT_LIST_CHROME + 1 - obj->dims.Width;
+	if (extra > available)
+		extra = available;
+	if (extra <= 0)
 		return;
 
 	list->extra[i] += extra;
@@ -523,21 +542,28 @@ static void fit_widen(ConfigFit *fit, FitText *text)
 	}
 }
 
-// The largest scale at which the window still fits on the screen
-static ULONG fit_limit(ConfigFit *fit)
+// Match CalcWindowDims' text overscan limit, leaving room for the window borders.
+static long fit_screen_width(struct Screen *screen)
 {
 	struct Rectangle rect;
-	long width, chars;
+	long width = screen->Width;
+
+	if (QueryOverscan(GetVPModeID(&screen->ViewPort), &rect, OSCAN_TEXT))
+	{
+		long overscan = rect.MaxX - rect.MinX + 1;
+		if (overscan < width)
+			width = overscan;
+	}
+	return width - screen->WBorLeft - screen->WBorRight - 8;
+}
+
+// The largest scale at which the window still fits on the screen.
+static ULONG fit_limit(ConfigFit *fit)
+{
+	long width = fit->max_width;
+	long chars = (long)fit->dims.char_dim.Width * fit->xsize;
 	ULONG limit;
 
-	QueryOverscan(GetVPModeID(&fit->screen->ViewPort), &rect, OSCAN_TEXT);
-	width = rect.MaxX - rect.MinX + 1;
-	if (width > fit->screen->Width)
-		width = fit->screen->Width;
-
-	// Leave a little to spare for the border
-	width -= fit->screen->WBorLeft + fit->screen->WBorRight + 8;
-	chars = (long)fit->dims.char_dim.Width * fit->xsize;
 	if (!chars || width <= fit->dims.fine_dim.Width)
 		return FIT_ONE;
 	limit = (ULONG)((width - fit->dims.fine_dim.Width) << 16) / chars;
@@ -554,7 +580,16 @@ ConfigFit *config_fit_new(struct Screen *screen, const ConfigWindow *dims)
 	if (!(fit = AllocVec(sizeof(ConfigFit), MEMF_CLEAR)))
 		return 0;
 
-	fit->screen = screen;
+	if (!screen)
+	{
+		if (!(screen = LockPubScreen(0)))
+		{
+			FreeVec(fit);
+			return 0;
+		}
+		fit->default_screen = screen;
+	}
+	fit->max_width = fit_screen_width(screen);
 	fit->font = screen->RastPort.Font;
 	fit->xsize = fit->font->tf_XSize;
 	fit->ysize = fit->font->tf_YSize;
@@ -578,6 +613,8 @@ void config_fit_free(ConfigFit *fit)
 		}
 		FreeVec(fit->lists);
 		FreeVec(fit->texts);
+		if (fit->default_screen)
+			UnlockPubScreen(0, fit->default_screen);
 		FreeVec(fit);
 	}
 }
@@ -661,31 +698,33 @@ void config_fit_calculate(ConfigFit *fit)
 	if (!fit || !fit->list_count)
 		return;
 
-	// Lists show their longest entry in full
+	// List entries get the available space before stretching the rest of the layout.
 	for (a = 0; a < fit->text_count; a++)
 		fit_widen(fit, &fit->texts[a]);
 
-	// Stretch the layouts until the labels fit
+	// Stretch the layouts until the labels fit or the screen width is reached.
 	scale = FIT_ONE;
+	limit = fit_limit(fit);
 	for (a = 0; a < fit->list_count; a++)
 		total += fit->lists[a].count;
-	if ((checks = AllocVec(total * sizeof(FitCheck), 0)))
+	if (limit > FIT_ONE && (checks = AllocVec(total * sizeof(FitCheck), 0)))
 	{
-		for (pass = 0; pass < FIT_PASSES; pass++)
+		for (pass = 0; pass < FIT_PASSES && scale < limit; pass++)
 		{
-			// What the labels need from here, they get in the next round
-			limit = fit_measure(fit, scale, scale + FIT_STEP, checks);
-			if (limit <= scale + (FIT_ONE >> 8))
+			ULONG wanted = fit_measure(fit, scale, scale + FIT_STEP, checks);
+
+			if (wanted <= scale + (FIT_ONE >> 8))
 				break;
-			scale = limit;
+			scale = (wanted < limit) ? wanted : limit;
 		}
 		FreeVec(checks);
 	}
-
-	// But not past the edge of the screen
-	if ((limit = fit_limit(fit)) < scale)
-		scale = limit;
 	fit->scale = scale;
+	if (fit->default_screen)
+	{
+		UnlockPubScreen(0, fit->default_screen);
+		fit->default_screen = 0;
+	}
 
 	// The window grows with its layouts
 	pixels = fit_scaled(scale, fit->dims.char_dim.Width * fit->xsize);
