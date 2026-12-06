@@ -453,6 +453,9 @@ long LIBFUNC L_ShowPaletteBox(REG(a0, struct Window *parent),
 									   spec_pen[0],
 									   msg_copy.Code);
 
+					// Show the new level
+					SetGadgetValue(data->list, id, msg_copy.Code);
+
 					// Remember this one
 					if (msg_copy.Class == IDCMP_GADGETDOWN)
 						slide_gun = id;
@@ -472,6 +475,9 @@ long LIBFUNC L_ShowPaletteBox(REG(a0, struct Window *parent),
 									   (ULONG *)&spec[1],
 									   spec_pen[1],
 									   msg_copy.Code);
+
+					// Show the new level
+					SetGadgetValue(data->list, id, msg_copy.Code);
 
 					// Remember this one
 					if (msg_copy.Class == IDCMP_GADGETDOWN)
@@ -509,6 +515,9 @@ long LIBFUNC L_ShowPaletteBox(REG(a0, struct Window *parent),
 									   (ULONG *)&spec[which],
 									   spec_pen[which],
 									   msg_copy.Code);
+
+					// Show the new level
+					SetGadgetValue(data->list, slide_gun, msg_copy.Code);
 					break;
 				}
 				break;
