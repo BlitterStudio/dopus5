@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.32 (06.12.2026)
+@$VER: Dopus5Guide 58.33 (10.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -3926,9 +3926,10 @@ press Modify to choose its foreground and background colours.
 Besides the system and user pens, each element can have a custom colour
 of its own. In the Select Colours requester it is the square after the
 user pens: select it and set its colour with the R, G and B sliders
-under the "Custom" caption below the palette; the number beside each
-slider is its level, up to 255 on true-colour screens. Custom colours
-apply to every element: file and directory entries, selected entries,
+under the "Custom" caption (or its translation) below the palette. The
+number beside each slider is its level, up to 255 on true-colour screens.
+Custom colours apply to every element: file and directory entries,
+selected entries,
 the source and destination title bars, devices, assigns, the free space
 gauge, tooltips and alternate rows.
 

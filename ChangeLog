@@ -1,5 +1,43 @@
-[dopus5 next] Fix WBPattern picture placement and fallback
-Program change; version bump deferred.
+[dopus5 5.107] Release summary
+Program bumps to 5.107, library and modules to v73r11. The commands
+stay at v65r7. This release fixes WBPattern picture placement and
+improves translated Settings windows and the custom colour controls.
+
+Program:
+- Opus honours WBPattern's Centered setting on the desktop and in
+  icon-mode listers. On the desktop, Scaled and Interpolated both
+  use Opus scaling (#265).
+- Opus uses the default Workbench prefs while an alternate file is
+  missing. On filesystems with change notifications, it switches to
+  the alternate when it appears and back when it is removed (#265).
+
+Configopus:
+- Six Settings editors give translated labels and buttons more room
+  without growing past the edge of the screen (#263).
+- Select Colours spaces out the RGB sliders and shows the current
+  level beside each slider (#261, #262).
+- All eleven shipped catalogs translate Custom in Select Colours and
+  Directories, Icon Layout, Path List and Sound Events in Environment
+  (#264).
+
+Documentation:
+- DOpus5.guide 58.33 describes WBPattern placement and fallback, and
+  notes that the Custom caption can be translated.
+
+Tests:
+- An ARexx regression checks DateStamp with a quoted empty date and
+  Duplicate with Copy Datestamp enabled on real files (#264).
+
+Versioning notes:
+- PROG_REVISION moves 106 -> 107.
+- LIB_REVISION moves 10 -> 11 for configopus; the library and all
+  modules share this revision.
+- CMD_REVISION stays at 7.
+
+2026-12-10 by Dimitris Panokostas <midwan@gmail.com>
+
+[dopus5 5.107] Fix WBPattern picture placement and fallback
+Program change; ships in 5.107.
 
 - With backgrounds and Use WBPattern Prefs enabled, Opus honours
   WBPattern's Centered setting on the desktop and in icon-mode listers.
@@ -9,15 +47,15 @@ Program change; version bump deferred.
   Workbench settings until the file appears. Opus switches to the file
   automatically on filesystems that support change notifications.
 
-[dopus5 next] Translate five Settings labels
-Configopus catalog change; version bump deferred.
+[dopus5 5.107] Translate five Settings labels
+Configopus catalog change; ships in 5.107.
 
 - Select Colours translates the Custom heading. The Environment editor
   translates Directories, Icon Layout, Path List and Sound Events in
   all eleven shipped catalogs.
 
-[dopus5 next] Give translated labels room in the Settings windows
-Configopus change; version bump deferred.
+[dopus5 5.107] Give translated labels room in the Settings windows
+Configopus change; ships in 5.107.
 
 - The Environment editor, File Types, User Menus, Hotkeys, Scripts and
   the Button Bank Editor open wide enough for the labels of the
@@ -31,15 +69,15 @@ Configopus change; version bump deferred.
   and Portuguese user pens, the Portuguese default action and item
   name, and the Greek desktop label.
 
-[dopus5 next] Show the level beside the Select Colours sliders
-Configopus change; version bump deferred.
+[dopus5 5.107] Show the level beside the Select Colours sliders
+Configopus change; ships in 5.107.
 
 - The red, green and blue sliders in Select Colours show their level
   (0-255 on true-colour screens), as the palette editor does; the
   requester is four characters wider to make room (issue #251).
 
-[dopus5 next] Space out the custom colour sliders
-Configopus change; version bump deferred.
+[dopus5 5.107] Space out the custom colour sliders
+Configopus change; ships in 5.107.
 
 - Select Colours gives the foreground and background RGB sliders
   more room. The sliders grow with the screen font (issue #251).
