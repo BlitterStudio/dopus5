@@ -16,6 +16,17 @@ Program and library change; version bump deferred.
 - DOpus5.guide 58.34 lists the system libraries Opus needs and the
   Libs drawer fallback.
 
+[dopus5 next] Build with the latest amigadev toolchains
+Build-system change; no existing program, library, module or command
+version changes.
+
+- CI builds the AmigaOS 3, AmigaOS 4 and MorphOS targets, and the AROS
+  catalogs, with the current amigadev/crosstools m68k-amigaos,
+  ppc-amigaos and ppc-morphos images instead of digests pinned in the
+  workflow. The images are updated every few days. Each build job logs
+  the digest it pulled, and the OS3 stub check still fails a build from
+  a broken toolchain.
+
 [dopus5 5.107] Release summary
 Program bumps to 5.107, library and modules to v73r11. The commands
 stay at v65r7. This release fixes WBPattern picture placement and

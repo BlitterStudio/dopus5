@@ -23,9 +23,10 @@ flag up front than to chase down in code review.
 ## Building
 
 The build system is GCC + GNU make, cross-compiled from a Unix-like host.
-The recommended path is the prebuilt Docker toolchains used by CI. The tags
-below identify each toolchain; for reproducible builds, use the tested digest
-references in [the build workflow](.github/workflows/makefile.yml).
+The recommended path is the prebuilt Docker toolchains used by CI. CI builds
+with the latest image of each tag below; to reproduce a CI build, use the
+digest its job logged in the "Pull toolchain images" step of
+[the build workflow](.github/workflows/makefile.yml).
 
 | Target              | Docker image                                 |
 | ------------------- | -------------------------------------------- |

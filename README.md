@@ -116,9 +116,9 @@ via the prebuilt Docker images used by CI:
 | AROS x86_64 (ABIv11)| `midwan/aros-compiler:x86_64-aros`           |
 | AROS aarch64 (ABIv11)| `midwan/aros-compiler:aarch64-aros`          |
 
-CI pins the tested Amiga images by digest in
-[the build workflow](.github/workflows/makefile.yml). Use those digest references
-instead of the mutable tags above to reproduce a CI build.
+CI builds with the latest image of each tag. Each build job logs the digest
+of the image it used under "Pull toolchain images"; run that digest instead of
+the tag to reproduce a CI build.
 
 The OS3 builds use GCC 16. Binutils 2.46.0.20260504 relocated the base load
 of library-call stubs against the code hunk in LTO links, so a program crashed
