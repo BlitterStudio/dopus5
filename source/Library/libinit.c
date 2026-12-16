@@ -885,6 +885,7 @@ static struct MyLibrary *LIBFUNC LibOpen(REG(d0, UNUSED ULONG version), REG(a6, 
 {
 #endif
 	BOOL success = FALSE;
+	struct MyLibrary *ret;
 
 	// LibOpen(), LibClose() and LibExpunge() are called while the system is in
 	// Forbid() state. That means that these functions should be quick and should
@@ -916,10 +917,17 @@ static struct MyLibrary *LIBFUNC LibOpen(REG(d0, UNUSED ULONG version), REG(a6, 
 			base->initialized = 1;
 	}
 
+	// Take the result while still holding the semaphore
+	ret = base->initialized ? base : NULL;
+
 	// unprotect initBase()
 	ReleaseSemaphore(&base->libSem);
 
-	return base->initialized ? base : NULL;
+	// A failed open must not leave the open count raised
+	if (!ret)
+		base->libBase.lib_OpenCnt--;
+
+	return ret;
 #ifdef __AROS__
 	AROS_LIBFUNC_EXIT
 #endif
@@ -1165,13 +1173,23 @@ ULONG initBase(struct MyLibrary *lib)
 	#endif
 #endif
 
-														UserLibInit((struct MyLibrary *)lib);
+														if (UserLibInit((struct MyLibrary *)lib) == 0)
+															return TRUE;
 
-														return TRUE;
+														// freeBase() runs UserLibCleanup() for the partial init
+														freeBase(lib);
+														return FALSE;
 													}
 
 	D(bug("dopus5.library failed to open a required system library\n"))
-	Printf("dopus5.library failed to open a required system library\n");
+	{
+		struct Process *proc = (struct Process *)FindTask(NULL);
+
+		// Only for a Shell: a Workbench start may get an auto console that
+		// would open just for this line, and a plain task has no DOS context
+		if (DOSBase && proc->pr_Task.tc_Node.ln_Type == NT_PROCESS && proc->pr_CLI && proc->pr_COS)
+			Printf("dopus5.library failed to open a required system library\n");
+	}
 
 	freeBase(NULL);
 
@@ -1194,6 +1212,7 @@ int UserLibInit(REG(a6, struct MyLibrary *libbase))
 	// chip_memory=0;
 	listview_class = 0;
 	image_class = 0;
+	frame_class = 0;
 	button_class = 0;
 	string_class = 0;
 	check_class = 0;
@@ -1428,7 +1447,12 @@ int UserLibInit(REG(a6, struct MyLibrary *libbase))
 					   (struct Library *)DOSBase,
 					   libbase)) ||
 		!launcher_ipc)
+	{
+		// A launcher whose startup failed has already returned, so nothing
+		// would answer the IPC_QUIT that UserLibCleanup() sends it
+		launcher_ipc = 0;
 		return 1;
+	}
 	data->launcher = launcher_ipc;
 
 	// Initialise low-memory handler
@@ -1511,6 +1535,7 @@ void UserLibCleanup(REG(a6, struct MyLibrary *libbase))
 
 		// Free library data
 		FreeVec(data);
+		libbase->ml_UserData = NULL;
 	}
 
 	// L_FreeMemHandle(chip_memory);

@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.33 (10.12.2026)
+@$VER: Dopus5Guide 58.34 (16.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -195,6 +195,17 @@ S:User-Startup:
 
 The AmigaOS 3 archive for 68020 and newer processors does not install on
 a 68000 or 68010; use the os3-68000 archive there.
+
+System libraries:
+  Directory Opus needs these libraries from the system: asl, commodities,
+  datatypes, diskfont, gadtools, graphics, icon, intuition, layers,
+  locale, rexxsyslib, utility and workbench.  When one of them is missing
+  from LIBS:, Opus loads it from the Libs drawer in its own directory
+  (DOpus5:Libs), so a copy placed there lets Opus start on a system that
+  lacks it, such as a boot disk.  It does not replace an older version
+  found in LIBS: or already in memory.  If a library is still missing or
+  too old, or dopus5.library is missing or too old, Opus shows a
+  requester that names it.
 
 @endnode
 
