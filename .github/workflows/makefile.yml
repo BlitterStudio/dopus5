@@ -56,26 +56,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pin tested Amiga toolchains by digest: tags are mutable, so an
-        # upstream rebuild must not silently change release compilers.
-        # Validate replacements with debug/release builds and LHA packaging.
-        # os3 / os3-68000: amigadev/crosstools:m68k-amigaos (GCC 16.2.1b,
-        #   AmigaDev amiga16.2-g08ece3046, binutils 2.47.20260726, AmiSSL
-        #   6.2 SDK). Binutils 2.46.0.20260504 relocated the base load of LTO
-        #   library-call stubs against the code hunk; the verify-os3-stubs
-        #   step below fails such a build.
-        # os3, os3-68000 and os4 are pinned to the amd64 child manifest digest
-        #   (runners are amd64): runners failed to resolve the multi-arch
-        #   manifest-list digest with "manifest unknown" even while the
-        #   registry served it.
-        # os4: amigadev/crosstools:ppc-amigaos (GCC 11.5.0, AmiSSL 6.2 SDK,
-        #   codesets).
-        # mos: amigadev/crosstools:ppc-morphos (GCC 15.2.0, codesets)
+        # The amigadev toolchains are updated every few days; CI builds with
+        # the latest image of each tag. Every job starts on a fresh runner and
+        # pulls the tag once, and the "Pull toolchain images" step logs the
+        # digest it got, so a build can be traced to its exact toolchain.
+        # os3 / os3-68000: binutils 2.46.0.20260504 relocated the base load of
+        # LTO library-call stubs against the code hunk; the verify-os3-stubs
+        # step below fails a build from such a toolchain.
         platform:
-          - { name: os3, image: "amigadev/crosstools@sha256:c554a040c0c737db3f384f628a997fb6d3f058af79ab872cf35340d814d7d4ee" }
-          - { name: os3-68000, image: "amigadev/crosstools@sha256:c554a040c0c737db3f384f628a997fb6d3f058af79ab872cf35340d814d7d4ee" }
-          - { name: os4, image: "amigadev/crosstools@sha256:0f165bbc8433ebc592a30fb538e8ec1f491bb9ed2ff48361ac199ecac5aedb07" }
-          - { name: mos, image: "amigadev/crosstools@sha256:c5f0078722ace9139cd44e56838df369d7ca465fe49768ecf15a8e8cefe703de" }
+          - { name: os3, image: "amigadev/crosstools:m68k-amigaos" }
+          - { name: os3-68000, image: "amigadev/crosstools:m68k-amigaos" }
+          - { name: os4, image: "amigadev/crosstools:ppc-amigaos" }
+          - { name: mos, image: "amigadev/crosstools:ppc-morphos" }
           - { name: i386-aros, image: "midwan/aros-compiler:i386-aros" }
           - { name: x86_64-aros, image: "midwan/aros-compiler:x86_64-aros" }
           - { name: aarch64-aros, image: "midwan/aros-compiler:aarch64-aros" }
@@ -88,13 +80,22 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Pull toolchain images (${{ matrix.platform.name }})
+        run: |
+          images="${{ matrix.platform.image }}"
+          case "${{ matrix.platform.name }}" in *-aros) images="$images amigadev/crosstools:m68k-amigaos" ;; esac
+          for image in $images; do
+            docker pull --quiet "$image"
+            docker image inspect --format '{{index .RepoDigests 0}}' "$image"
+          done
+
       # The AROS images have no FlexCat; compile the catalogs (the same files
       # for every target) in the os3 image, so release-package finds them up
       # to date.
       - name: Build catalogs (${{ matrix.platform.name }})
         if: endsWith(matrix.platform.name, '-aros')
         run: |
-          docker run --rm -v ${{ github.workspace }}:/work amigadev/crosstools@sha256:c554a040c0c737db3f384f628a997fb6d3f058af79ab872cf35340d814d7d4ee sh -c "cd /work/source && make ${{ matrix.platform.name }} catalogs"
+          docker run --rm -v ${{ github.workspace }}:/work amigadev/crosstools:m68k-amigaos sh -c "cd /work/source && make ${{ matrix.platform.name }} catalogs"
 
       - name: Build (${{ matrix.platform.name }} ${{ matrix.variant.name }})
         run: |
