@@ -36,9 +36,9 @@ For more information on Directory Opus for Windows please see:
 #endif
 
 #ifdef __amigaos3__
-// prevent LibNIX from trying to auto-open v37 of rexxsyslib.library
-// as a small tradeoff the startup code will crash on Kickstart versions below 2.04
-// instead of bringing up a requester.
+// libnix opens dos.library before main() (data.c defines every other library
+// base). Asking for v36 rather than v37 lets Kickstart 2.0 get as far as the
+// requester naming the v37 libraries it lacks.
 ULONG __oslibversion = 36;
 #endif
 
@@ -57,6 +57,7 @@ int main(int argc, char **argv)
 
 	startup_misc_init();						 // Miscellaneous startup stuff
 	startup_check_assign();						 // Check for DOPUS5: assignment
+	startup_load_progdir_libs();				 // Load missing system libraries from PROGDIR:Libs
 	startup_open_dopuslib();					 // Open dopus5.library
 	init_locale_data(&locale);					 // Initialise locale info
 	startup_check_duplicate();					 // See if DOpus is already running
@@ -234,6 +235,128 @@ void startup_check_assign()
 	}
 }
 
+// System libraries Opus cannot start without: those dopus5.library opens in
+// initBase() (Library/libinit.c; keep in step with it), plus commodities.library
+// for the program.
+static const struct
+{
+	const char *name;
+	short version;
+} startup_libs[] = {
+	{"utility.library", 37},
+	{"graphics.library", 37},
+	{"intuition.library", 37},
+	{"gadtools.library", 37},
+	{"asl.library", 37},
+	{"layers.library", 37},
+	{"diskfont.library", 37},
+	{"icon.library", 37},
+	{"workbench.library", 37},
+	{"datatypes.library", 37},
+	{"rexxsyslib.library", 0},
+	{"locale.library", 37},
+	{"commodities.library", 37},
+};
+
+#define STARTUP_LIB_COUNT (short)(sizeof(startup_libs) / sizeof(startup_libs[0]))
+
+// Libraries loaded from PROGDIR:Libs, held open until Opus quits
+static struct Library *progdir_libs[STARTUP_LIB_COUNT];
+
+// Load each library from startup_libs that the system cannot supply from
+// Opus's own Libs drawer. A library loaded by path joins the system list
+// under its own name, so dopus5.library, the modules and the program then
+// open it by name like any other.
+void startup_load_progdir_libs()
+{
+	struct Library *lib;
+	char path[48];
+	BOOL resident;
+	short a;
+
+	for (a = 0; a < STARTUP_LIB_COUNT; a++)
+	{
+		if ((lib = OpenLibrary((char *)startup_libs[a].name, startup_libs[a].version)))
+		{
+			CloseLibrary(lib);
+			continue;
+		}
+
+		// An older copy already in memory would still be found first by name,
+		// so a second one from the Libs drawer would not help
+		Forbid();
+		resident = (FindName(&SysBase->LibList, (char *)startup_libs[a].name) != NULL);
+		Permit();
+		if (resident)
+			continue;
+
+		snprintf(path, sizeof(path), "PROGDIR:Libs/%s", startup_libs[a].name);
+		progdir_libs[a] = OpenLibrary(path, startup_libs[a].version);
+	}
+}
+
+// Close what startup_load_progdir_libs() opened
+void startup_free_progdir_libs()
+{
+	short a;
+
+	for (a = 0; a < STARTUP_LIB_COUNT; a++)
+	{
+		if (progdir_libs[a])
+		{
+			CloseLibrary(progdir_libs[a]);
+			progdir_libs[a] = NULL;
+		}
+	}
+}
+
+// Say why dopus5.library did not open. Only exec and dos are open at this
+// point and the catalog comes from dopus5.library, so the text is English.
+// It becomes the requester's format string, so it must not contain '%'.
+static void startup_dopuslib_error(char *text, short size)
+{
+	struct Library *lib;
+	BPTR lock;
+	short a, len, missing = 0;
+
+	len = snprintf(text, size, "Unable to open dopus5.library!");
+
+	// Is the file there at all?
+	if (!(lock = Lock("PROGDIR:Libs/dopus5.library", ACCESS_READ)) &&
+		!(lock = Lock("DOpus5:Libs/dopus5.library", ACCESS_READ)))
+	{
+		snprintf(text + len, size - len, "\n\nIt was not found in the Libs drawer\nnext to the DirectoryOpus program.");
+		return;
+	}
+	UnLock(lock);
+
+	// The library fails to open when a system library it needs is missing
+	for (a = 0; a < STARTUP_LIB_COUNT && len < size; a++)
+	{
+		if ((lib = OpenLibrary((char *)startup_libs[a].name, startup_libs[a].version)))
+		{
+			CloseLibrary(lib);
+			continue;
+		}
+
+		if (!missing++)
+			len += snprintf(text + len, size - len, "\n\nThese system libraries are missing\nor too old:\n");
+		if (len < size)
+		{
+			if (startup_libs[a].version)
+				len += snprintf(text + len, size - len, "\n%s (v%d+)", startup_libs[a].name, startup_libs[a].version);
+			else
+				len += snprintf(text + len, size - len, "\n%s", startup_libs[a].name);
+		}
+	}
+
+	// Everything it needs is there, so the file itself is too old
+	if (!missing)
+		snprintf(text + len, size - len, "\n\nVersion %d or newer is needed.", LIB_VERSION);
+	else if (len < size)
+		snprintf(text + len, size - len, "\n\nOpus looks for them in LIBS:\nand in its own Libs drawer.");
+}
+
 // Open dopus5.library
 void startup_open_dopuslib()
 {
@@ -257,12 +380,15 @@ void startup_open_dopuslib()
 #endif
 		{
 			struct EasyStruct easy;
+			char text[512];
+
+			startup_dopuslib_error(text, sizeof(text));
 
 			// Fill out EasyStruct
 			easy.es_StructSize = sizeof(easy);
 			easy.es_Flags = 0;
 			easy.es_Title = dopus_name;
-			easy.es_TextFormat = "Unable to open dopus5.library!";
+			easy.es_TextFormat = text;
 			easy.es_GadgetFormat = "Ok";
 
 			// Show error
@@ -274,6 +400,7 @@ void startup_open_dopuslib()
 #endif
 			CloseLibrary((struct Library *)IntuitionBase);
 		}
+		startup_free_progdir_libs();
 		exit(0);
 	}
 }

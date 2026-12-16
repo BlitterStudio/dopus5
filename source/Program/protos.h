@@ -40,6 +40,8 @@ IPCData *show_startup_picture(void);
 BOOL main_bump_progress(APTR, short, BOOL);
 void startup_misc_init(void);
 void startup_check_assign(void);
+void startup_load_progdir_libs(void);
+void startup_free_progdir_libs(void);
 void startup_open_dopuslib(void);
 void startup_check_duplicate(void);
 void startup_run_update(void);

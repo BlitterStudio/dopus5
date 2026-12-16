@@ -87,9 +87,11 @@ struct Library *CxBase = NULL;
 #if defined(__amigaos3__)
 struct Library *ConfigOpusBase = NULL;
 #endif
-#ifdef __AROS__
+// Defined for OS3 too: otherwise libnix opens rexxsyslib.library before
+// main(), and when that fails a Workbench start exits without a word.
+#if defined(__AROS__) || defined(__amigaos3__)
 struct RxsLib *RexxSysBase = NULL;
-#elif !defined(__amigaos3__)
+#else
 struct Library *RexxSysBase = NULL;
 #endif
 struct Library *GadToolsBase = NULL;

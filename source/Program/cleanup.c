@@ -344,6 +344,9 @@ void quit(BOOL script)
 #endif
 	CloseLibrary(DOpusBase);
 
+	// System libraries loaded from PROGDIR:Libs, after everything that used them
+	startup_free_progdir_libs();
+
 	// Outahere!
 	exit(0);
 }
