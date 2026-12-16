@@ -1447,7 +1447,12 @@ int UserLibInit(REG(a6, struct MyLibrary *libbase))
 					   (struct Library *)DOSBase,
 					   libbase)) ||
 		!launcher_ipc)
+	{
+		// A launcher whose startup failed has already returned, so nothing
+		// would answer the IPC_QUIT that UserLibCleanup() sends it
+		launcher_ipc = 0;
 		return 1;
+	}
 	data->launcher = launcher_ipc;
 
 	// Initialise low-memory handler

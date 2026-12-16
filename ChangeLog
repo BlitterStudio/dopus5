@@ -5,7 +5,8 @@ Program and library change; version bump deferred.
   from Workbench on a system without rexxsyslib.library (#266).
 - When dopus5.library does not open, the requester says whether the
   file is missing, names the system libraries that are missing or too
-  old, or gives the version needed (#266).
+  old, or says whether the file is too old or could not set itself up
+  (#266).
 - Opus loads a required system library that LIBS: lacks from its own
   Libs drawer, so it can start from a boot disk without that library
   (#266).

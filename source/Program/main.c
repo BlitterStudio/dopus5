@@ -317,7 +317,7 @@ static void startup_dopuslib_error(char *text, short size)
 {
 	struct Library *lib;
 	BPTR lock;
-	short a, len, missing = 0;
+	short a, len, missing = 0, version;
 
 	len = snprintf(text, size, "Unable to open dopus5.library!");
 
@@ -350,11 +350,26 @@ static void startup_dopuslib_error(char *text, short size)
 		}
 	}
 
-	// Everything it needs is there, so the file itself is too old
-	if (!missing)
-		snprintf(text + len, size - len, "\n\nVersion %d or newer is needed.", LIB_VERSION);
-	else if (len < size)
-		snprintf(text + len, size - len, "\n\nOpus looks for them in LIBS:\nand in its own Libs drawer.");
+	if (missing)
+	{
+		if (len < size)
+			snprintf(text + len, size - len, "\n\nOpus looks for them in LIBS:\nand in its own Libs drawer.");
+		return;
+	}
+
+	// Everything it needs is there. The failed open left the file in memory
+	// if it could be loaded: its version tells an old file from one whose
+	// own setup failed.
+	Forbid();
+	version = (lib = (struct Library *)FindName(&SysBase->LibList, "dopus5.library")) ? lib->lib_Version : 0;
+	Permit();
+
+	if (!version)
+		snprintf(text + len, size - len, "\n\nThe file could not be loaded.");
+	else if (version < LIB_VERSION)
+		snprintf(text + len, size - len, "\n\nVersion %d or newer is needed;\nthis one is version %d.", LIB_VERSION, version);
+	else
+		snprintf(text + len, size - len, "\n\nIt could not set itself up.\nThe system may be short of memory.");
 }
 
 // Open dopus5.library
