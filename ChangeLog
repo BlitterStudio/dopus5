@@ -1,3 +1,20 @@
+[dopus5 next] Report missing system libraries at startup
+Program and library change; version bump deferred.
+
+- The AmigaOS 3 program no longer quits without a message when started
+  from Workbench on a system without rexxsyslib.library (#266).
+- When dopus5.library does not open, the requester says whether the
+  file is missing, names the system libraries that are missing or too
+  old, or gives the version needed (#266).
+- Opus loads a required system library that LIBS: lacks from its own
+  Libs drawer, so it can start from a boot disk without that library
+  (#266).
+- dopus5.library fails its open cleanly when its own setup fails,
+  instead of opening half set up, and a failed open no longer stops it
+  from being flushed from memory.
+- DOpus5.guide 58.34 lists the system libraries Opus needs and the
+  Libs drawer fallback.
+
 [dopus5 5.107] Release summary
 Program bumps to 5.107, library and modules to v73r11. The commands
 stay at v65r7. This release fixes WBPattern picture placement and
