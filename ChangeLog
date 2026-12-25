@@ -4,6 +4,9 @@ deferred.
 
 - Opus no longer crashes at startup on multi-core AROS aarch64 kernels,
   such as the one in piAROS 0.6rc1 (#269).
+- The AROS aarch64 version now needs an AROS build from after 23 November
+  2026. It does not run on older systems such as piAROS 0.5; use 5.107
+  there (#269).
 
 [dopus5 next] Report missing system libraries at startup
 Program and library change; version bump deferred.
