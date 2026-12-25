@@ -1095,7 +1095,7 @@
 	#define MSG_PALETTE_RED_STR "R"
 	#define MSG_PALETTE_GREEN_STR "G"
 	#define MSG_PALETTE_BLUE_STR "B"
-	#define MSG_ENVIRONMENT_AUTO_SNAPSHOT_STR "_Auto Snapshot Icon Windows"
+	#define MSG_ENVIRONMENT_AUTO_SNAPSHOT_STR "_Auto snapshot icon windows"
 	#define MSG_BUTTONED_TITLE_STR "Button Editor"
 	#define MSG_BUTTONED_FUNCTIONS_STR "Functions"
 	#define MSG_BUTTONED_NAME_STR "_Name"

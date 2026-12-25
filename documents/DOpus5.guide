@@ -2800,7 +2800,7 @@ are Snapshotted or with the Window option where only the active window is
 Snapshotted or with the All option where both the active window and all the
 icons it contains are snapshotted.
 
-Opus can also do this by itself, see @{" Auto Snapshot Icon Windows " link "Environment - Icon Layout"} in
+Opus can also do this by itself, see @{" Auto snapshot icon windows " link "Environment - Icon Layout"} in
 the Environment editor.
 
 @endnode
@@ -3820,7 +3820,7 @@ Variables appendix).
     desktop is rebuilt.  Replaces the legacy dopus/ReturnOfBenify env
     variable.
 
-  Auto Snapshot Icon Windows:
+  Auto snapshot icon windows:
     Off by default.  When enabled, you no longer need to @{" Snapshot " link "Icons - Snapshot"}
     icon windows by hand:
 

@@ -1,7 +1,7 @@
 [dopus5 next] Optionally snapshot icon windows automatically
 Program and configopus.module change; version bump deferred.
 
-- New "Auto Snapshot Icon Windows" option on the Environment Icon
+- New "Auto snapshot icon windows" option on the Environment Icon
   Layout page, off by default. An icon mode lister that was moved or
   resized saves its position and size when it closes, and dragged icons
   save their new positions, without using Snapshot.
