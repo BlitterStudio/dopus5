@@ -106,11 +106,11 @@ MSG_DEFAULTS
 Us_tawienia standardowe
 ; Reset to _Defaults
 ;
-MSG_FTP_DEFAULTS
-Wsk. zajëtoôci d_ysku
-; Reset FTP Defaults
-;
 MSG_LISTER_FUEL_GAUGE
-D_ziedzicz
+Wsk. zajëtoôci d_ysku
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+D_ziedzicz
+; I_nherit
 ;
