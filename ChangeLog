@@ -1,3 +1,10 @@
+[dopus5 next] Start on current AROS aarch64 (Raspberry Pi) systems
+Program, library and module change on AROS aarch64 only; version bump
+deferred.
+
+- Opus no longer crashes at startup on multi-core AROS aarch64 kernels,
+  such as the one in piAROS 0.6rc1 (#269).
+
 [dopus5 next] Report missing system libraries at startup
 Program and library change; version bump deferred.
 

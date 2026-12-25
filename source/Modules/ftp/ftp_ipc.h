@@ -183,7 +183,7 @@ struct connect_msg
 #define CMD_OPT_LONG (1 << 5)	// Show long result
 
 // FindFile message
-#ifndef __amigaos3__
+#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
 	#pragma pack(2)
 #endif
 struct findfile_msg

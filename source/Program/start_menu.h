@@ -23,7 +23,7 @@ For more information on Directory Opus for Windows please see:
 
 #define STARTMENUF_POPPED (1 << 0)
 
-#ifndef __amigaos3__
+#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
 	#pragma pack(2)
 #endif
 
