@@ -1,3 +1,13 @@
+[dopus5 next] Correct translated labels in Lister Format
+Catalog change; no program, library, module or command version changes.
+
+- In every shipped translation except Spanish, the Lister Format window
+  showed the Free Space Gauge label on Reset FTP Defaults and the Inherit
+  label on Free Space Gauge, and left Inherit in English. Both labels are
+  back on their own gadgets.
+- German translates Reset FTP Defaults and Set As Defaults. The other
+  nine corrected languages have no translation for them and show English.
+
 [dopus5 next] Start on current AROS aarch64 (Raspberry Pi) systems
 Program, library and module change on AROS aarch64 only; version bump
 deferred.
