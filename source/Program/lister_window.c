@@ -443,6 +443,10 @@ struct Window *lister_open_window(Lister *lister, struct Screen *screen)
 	// Clear old flags
 	lister->old_flags = 0;
 
+	// Remember where the window first opened (not reset by iconify, etc)
+	if (!lister->autosave_dims.Width)
+		lister->autosave_dims = *((struct IBox *)&lister->window->LeftEdge);
+
 	// Is this our first time open?
 	if (lister->flags & LISTERF_FIRST_TIME)
 	{

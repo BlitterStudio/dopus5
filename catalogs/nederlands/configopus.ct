@@ -1798,3 +1798,7 @@ MSG_START_DEF_TITLE
 Startmenu
 ; Start Menu
 ;
+MSG_ENVIRONMENT_AUTO_SNAPSHOT
+Pictogramvensters _automatisch bewaren
+; _Auto Snapshot Icon Windows
+;

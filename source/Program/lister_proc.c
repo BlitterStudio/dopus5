@@ -732,6 +732,9 @@ IPC_EntryCode(lister_code)
 					// Is window open?
 					if (lister->window)
 					{
+						// Save window position and size, if wanted
+						PositionAutoSave(lister);
+
 						// Close window
 						lister_close(lister, 0);
 					}
@@ -1783,6 +1786,9 @@ IPC_EntryCode(lister_code)
 
 	// Set flag to indicate closing
 	lister->flags |= LISTERF_CLOSING;
+
+	// Save window position and size, if wanted
+	PositionAutoSave(lister);
 
 	// Close display
 	lister_close(lister, 1);

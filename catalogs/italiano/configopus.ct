@@ -1886,3 +1886,7 @@ MSG_START_DEF_TITLE
 Inizia menù
 ; Start Menu
 ;
+MSG_ENVIRONMENT_AUTO_SNAPSHOT
+Salva da solo le _finestre a icone
+; _Auto Snapshot Icon Windows
+;

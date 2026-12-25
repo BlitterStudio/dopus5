@@ -1,3 +1,15 @@
+[dopus5 next] Optionally snapshot icon windows automatically
+Program and configopus.module change; version bump deferred.
+
+- New "Auto Snapshot Icon Windows" option on the Environment Icon
+  Layout page, off by default. An icon mode lister that was moved or
+  resized saves its position and size when it closes, and dragged icons
+  save their new positions, without using Snapshot.
+- Unchanged positions are not written again, write-protected disks and
+  custom handler listers are skipped without a requester, and no .info
+  file is created for an icon that has none.
+- DOpus5.guide 58.35 describes the option.
+
 [dopus5 next] Report missing system libraries at startup
 Program and library change; version bump deferred.
 

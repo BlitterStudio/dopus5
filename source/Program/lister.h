@@ -480,6 +480,8 @@ typedef struct ListerWindow
 
 	struct Region *refresh_extra;  // Refresh region
 
+	struct IBox autosave_dims;	// Window as first opened, to tell if the user moved it
+
 	struct IBox restore_dims;  // Dimensions when restored from zoom
 
 	PopUpHandle *lister_tool_menu;

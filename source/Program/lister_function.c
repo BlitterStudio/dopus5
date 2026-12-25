@@ -597,6 +597,9 @@ int lister_do_function(Lister *lister, IPTR func)
 		// Try to iconify
 		if (lister_iconify(lister))
 		{
+			// Save window position and size, if wanted
+			PositionAutoSave(lister);
+
 			// Close window
 			lister_close(lister, 0);
 		}

@@ -1910,3 +1910,7 @@ MSG_START_DEF_TITLE
 Start-Menü
 ; Start Menu
 ;
+MSG_ENVIRONMENT_AUTO_SNAPSHOT
+Icon-Fenster _automatisch merken
+; _Auto Snapshot Icon Windows
+;

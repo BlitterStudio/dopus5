@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.34 (16.12.2026)
+@$VER: Dopus5Guide 58.35 (25.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -2800,6 +2800,9 @@ are Snapshotted or with the Window option where only the active window is
 Snapshotted or with the All option where both the active window and all the
 icons it contains are snapshotted.
 
+Opus can also do this by itself, see @{" Auto Snapshot Icon Windows " link "Environment - Icon Layout"} in
+the Environment editor.
+
 @endnode
 
 @node "Icons - UnSnapshot" "Icons - UnSnapshot"
@@ -3816,6 +3819,26 @@ Variables appendix).
     icon will revert to its arrangement-time position next time the
     desktop is rebuilt.  Replaces the legacy dopus/ReturnOfBenify env
     variable.
+
+  Auto Snapshot Icon Windows:
+    Off by default.  When enabled, you no longer need to @{" Snapshot " link "Icons - Snapshot"}
+    icon windows by hand:
+
+    - When an icon mode Lister that you have moved or resized is closed,
+      its position and size are saved, as with @{" Lister - Snapshot " link "Lister - Snapshot"}.
+      This also applies when Opus is hidden or quits, and when the Lister
+      is iconified.  Windows that are still open when you reboot are not
+      saved.
+
+    - When you drag icons to a new place in an icon window, a group or on
+      the desktop, their new positions are saved at once.
+
+    Nothing is written when nothing has changed, and nothing is written to
+    a write-protected disk.  No new .info file is created for a file that
+    has none (a window of a drawer without an icon is remembered by Opus
+    itself, as with Snapshot).  Listers showing an archive, FTP site or
+    other custom handler are left alone.  Icons moved by Clean Up are not
+    saved until you drag or Snapshot them.
 
 @endnode
 

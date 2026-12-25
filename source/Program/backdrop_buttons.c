@@ -591,6 +591,10 @@ BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsign
 						// Unlock backdrop list
 						unlock_listlock(&info->objects);
 
+						// Save the new positions, if wanted
+						if (!on_object || on_object->state)
+							backdrop_auto_snapshot(info);
+
 						// Did we move very far?
 						if (x < -4 || x > 4 || y < -4 || y > 4)
 						{
