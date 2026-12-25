@@ -575,7 +575,7 @@ jest katalogiem.\nCzy kontynuowaê kasowanie?
 ; is a directory.\n\Procede with delete operation?
 ;
 MSG_ACT_ON
-Czy dziaîaê takûe na
+Czy objâê takûe
 ; Act on
 ;
 MSG_FILES_IN_SUBDIRS
@@ -631,7 +631,7 @@ MSG_CONN_ABORTED
 ; (Software caused connection abort)
 ;
 MSG_HOST_DOWN
-(Komputer jest wyîâczony)
+(Serwer nie dziaîa)
 ; (Host is down)
 ;
 MSG_SITE_NOT_FOUND
@@ -639,7 +639,7 @@ MSG_SITE_NOT_FOUND
 ; (Site not found)
 ;
 MSG_FTP_LOST_TIMEOUT
-(Serwer nie odpowiada - upîynâî czas)
+(Upîynâî czas poîâczenia z serwerem)
 ; (Server connection timed out)
 ;
 MSG_FTP_LOST_UNEXPECT
@@ -647,11 +647,11 @@ MSG_FTP_LOST_UNEXPECT
 ; (Unexpected error ocurred)
 ;
 MSG_LOOKING_UP
-Szukam komputera...
+Szukam serwera...
 ; Looking up host...
 ;
 MSG_HOST_FOUND
-Komputer znaleziony, îâczë...
+Serwer znaleziony, îâczë...
 ; Host found, connecting...
 ;
 MSG_READING_STARTUP
@@ -659,7 +659,7 @@ Poîâczono, czytam powitanie...
 ; Connected, reading startup message...
 ;
 MSG_CONNECT_RETRY
-Ponowne îâczenie %ld/%ld za %ld sekund...
+Ponowne îâczenie %ld/%ld za %ld s...
 ; Connect retry %ld/%ld in %ld seconds...
 ;
 MSG_QUERY_SYSTYPE
@@ -731,7 +731,7 @@ Nazwa
 ; Name
 ;
 MSG_FTP_HOST
-Komputer
+Serwer
 ; Host
 ;
 MSG_FTP_ANONPASS
@@ -755,7 +755,7 @@ Katalog
 ; Dir
 ;
 MSG_FTP_SUB_RECONNECTION
-Ponowne îâczenie
+Ponawianie
 ; Reconnect
 ;
 MSG_FTP_OPTIONS_ENABLE_RETRY
@@ -771,11 +771,11 @@ Odstëp miëdzy próbami
 ; Retry Delay
 ;
 MSG_FTP_OPTIONS_ENABLE_RETRY_LOST
-Îâcz ponownie sam
+Automatycznie îâcz ponownie
 ; Auto Reconnect
 ;
 MSG_FTP_OPTIONS_NOOPS
-Wysyîaj NOOP (bezczynnoôê)
+NOOP przy bezczynnoôci
 ; Send NOOPs (Idle)
 ;
 MSG_FTP_NETWORK_TIMEOUT
@@ -847,7 +847,7 @@ Pobierz indeks
 ; Download Index
 ;
 MSG_FTP_AUTO_DOWNLOAD
-Pobieraj sam
+Pobieraj automatycznie
 ; Auto Download
 ;
 MSG_FTP_AUTO_DOWNLOAD_SIZE
@@ -871,7 +871,7 @@ Przywróê domyôlne
 ; Reset to Defaults
 ;
 MSG_RESET_TO_SYSTEM
-Zeruj domyôlne FTP
+Przywróê domyôlne FTP
 ; Reset FTP Defaults
 ;
 MSG_CUSTOM_OPTIONS
@@ -899,7 +899,7 @@ Wîâcz debug
 ; Enable Debug
 ;
 MSG_FTP_NO_KEEP_ALIVE
-Nie wysyîaj pingów po_dtrzymujâcych
+Wyîâcz pingi po_dtrzymujâce
 ; Disable Stayin' Alive _Pings
 ;
 MSG_FTP_GLOBAL
@@ -955,15 +955,15 @@ Format listera FTP...
 ; FTP Lister Format...
 ;
 MSG_LISTER_TOOLBAR
-Pasek narzëdzi:
+Pasek:
 ; Toolbar:
 ;
 MSG_SHOW_DIR_MSG
-Komunikaty katalogów
+Pokazuj komunikaty katalogów
 ; Show Directory Messages
 ;
 MSG_SHOW_STARTUP_MSG
-Komunikaty powitalne
+Pokazuj komunikaty powitalne
 ; Show Startup Messages
 ;
 MSG_TRANSFER_PPOGRESS
@@ -971,7 +971,7 @@ Postëp przesyîania plików
 ; File Transfer Progress Display
 ;
 MSG_TRANSFER_DETAILS
-Szczegóîy przesyîania
+Pokazuj szczegóîy przesyîania
 ; Show Transfer Details
 ;
 MSG_REPLACE
@@ -995,7 +995,7 @@ Kopiowanie
 ; Copy
 ;
 MSG_FTP_SUB_COPYATTR
-Kopiowane atrybuty
+Atrybuty kopii
 ; Copy Attributes
 ;
 MSG_FTP_TEXT_COPY
@@ -1051,11 +1051,11 @@ Zapisz URL w komentarzu
 ; Set Comment to URL
 ;
 MSG_COPY_RESCAN
-Odôwieû cel
+Odczytaj cel ponownie
 ; Rescan Destination
 ;
 MSG_COPY_SPACE
-Specjalne kopiowanie rekurencyjne
+Specjalne kopiowanie drzew
 ; Special Recursive Copy
 ;
 MSG_ENV_MENU_PROJECT
@@ -1195,7 +1195,7 @@ Dwuklik
 ; Double Click
 ;
 MSG_AUTO_CLOSE
-Zamykaj sam
+Zamykaj automatycznie
 ; Auto Close
 ;
 MSG_ADR_CONNECT
@@ -1215,7 +1215,7 @@ Ustaw
 ; Set
 ;
 MSG_SET_PROTECT_CLEAR
-Skasuj
+Wyczyôê
 ; Clear
 ;
 MSG_ALL_BUTTON
@@ -1303,7 +1303,7 @@ Polecenie nieudane lub bîâd serwera
 ; Command Failed or Server Error
 ;
 MSG_FTP_SECURITY
-Zabezpieczenia
+Ochrona
 ; Security
 ;
 MSG_FTP_TLS_PLAIN

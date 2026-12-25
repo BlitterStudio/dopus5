@@ -1879,11 +1879,11 @@ MSG_ERROR_WRONG_TYPE_ENV
 ; '%s' is not a valid environment file!
 ;
 MSG_ENVIRONMENT_OPTIONS_SHOW_WBLEFTOUTS
-Pokazuj ikony wyîoûone na Workbench
+Pokazuj ikony wyîoûone w Workbenchu
 ; Show Workbench Leftout icons
 ;
 MSG_BUTTONS_REMOVE
-Usuï
+Przekszt.
 ; Xform
 ;
 MSG_BUTTONS_BANK_EDITING
@@ -1895,7 +1895,7 @@ _Uchwyt:
 ; _Drag: 
 ;
 MSG_BUTTONS_AUTO_CLOSE
-_Zamykaj sam
+_Zamykaj automatycznie
 ; _Auto Close
 ;
 MSG_BUTTONS_DRAG_NONE
@@ -1903,7 +1903,7 @@ Brak
 ; None
 ;
 MSG_BUTTONS_AUTO_ICONIFY
-_Sam ikonifikuj
+A_utomatycznie ikonifikuj
 ; A_uto Iconify
 ;
 MSG_BUTTONS_DRAG_TOP
@@ -1939,7 +1939,7 @@ Tryb _RTG
 ; _RTG Mode
 ;
 MSG_ENVIRONMENT_NO_ACTIVE_SELECT
-Wybór pliku przy akt_ywacji úródîa
+Pozwalaj wybieraê _plik przy aktywacji úródîa
 ; Allow _File Select On Source Activation
 ;
 MSG_ENVIRONMENT_SUB_ICON_HANDLING
@@ -1963,7 +1963,7 @@ Inteligentne kopiowanie ikon
 ; Smart icon copying
 ;
 MSG_ENVIRONMENT_FORCE_LABELSPLIT
-Zawsze îam dîugie podpisy
+Wymuszaj îamanie dîugich podpisów
 ; Force split of long labels
 ;
 MSG_ENVIRONMENT_QUICK_ICON_DRAG
@@ -1999,7 +1999,7 @@ Belka tytuîowa jak na _Workbenchu
 ; _Workbench-Compatible Title Bar
 ;
 MSG_ENVIRONMENT_OPTIONS_USE_WBINFO
-Informacje o ikonie z _Workbencha
+_Uûywaj okna informacji Workbencha
 ; _Use Workbench Icon Information
 ;
 MSG_ENVIRONMENT_ICON_LAYOUT_TITLE
@@ -2031,7 +2031,7 @@ Skróty kla_wiszowe na pulpicie
 ; Enable Desktop _Keyboard Shortcuts
 ;
 MSG_ENVIRONMENT_OPTIONS_SHOW_DT_FIRST
-Obrazki najpierw przez Datatypes
+Preferuj Datatypes dla obrazków
 ; Prefer Datatypes for Showing Pictures
 ;
 MSG_SETTINGS_WHEEL_SCROLL_LINES
@@ -2083,7 +2083,7 @@ Domyôlna ôcieûka motywów...
 ; Default Theme Path...
 ;
 MSG_ENVIRONMENT_THEMES_LOCATION
-_Poîoûenie:
+_Lokalizacja:
 ; _Location:
 ;
 MSG_FUNCED_ARGUMENT_18
@@ -2155,15 +2155,15 @@ MSG_SCREENTITLE_CODE_5
 ; *cs\tGraphics chip set
 ;
 MSG_SCREENTITLE_CODE_6
-*tm\tCaîa pamiëê
+*tm\tPamiëê ogóîem
 ; *tm\tTotal memory
 ;
 MSG_SCREENTITLE_CODE_7
-*tc\tCaîa pamiëê chip
+*tc\tPamiëê chip ogóîem
 ; *tc\tTotal chip memory
 ;
 MSG_SCREENTITLE_CODE_8
-*tf\tCaîa pamiëê fast
+*tf\tPamiëê fast ogóîem
 ; *tf\tTotal fast memory
 ;
 MSG_SCREENTITLE_CODE_9
@@ -2283,7 +2283,7 @@ MSG_CLOCKFORMAT_CODE_15
 ; *d\tDay with leading 0
 ;
 MSG_CLOCKFORMAT_CODE_16
-*e\tDzieï ze spacjâ
+*e\tDzieï z wiodâcâ spacjâ
 ; *e\tDay with leading space
 ;
 MSG_CLOCKFORMAT_CODE_17
@@ -2347,7 +2347,7 @@ G
 ; G
 ;
 MSG_FILETYPE_ACTION_DRAGNDROP
-Przeciâgnij i upuôê
+Upuszczenie
 ; Drag'n'drop
 ;
 MSG_FILETYPES_ICON_MENU
@@ -2355,43 +2355,43 @@ Menu i_kony...
 ; Ic_on Menu...
 ;
 MSG_FILETYPE_ACTION_SHIFT_DDROP
-Przeciâgnij i upuôê (Shift)
+Upuszczenie (Shift)
 ; Drag'n'drop (Shift)
 ;
 MSG_FILETYPE_ACTION_CTRL_DDROP
-Przeciâgnij i upuôê (Ctrl)
+Upuszczenie (Ctrl)
 ; Drag'n'drop (Ctrl)
 ;
 MSG_FILETYPE_ACTION_ALT_DDROP
-Przeciâgnij i upuôê (Alt)
+Upuszczenie (Alt)
 ; Drag'n'drop (Alt)
 ;
 MSG_CLASSED_MATCH_MATCH
-Pasuje
+Dopasuj
 ; Match
 ;
 MSG_CLASSED_MATCH_MATCHNAME
-Pasuje nazwa
+Dopasuj nazwë
 ; Match Name
 ;
 MSG_CLASSED_MATCH_MATCHFORM
-Pasuje FORM
+Dopasuj FORM
 ; Match FORM
 ;
 MSG_CLASSED_MATCH_MATCHBITS
-Pasujâ atrybuty
+Dopasuj atrybuty
 ; Match Bits
 ;
 MSG_CLASSED_MATCH_MATCHCOMMENT
-Pasuje komentarz
+Dopasuj komentarz
 ; Match Comment
 ;
 MSG_CLASSED_MATCH_MATCHDATE
-Pasuje data
+Dopasuj datë
 ; Match Date
 ;
 MSG_CLASSED_MATCH_MATCHSIZE
-Pasuje rozmiar
+Dopasuj rozmiar
 ; Match Size
 ;
 MSG_CLASSED_MATCH_SEARCHFOR
@@ -2407,7 +2407,7 @@ Przesuï
 ; Move
 ;
 MSG_CLASSED_MATCH_MOVETO
-Idú do
+Przesuï do
 ; Move To
 ;
 MSG_CLASSED_MATCH_AND
@@ -2423,23 +2423,23 @@ _Prior.
 ; _Pri
 ;
 MSG_CLASSED_MATCH_DTGROUP
-Pasuje grupa DT
+Dopasuj grupë DT
 ; Match DT Group
 ;
 MSG_CLASSED_MATCH_DTID
-Pasuje ID DT
+Dopasuj ID DT
 ; Match DT ID
 ;
 MSG_CLASSED_MATCH_MATCHI
-Pasuje (bez wielk. liter)
+Dopasuj (bez wielk. liter)
 ; Match (NoCase)
 ;
 MSG_CLASSED_MATCH_MOVE_DESC
-Przesuniëcie wzglëdne
+Przesuï na pozycjë wzglëdnâ
 ; Move to relative position
 ;
 MSG_CLASSED_MATCH_MOVETO_DESC
-Przesuniëcie na pozycjë
+Przesuï na pozycjë bezwzglëdnâ
 ; Move to absolute position
 ;
 MSG_CLASSED_MATCH_DIRECTORY
@@ -2463,7 +2463,7 @@ Zakres przeszukiwanych bajtów
 ; Search range for bytes
 ;
 MSG_CLASSED_MATCH_MATCHCHUNK
-Pasuje blok
+Dopasuj blok
 ; Match Chunk
 ;
 MSG_CLASSED_MATCH_MATCHCHUNK_DESC

@@ -1959,11 +1959,11 @@ Znaleziono w definicjach skryptów.
 ; Match found in Scripts.
 ;
 MSG_MAKELINK
-MakeLink
+Utwórz link
 ; MakeLink
 ;
 MSG_DEFER
-Defer
+Odrocz
 ; Defer
 ;
 MSG_CX_DESC
@@ -1987,7 +1987,7 @@ Zbuduj motyw...
 ; Build Theme...
 ;
 MSG_ADDICONING
-dodajë ikony do
+dodawania ikon do
 ; adding icons to
 ;
 MSG_ENTER_FILE_NAME
@@ -1999,7 +1999,7 @@ Plik utworzony.
 ; File created.
 ;
 MSG_CANT_LINK_DIR_INTO_ITSELF
-Nie moûna utworzyê linku katalogu w nim samym!
+Nie moûna utworzyê w katalogu linku do niego samego!
 ; You can't link a directory into itself!
 ;
 MSG_NEWSHELL_MENU
@@ -2051,11 +2051,11 @@ Wysuï dysk
 ; Eject Disk
 ;
 MSG_EJECTING
-wysuwam
+wysuwania
 ; ejecting
 ;
 MSG_EJECT_UNSUPPORTED
-%s nie moûna wysunâê.
+Nie moûna wysunâê %s.
 ; %s cannot be ejected.
 ;
 MSG_ENVIRONMENT_SAVE_LAYOUT_NEW
@@ -2099,7 +2099,7 @@ Tworzy nowy pusty plik
 ; Make a new empty file
 ;
 MSG_RXERR_5
-Bîëdna pozycja set/query
+Bîëdny element set/query
 ; Invalid set/query item
 ;
 MSG_RXERR_8
