@@ -79,7 +79,7 @@ Negatyw
 ; Negative
 ;
 MSG_PRINT_SHADE_BW
-Czarno-Biaîy
+Czarno-biaîe
 ; Black & White
 ;
 MSG_PRINT_SHADE_GREY
@@ -111,7 +111,7 @@ Drukujë obrazek...
 ; Printing picture...
 ;
 MSG_ABORTING_PRINT
-Drukowanie przerwane...
+Przerywam drukowanie...
 ; Aborting...
 ;
 MSG_ANIM_TITLE
@@ -127,7 +127,7 @@ Format:
 ; Picture Type:
 ;
 MSG_SHOW_DESC
-Pokazujë obrazki
+Pokazuje obrazki
 ; Show pictures
 ;
 MSG_PRINT_FORM_FEED

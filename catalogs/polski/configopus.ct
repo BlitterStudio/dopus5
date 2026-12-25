@@ -67,7 +67,7 @@ Skopiuj takûe...
 ; Also copy source's...
 ;
 MSG_SETTINGS_COPY_DATESTAMP
-Da_të utworzenia pliku
+Da_të pliku
 ; Da_testamp
 ;
 MSG_SETTINGS_COPY_PROTECTION
@@ -83,7 +83,7 @@ Zapytaj...
 ; Ask before...
 ;
 MSG_SETTINGS_COMMENCING_DELETE
-_Wyôwietlaj dodatkowe informacje
+Przed _rozpoczëciem kasowania
 ; C_ommencing delete
 ;
 MSG_SETTINGS_DELETING_FILES
@@ -111,7 +111,7 @@ _Maks. buforowanych katalogów
 ; _Maximum number of dirs cached
 ;
 MSG_SETTINGS_DISABLE_CACHING
-_Buforowanie katalogów wyîâczone
+Wyîâcz _buforowanie katalogów
 ; _Disable directory caching
 ;
 MSG_SETTINGS_REREAD_CHANGED_BUFFERS
@@ -127,15 +127,15 @@ Format daty...
 ; Date Format...
 ;
 MSG_SETTINGS_NAME_SUBSTITUTION
-Uûywaj substytutów _nazw
+_Nazwy dni zamiast dat
 ; _Name substitution
 ;
 MSG_SETTINGS_12_HOUR_CLOCK
-Zegar _12 godzinny
+Zegar _12-godzinny
 ; _12 hour clock
 ;
 MSG_SETTINGS_DATEFORMAT_DDMMMYY
-DD-MMM-YY    (22-Mar-95)
+DD-MMM-RR    (22-Mar-95)
 ; DD-MMM-YY    (22-Sep-73)
 ;
 MSG_SETTINGS_DATEFORMAT_YYMMDD
@@ -171,11 +171,11 @@ Zegarek
 ; Clock
 ;
 MSG_SETTINGS_SUB_HIDE_NONE
-Klawisze wywoîujâce
+Tylko klawisz wywoîujâcy
 ; Hotkey only
 ;
 MSG_SETTINGS_UPDATE_FREE_SPACE
-Aktualizuj info o kat. _docelowym
+Aktualizuj wolne miejsce w _docelowym
 ; Update _destination free space
 ;
 MSG_SETTINGS_THOUSANDS_SEPS
@@ -195,7 +195,7 @@ Ustawienia róûne...
 ; Miscellaneous Settings...
 ;
 MSG_SETTINGS_MOUSE_HOOK
-Przyciski _myszki zawsze aktywne
+Przyciski _myszy w nieaktywnych bankach
 ; _Mouse buttons over inactive banks
 ;
 MSG_SETTINGS_SUB_PRI
@@ -211,7 +211,7 @@ _Program gîówny
 ; _Main priority
 ;
 MSG_SETTINGS_PRI_LISTER
-_Lister
+_Listery
 ; _Listers
 ;
 MSG_SETTINGS_PRI_WHEN_BUSY
@@ -219,7 +219,7 @@ Gdy zajëty
 ; When busy
 ;
 MSG_SETTINGS_VERBOSE_REPLACE
-_Wyôwietlaj komentarze sîowne
+_Szczegóîowe pytanie o zastâpienie
 ; _Verbose 'Replace?' requester
 ;
 MSG_SETTINGS_QUICK_QUIT
@@ -287,7 +287,7 @@ _Wysokoôê
 ; _Height:
 ;
 MSG_ENVIRONMENT_SCREENMODE_DEFAULT
-Standard
+Domyôlna
 ; Default
 ;
 MSG_ENVIRONMENT_SCREENMODE_COLORS
@@ -387,7 +387,7 @@ Us_taw...
 ; S_et...
 ;
 MSG_ENVIRONMENT_OUTPUT_NAME
-_Nazwa
+T_ytuî
 ; _Title:
 ;
 MSG_ENVIRONMENT_OUTPUT_DIMENSIONS
@@ -399,7 +399,7 @@ Ustaw poûâdany rozmiar i poîoûenie okna.
 ; Size and position window as desired.
 ;
 MSG_ENVIRONMENT_SIZE_INST_2
-Zamknij okno gdy skoïczysz
+Zamknij okno, gdy skoïczysz.
 ; Click the close button when finished.
 ;
 MSG_ENVIRONMENT_OPTIONS_APPICONS
@@ -499,7 +499,7 @@ Z_awsze uûywaj utrwalonej poz. ikony
 ; _Always Use Snapshot Position
 ;
 MSG_ENVIRONMENT_NAME_POPUP
-Me_nu ruchome akt. dla listy plików
+Me_nu podrëczne na liôcie plików
 ; _Name Mode PopUp
 ;
 MSG_ENVIRONMENT_LISTER_EDITING
@@ -579,7 +579,7 @@ Tekst+tîo
 ; Text+Field
 ;
 MSG_ENVIRONMENT_OPTIONS_APPTOOLS
-Umieszczaj AppIkonki w _menu Narzëdzia
+Umieszczaj AppIkonki w _menu "Narzëdzia"
 ; _Move AppIcons to 'Tools' Menu
 ;
 MSG_ENVIRONMENT_COLOURS_MODIFY
@@ -631,7 +631,7 @@ Tîa
 ; Backgrounds
 ;
 MSG_ENVIRONMENT_OPTIONS_DISPLAY_BACKDROPS
-Obrazki...
+Obrazki tîa...
 ; Background Pictures...
 ;
 MSG_ENVIRONMENT_OPTIONS_ENABLE_PATTERN
@@ -647,7 +647,7 @@ O_kno
 ; _Window:
 ;
 MSG_ENVIRONMENT_PICTURE_REQUESTER
-_Informacje
+_Dialogi
 ; _Requester:
 ;
 MSG_ENVIRONMENT_PICTURE_WBPATTERN
@@ -655,7 +655,7 @@ Preferencje WBPattern...
 ; WBPattern Settings...
 ;
 MSG_ENVIRONMENT_PICTURE_USE_WBPATTERN
-Uûyj preferencjie _WBPattern
+Uûyj preferencji _WBPattern
 ; Use W_BPattern Prefs
 ;
 MSG_ENVIRONMENT_SUB_WBEMULATION
@@ -683,11 +683,11 @@ _Nazwa
 ; _Name
 ;
 MSG_BUTTONS_COLUMNS
-Kolumn
+Kolumny
 ; Columns
 ;
 MSG_BUTTONS_ROWS
-Rzëdów
+Rzëdy
 ; Rows
 ;
 MSG_BUTTONS_ADD
@@ -723,7 +723,7 @@ Wytnij
 ; Cut
 ;
 MSG_BUTTONS_ERASE
-Usuï
+Wyczyôê
 ; Erase
 ;
 MSG_BUTTONS_EDIT
@@ -979,7 +979,7 @@ MSG_FUNCED_ARGUMENT_1
 ; {f}\tFirst selected entry (with path)
 ;
 MSG_FUNCED_ARGUMENT_2
-{fu}\tPierwszy element (ze ôcieûkâ)
+{fu}\tPierwszy element (ze ôcieûkâ; bez odznaczania)
 ; {fu}\tFirst entry (path ; no unselect)
 ;
 MSG_FUNCED_ARGUMENT_3
@@ -1007,35 +1007,35 @@ MSG_FUNCED_ARGUMENT_8
 ; {s}\tSource directory name
 ;
 MSG_FUNCED_ARGUMENT_9
-{Qs}\tNazwa ekranu publicznego
+{f!}\tJak {f}, ale nie wymagane
 ; {f!}\tAs {f} but not required
 ;
 MSG_FUNCED_ARGUMENT_10
-{Qp}\tNazwa portu ARexx'a
+{fu!}\tJak {fu}, ale nie wymagane
 ; {fu!}\tAs {fu} but not required
 ;
 MSG_FUNCED_ARGUMENT_11
-{F!}\tJak {F} ale nie wymagane
+{F!}\tJak {F}, ale nie wymagane
 ; {F!}\tAs {F} but not required
 ;
 MSG_FUNCED_ARGUMENT_12
-{o!}\tJak {o} ale nie wymagane
+{o!}\tJak {o}, ale nie wymagane
 ; {o!}\tAs {o} but not required
 ;
 MSG_FUNCED_ARGUMENT_13
-{ou!}\tJak {ou} ale nie wymagane
+{ou!}\tJak {ou}, ale nie wymagane
 ; {ou!}\tAs {ou} but not required
 ;
 MSG_FUNCED_ARGUMENT_14
-{O!}\tJak {O} ale nie wymagane
+{O!}\tJak {O}, ale nie wymagane
 ; {O!}\tAs {O} but not required
 ;
 MSG_FUNCED_ARGUMENT_15
-{d!}\tJak {d} ale nie wymagane
+{d!}\tJak {d}, ale nie wymagane
 ; {d!}\tAs {d} but not required
 ;
 MSG_FUNCED_ARGUMENT_16
-{s!}\tJak {s} ale nie wymagane
+{s!}\tJak {s}, ale nie wymagane
 ; {s!}\tAs {s} but not required
 ;
 MSG_FUNCED_ARGUMENT_17
@@ -1047,7 +1047,7 @@ MSG_FUNCED_ARGUMENT_20
 ; {Qs}\tPublic screen name
 ;
 MSG_FUNCED_ARGUMENT_21
-{Qp}\tNazwa portu ARexx'a
+{Qp}\tNazwa portu ARexxa
 ; {Qp}\tAREXX port name
 ;
 MSG_FUNCED_ARGUMENT_24
@@ -1067,7 +1067,7 @@ MSG_FUNCED_ARGUMENT_27
 ; {v}\tEnvironment variable
 ;
 MSG_FUNCED_ARGUMENT_28
--
+{df}\tPierwszy element docelowy (ze ôcieûkâ)
 ; {df}\tFirst destination entry (with path)
 ;
 MSG_STATUSBAR_CODE_FIRST
@@ -1267,19 +1267,19 @@ Dwuklik
 ; Double-click
 ;
 MSG_FILETYPE_ACTION_USER1
-Uûytkownik1
+Uûytkownik 1
 ; User Function 1
 ;
 MSG_FILETYPE_ACTION_USER2
-Uûytkownik2
+Uûytkownik 2
 ; User Function 2
 ;
 MSG_FILETYPE_ACTION_USER3
-Uûytkownik3
+Uûytkownik 3
 ; User Function 3
 ;
 MSG_FILETYPE_ACTION_USER4
-Uûytkownik4
+Uûytkownik 4
 ; User Function 4
 ;
 MSG_FILETYPE_EDITOR_TITLE
@@ -1331,27 +1331,27 @@ _Skasuj
 ; _Del
 ;
 MSG_FILETYPE_ACTION_USER5
-Uûytkownik5
+Uûytkownik 5
 ; User Function 5
 ;
 MSG_FILETYPE_ACTION_USER6
-Uûytkownik6
+Uûytkownik 6
 ; User Function 6
 ;
 MSG_FILETYPE_ACTION_USER7
-Uûytkownik7
+Uûytkownik 7
 ; User Function 7
 ;
 MSG_FILETYPE_ACTION_USER8
-Uûytkownik8
+Uûytkownik 8
 ; User Function 8
 ;
 MSG_FILETYPE_ACTION_USER9
-Uûytkownik9
+Uûytkownik 9
 ; User Function 9
 ;
 MSG_FILETYPE_ACTION_USER10
-Uûytkownik10
+Uûytkownik 10
 ; User Function 10
 ;
 MSG_FILETYPE_ACTION_SHIFT_DCLICK
@@ -1387,7 +1387,7 @@ Sprawdú zawartoôê
 ; Match bytes
 ;
 MSG_CLASSED_MATCH_MATCHNAME_DESC
-Sprawdú czy nazwa pasuje do wzorca
+Sprawdú, czy nazwa pasuje do wzorca
 ; Match file name
 ;
 MSG_CLASSED_MATCH_MATCHFORM_DESC
@@ -1419,7 +1419,7 @@ Szukaj chunka IFF
 ; Find an IFF chunk
 ;
 MSG_CLASSED_MATCH_AND_DESC
-To równieû musi byê prawdâ
+To równieû musi byê speînione
 ; This must also be true
 ;
 MSG_CLASSED_MATCH_OR_DESC
@@ -1427,15 +1427,15 @@ Jeôli to zawiedzie, spróbuj tego
 ; If that failed, try this
 ;
 MSG_CLASSED_MATCH_DTGROUP_DESC
-Sprawdú Grupë DataType
+Sprawdú grupë DataTypes
 ; Match a DataTypes Group
 ;
 MSG_CLASSED_MATCH_DTID_DESC
-Sprawdú DataTypes ID
+Sprawdú ID DataTypes
 ; Match a DataTypes ID
 ;
 MSG_CLASSED_MATCH_MATCHI_DESC
-Sprawdú czy ciâg pasuje (DUÛE=maîe)
+Sprawdú, czy ciâg pasuje (DUÛE=maîe)
 ; Case-insensitive Match
 ;
 MSG_CLASSED_MATCH_DIRECTORY_DESC
@@ -1487,11 +1487,11 @@ Skoïcz
 ; Quit
 ;
 MSG_SAVE_DISCARD
-Zapi_sz|S_kasuj
+Zapi_sz|_Odrzuê
 ; Save|Discard
 ;
 MSG_SAVE_DISCARD_CANCEL
-Zapi_sz|S_kasuj|Ponie_chaj
+Zapi_sz|_Odrzuê|Ponie_chaj
 ; Save|Discard|Cancel
 ;
 MSG_UNTITLED
@@ -1503,7 +1503,7 @@ Zapi_sz
 ; _Save
 ;
 MSG_DISCARD_CANCEL
-S_kasuj|Ponie_chaj
+_Odrzuê|Ponie_chaj
 ; Discard|Cancel
 ;
 MSG_RESET_DEFAULTS
@@ -1595,7 +1595,7 @@ Aktualna definicja skryptów ("%s") zostaîa\nzmieniona. Czy chcesz je zapisaê?
 ; The scripts file (%s) has been modified.\nDo you wish to save it before proceeding?
 ;
 MSG_SCRIPTS_CHANGED_NOSAVE
-Aktualna definicja skryptów ("%s") zostaîa\nzmieniona. Czy chcesz je usunâê?
+Aktualna definicja skryptów ("%s") zostaîa\nzmieniona. Czy chcesz anulowaê zmiany?
 ; The scripts file (%s) has been modified.\nDo you wish to discard it?
 ;
 MSG_SCRIPTS
@@ -1655,7 +1655,7 @@ Koniec pracy DOpusa
 ; Shutdown
 ;
 MSG_SCRIPTS_HIDE
-Schowaj
+Schowanie
 ; Hide
 ;
 MSG_SCRIPTS_REVEAL
@@ -1719,7 +1719,7 @@ _Elementy
 ; _Item
 ;
 MSG_MENUS_SUB_TITLE
-_Pod-menu
+_Podmenu
 ; Su_b-item
 ;
 MSG_MENUS_ADD
@@ -1727,7 +1727,7 @@ Nowy
 ; Add
 ;
 MSG_MENUS_COPY
-Kopia
+Skopiuj
 ; Copy
 ;
 MSG_MENUS_DEL
@@ -1763,7 +1763,7 @@ _Zastâp|Ponie_chaj
 ; Replace|Cancel
 ;
 MSG_FILE_EXISTS
-Plik "%s" juû istnieje.\nNa pewno chesz go zastâpiê?
+Plik "%s" juû istnieje.\nNa pewno chcesz go zastâpiê?
 ; File '%s' already exists.\nOk to replace it?
 ;
 MSG_INVALID_BUTTON_FILE
@@ -2039,7 +2039,7 @@ Wierszy na skok _kóîka myszy:
 ; Mouse _Wheel Scroll Lines:
 ;
 MSG_ENVIRONMENT_DOS_PATCH
-Odôwieûanie katalogów na _ûywo (îaty DOS)
+Odôwieûaj na _ûywo (îaty DOS)
 ; _Live Folder Updates (DOS Patches)
 ;
 MSG_ENVIRONMENT_CLOCK_FORMAT

@@ -67,11 +67,11 @@ Logujë sië jako
 ; Logging in as
 ;
 MSG_FTP_ENTER_HOSTNAME
-Podaj nazwë wezîa
+Podaj nazwë wëzîa
 ; Enter host name
 ;
 MSG_FTP_ENTER_USERNAME
-Podaj idenyfikator uûytkownika
+Podaj identyfikator uûytkownika
 ; Enter user name
 ;
 MSG_FTP_ENTER_PASSWORD
@@ -83,7 +83,7 @@ Nie mogë sië zalogowaê do
 ; Cannot log in to
 ;
 MSG_FTP_NOT_AVAILABLE
-nie jest dîuûej dostëpny
+nie jest juû dostëpny
 ; no longer available
 ;
 OBSOLETE015
@@ -175,7 +175,7 @@ skasowania
 ; 
 ;
 MSG_FTP_WARNING_CANT_GET_BACK
-Uwaga! nie bëdziesz mógî odzyskaê tego
+Uwaga! Nie bëdziesz mógî odzyskaê tego,
 ; Warning: you cannot get back
 ;
 MSG_FTP_OK_TO_DELETE
@@ -235,7 +235,7 @@ Kasujë...
 ; Deleting...
 ;
 MSG_FTP_RENAMING
-Zmieniam nazweë...
+Zmieniam nazwë...
 ; Renaming...
 ;
 MSG_FTP_COULD_NOT_CONNECT
@@ -251,7 +251,7 @@ MSG_FTP_PASSWORD_FAILED
 ; (Password failed)
 ;
 MSG_FTP_SERVER_CLOSED_CONN
-(Serwer zamknâî polâczenie)
+(Serwer zamknâî poîâczenie)
 ; (Server closed connection)
 ;
 MSG_FTP_PERMISSION_DENIED
@@ -259,7 +259,7 @@ MSG_FTP_PERMISSION_DENIED
 ; (Permission denied)
 ;
 MSG_FTP_PROTO_NOT_SUPP
-(Nie obsîugiwany protokóî)
+(Nieobsîugiwany protokóî)
 ; (Protocol not supported)
 ;
 MSG_FTP_TIMEOUT
@@ -295,7 +295,7 @@ Spis serwerów
 ; Opus FTP Sites
 ;
 MSG_SITE_DETAILS
-Detale
+Szczegóîy
 ; Site Details
 ;
 MSG_OPTIONS_TITLE
@@ -351,7 +351,7 @@ _Serwer
 ; _Host
 ;
 MSG_EDIT_USER
-_Uûyt.
+_Uûytk.
 ; _User
 ;
 MSG_EDIT_PASSWORD
@@ -403,7 +403,7 @@ Ten moduî FTP wymaga DOpusa\nw wersji 5.51 lub nowszej!
 ; This OpusFTP module requires\nDOpus version 5.51 or higher!
 ;
 MSG_QUERYSAVE
-Ustawienia moduîu FTP zostaîy zmienione lecz\nnie zapisane. Czy chcesz je teraz zapisaê?
+Ustawienia moduîu FTP zostaîy zmienione, lecz\nnie zapisane. Czy chcesz je teraz zapisaê?
 ; You have modified the FTP config and not\nsaved it. Would you like to?
 ;
 MSG_FTP_USE
@@ -415,7 +415,7 @@ Znaleziono plik "%s" (%ld %s)\nPobraê go i zaktualizowaê komentarze?
 ; Found file %s of size %ld %s.\nFetch it and update file comments?
 ;
 MSG_BADHASH
-Przykro mi, OpusFTP nie potrafi obsîuûyê plików\nktórych nazwy rozpoczynajâ sië od znaku '#'.
+Przykro mi, OpusFTP nie potrafi obsîuûyê plików,\nktórych nazwy rozpoczynajâ sië od znaku '#'.
 ; Sorry, OpusFTP cannot handle files\nbeginning with the '#' character.
 ;
 MSG_FTP_DOS_ERROR
@@ -427,7 +427,7 @@ Bîâd podczas zapisu.\nDysk jest peîen?
 ; 
 ;
 MSG_NO_LOCALHOST
-Przykro mi, nie mogë przesyîaê plików\nuûywajâc localhosts @127...!\n
+Nie moûna przesyîaê plików miëdzy serwerami\nprzez localhost. Podaj peîny adres.
 ; Site to site transfer is not possible using localhost.\nPlease use the full address instead.
 ;
 OBSOLETE028

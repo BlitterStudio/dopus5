@@ -79,7 +79,7 @@ Pr_zenieô
 ; Move
 ;
 MSG_DISCARD
-Usuï
+Odrzuê
 ; Discard
 ;
 MSG_BLOCKS
@@ -139,19 +139,19 @@ Szukaj
 ; Sniff!
 ;
 MSG_SCRIPTS_CHANGED
-Zmodyfikowaîeô swoje skrypty\nale ich nie zapisaîeô.\nCzy chcesz to teraz zrobiê?
+Zmodyfikowaîeô swoje skrypty,\nale ich nie zapisaîeô.\nCzy chcesz to teraz zrobiê?
 ; You have modified your scripts and not\nsaved them. Would you like to?
 ;
 MSG_LISTER_MENU_CHANGED
-Zmodyfikowaîeô menu listera\nale go nie zapisaîeô.\nCzy chcesz to teraz zrobiê?
+Zmodyfikowaîeô menu listera,\nale go nie zapisaîeô.\nCzy chcesz to teraz zrobiê?
 ; You have modified your lister menu and not\nsaved it. Would you like to?
 ;
 MSG_USER_MENU_CHANGED
-Zmodyfikowaîeô swoje menu\nuûytkownika ale go nie zapisaîeô.\nCzy chcesz to teraz zrobiê?
+Zmodyfikowaîeô swoje menu\nuûytkownika, ale go nie zapisaîeô.\nCzy chcesz to teraz zrobiê?
 ; You have modified your user menus and not\nsaved them. Would you like to?
 ;
 MSG_HOTKEYS_CHANGED
-Zmodyfikowaîeô ustawienia\nklawiszy wywoîujâcych ale ich\nnie zapisaîeô.\nCzy chcesz to teraz zrobiê?
+Zmodyfikowaîeô ustawienia\nklawiszy wywoîujâcych, ale ich\nnie zapisaîeô.\nCzy chcesz to teraz zrobiê?
 ; You have modified your hotkeys and not\nsaved them. Would you like to?
 ;
 MSG_OPEN_NEW_WINDOW
@@ -183,11 +183,11 @@ Katalog
 ; Directory 
 ;
 MSG_SELECT_UNPROTECT
-Wybierz "Odbezpiecz" aby ustawiê atrybut "Kasowalny".
+\nWybierz "Odbezpiecz", aby ustawiê atrybut "Kasowalny".
 ; \nSelect Unprotect to set the deletion bit.
 ;
 MSG_FOUND_A_MATCH
-Znalazîem w pliku\n"%s"
+Znaleziono szukany tekst w pliku\n"%s"
 ; Found a match in the file\n'%s'
 ;
 MSG_COMMENTING
@@ -215,7 +215,7 @@ Podaj komentarz do "%s"
 ; Enter a comment for '%s'.
 ;
 MSG_ENTER_PASSWORD
-Podaj hasîo aby zaszyfrowaê plik
+Podaj hasîo, aby zaszyfrowaê pliki
 ; Enter password to encrypt files.
 ;
 MSG_ENTER_DATE_AND_TIME
@@ -247,7 +247,7 @@ Multi-drag - zaznaczono %ld plików, %ld katalogów
 ; Multi-drag - %ld files, %ld dirs selected
 ;
 MSG_PRESS_MOUSE_BUTTON
-Zamknij to okno aby kontynuowaê...
+Zamknij to okno, aby kontynuowaê...
 ; Click close button to continue...
 ;
 MSG_COMMENT
@@ -383,7 +383,7 @@ Wynik:\n
 ; Results of fit test:\n
 ;
 MSG_FIT
-pasuje
+zmieôci sië
 ; fit
 ;
 MSG_BLOCKS_NEEDED
@@ -419,11 +419,11 @@ w uûyciu
 ; in use
 ;
 MSG_VALIDATING
-aktualizowany
+sprawdzany
 ; disk validating
 ;
 MSG_ENTER_FILTER_STRING
-Katalog zaznaczony\nPodaj wzorzec
+Zaznaczono katalogi\nPodaj wzorzec filtra
 ; Directories selected - enter filter pattern.
 ;
 MSG_VOLUME
@@ -455,11 +455,11 @@ Tworzë linki...
 ; Making Links...
 ;
 MSG_LINKING
-tworzë link do
+tworzenia linku do
 ; making a link to
 ;
 MSG_DECRYPT
-_Zdekoduj pliki
+_Odszyfruj pliki
 ; _Decrypt files
 ;
 MSG_EMPTY_TRASH
@@ -471,7 +471,7 @@ Zawartoôê ômietnika zostanie stracona!\nNa pewno chcesz opróûniê ômietnik?
 ; The contents of the trashcan will be lost!\nDo you really want to empty it?
 ;
 MSG_ENTER_ASSIGN_NAME
-Podaj nazwë którâ chcesz przypisaê do "%s"
+Podaj nazwë, którâ chcesz przypisaê do "%s"
 ; Enter name to assign to '%s'
 ;
 MSG_ADD
@@ -487,7 +487,7 @@ przypisywania
 ; assigning
 ;
 MSG_CHANGE_NEEDS_RESET
-Niektóre ze zmian których dokonaîeô bëdâ aktywne\ndopiero po ponownym uruchomieniu komputera.
+Niektóre ze zmian, których dokonaîeô, bëdâ aktywne\ndopiero po ponownym uruchomieniu komputera.
 ; Some changes you made will not be\neffective until you next reboot.
 ;
 MSG_OPENING
@@ -543,7 +543,7 @@ Kopia niezarejestrowana!
 ; This copy is unregistered!
 ;
 MSG_YOU_SHOULD_REGISTER
-Zarejestruj sië aby wiëcej nie czekaê!
+Zarejestruj sië, aby wiëcej nie czekaê!
 ; Register to prevent this delay!
 ;
 MSG_TRANSLATION_BY_YOUR_NAME
@@ -551,7 +551,7 @@ MSG_TRANSLATION_BY_YOUR_NAME
 ; 
 ;
 MSG_SEARCH_DIRECTORIES
-Szukaê plików w zaznaczonych katalogach?
+Przeszukaê pliki w zaznaczonych katalogach?
 ; Search files in selected directories?
 ;
 MSG_ENTER_SEARCH_STRING
@@ -587,7 +587,7 @@ Szukam...
 ; Searching...
 ;
 MSG_SEARCH_OUTPUT_HEADER
-Pliki zawierajâ "%s"\n\n
+Pliki zawierajâce "%s"\n\n
 ; Files containing '%s'\n\n
 ;
 MSG_SEARCH_READ
@@ -635,7 +635,7 @@ Dodajë ikonki...
 ; Adding icons...
 ;
 MSG_ICON_ALREADY_EXISTS
-Ikonka "%s" juû istnieje.\nChcesz jâ zastâpiê?
+Ikonka dla "%s" juû istnieje.\nChcesz jâ zastâpiê?
 ; An icon already exists for '%s'.\nDo you wish to replace it?
 ;
 MSG_ICON_REPLACE_IMAGE
@@ -651,7 +651,7 @@ Kopiujë...
 ; Copying...
 ;
 MSG_CANT_OVERCOPY_FILES
-Katalogi úródîowy i docelowy muszâ byê\nróûne aby moûna byîo skopiowaê pliki.
+Katalogi úródîowy i docelowy muszâ byê\nróûne, aby moûna byîo skopiowaê pliki.
 ; Source and destination directories\nmust be different to copy files.
 ;
 MSG_COPY
@@ -675,7 +675,7 @@ przenoszenia
 ; moving
 ;
 MSG_CANT_OVERLINK_FILES
-Katalogi úródîowy i docelowy muszâ byê\nróûne aby moûna byîo utworzyê link.
+Katalogi úródîowy i docelowy muszâ byê\nróûne, aby moûna byîo utworzyê link.
 ; Source and destination directories\nmust be different to make links.
 ;
 MSG_FROM_TO
@@ -707,15 +707,15 @@ Wykonaj polecenie...
 ; Execute Command...
 ;
 MSG_HELP_MENU
-Pomóû!
+Pomoc
 ; Help!
 ;
 MSG_KEYFINDER_MENU
-Przeszukiwacz klawiszy...
+Wyszukiwarka klawiszy...
 ; Key Finder...
 ;
 MSG_WINDOW_MENU
-Lister
+Listery
 ; Listers
 ;
 MSG_NEW_LISTER_MENU
@@ -755,7 +755,7 @@ Odblokuj wszystkie
 ; Unlock All
 ;
 MSG_CLOSE_ALL_MENU
-Zamknij wyszystkie
+Zamknij wszystkie
 ; Close All
 ;
 MSG_EDIT_MENU
@@ -819,7 +819,7 @@ Ikonki i narzëdzia
 ; Icon Action
 ;
 MSG_LISTER_ARRANGE_ICONS
-Uporzâdkuj wg.
+Uporzâdkuj wg
 ; Arrange Icons
 ;
 MSG_LISTER_ARRANGE_NAME
@@ -999,7 +999,7 @@ Typy plików...
 ; File Types...
 ;
 MSG_HOTKEYS_MENU
-Klawisze specjalne...
+Klawisze wywoîujâce...
 ; Hotkeys...
 ;
 MSG_MENU_MENU
@@ -1111,19 +1111,19 @@ wyî.
 ; off
 ;
 MSG_SELECT_ENTRY_BOTH
-Plikach i katalogach
+Pliki i kat.
 ; Files & Dirs
 ;
 MSG_SELECT_ENTRY_FILES
-Plikach
+Pliki
 ; Files Only
 ;
 MSG_SELECT_ENTRY_DIRS
-Katalogach
+Katalogi
 ; Dirs Only
 ;
 MSG_SELECT_ENTRY_TYPE
-_Operuj na
+_Zakres
 ; _Operate on
 ;
 MSG_DOS_ERROR
@@ -1171,7 +1171,7 @@ Directory Opus jest juû uruchomiony.\nCzy chcesz uruchomiê kolejnâ kopië?
 ; Directory Opus appears to be already running!\nRunning a second copy has the potential to cause\nproblems, and it is recommended that you do not.
 ;
 MSG_ALREADY_RUNNING_BUTTONS
-_Uruchom ponownie|Ponie_chaj
+Ponie_chaj|_Uruchom ponownie
 ; Cancel|Run Again
 ;
 MSG_UNABLE_TO_CLOSE_SCREEN
@@ -1219,7 +1219,7 @@ Kasujë...
 ; Deleting...
 ;
 MSG_DELETE_CONFIRM
-Uwaga: nieîatwo odzyskaê to\nco teraz skasujesz! Na pewno chcesz skasowaê:\n\n%ld plik(ów) oraz\n%ld katalog(ów) wraz z zawartoôciâ?
+Uwaga: nieîatwo odzyskaê to,\nco teraz skasujesz! Na pewno chcesz skasowaê:\n\n%ld plik(ów) oraz\n%ld katalog(ów) wraz z zawartoôciâ?
 ; Warning: you cannot get back\nwhat you delete! OK to delete:\n\n%ld file(s) and\n%ld drawer(s) (and their contents)?
 ;
 MSG_DELETE
@@ -1287,7 +1287,7 @@ Zapisujë ôrodowisko...
 ; Saving environment file...
 ;
 MSG_BUTTONS_CHANGE_WARNING
-Bank przycisków "%s" zostaî zmieniony.\nCzy chcesz go zapisac?
+Bank przycisków "%s" zostaî zmieniony.\nCzy chcesz go zapisaê?
 ; Button bank '%s' has been modified.\nDo you wish to save it?
 ;
 MSG_BUTTONS_CREATE_WHICH_TYPE
@@ -1303,7 +1303,7 @@ Graficzny
 ; Graphics
 ;
 MSG_SETTINGS_SELECT_FILE
-Wczytaj opcjë
+Wczytaj opcje
 ; Load Options
 ;
 MSG_SETTINGS_LOADING
@@ -1311,7 +1311,7 @@ Wczytujë plik z opcjami...
 ; Loading Options file...
 ;
 MSG_SETTINGS_ENTER_NAME
-Zapisz opcjë
+Zapisz opcje
 ; Save Options
 ;
 MSG_SETTINGS_SAVING
@@ -1319,7 +1319,7 @@ Zapisujë plik z opcjami...
 ; Saving Options file...
 ;
 MSG_ERROR_SAVING_ENV
-Bîâd podczas zapisu plik ôrodowiskowego!
+Bîâd podczas zapisu pliku ôrodowiskowego!
 ; Error saving environment file!
 ;
 MSG_ERROR_SAVING_OPTS
@@ -1379,7 +1379,7 @@ Dodaje ikonki do plików
 ; Add icons to files
 ;
 MSG_FUNC_DESC_ALL
-Zaznacza wszystie pliki
+Zaznacza wszystkie pliki
 ; Select all files
 ;
 MSG_FUNC_DESC_CLEARBUFFERS
@@ -1431,7 +1431,7 @@ Oblicza wielkoôê katalogu
 ; Calculate directory sizes
 ;
 MSG_FUNC_DESC_ICONINFO
-Pokazuje/Edytuje ikonki
+Pokazuje/edytuje informacje o ikonce
 ; Show/edit icon information
 ;
 MSG_FUNC_DESC_LEAVEOUT
@@ -1499,7 +1499,7 @@ Pokazuje obrazki
 ; Show selected pictures
 ;
 MSG_FUNC_DESC_SMARTREAD
-Pokazuje plik tekst/hex
+Pokazuje plik jako tekst lub hex
 ; Auto hex/text viewer
 ;
 MSG_FUNC_DESC_TOGGLE
@@ -1535,15 +1535,15 @@ Wczytuje plik z opcjami
 ; Load an Options file
 ;
 MSG_FUNC_DESC_PARENT
-Oczytuje katalog nadrzëdny
+Odczytuje katalog nadrzëdny
 ; Read parent directory
 ;
 MSG_FUNC_DESC_ROOT
-Oczytuje katalog gîówny
+Odczytuje katalog gîówny
 ; Read root directory
 ;
 MSG_FUNC_DESC_USER
-Wyk. funkcje okr. w Rodzajach Plików
+Wykonuje funkcjë typu pliku
 ; Execute File Type function
 ;
 MSG_FUNC_DESC_DEVICELIST
@@ -1607,7 +1607,7 @@ Wewnëtrzny interpreter poleceï
 ; Internal Command Line Interpreter
 ;
 MSG_FUNC_DESC_SETBACKGROUND
-Jako obrazek tîa
+Ustawia jako obrazek tîa
 ; Set as background picture
 ;
 MSG_ICON_GROUP
@@ -1647,7 +1647,7 @@ Nieznany kod bîëdu
 ; Unknown error code
 ;
 MSG_DESKTOP_REALLY_DELETE
-Uwaga: nieîatwo odzyskaê to\nco teraz skasujesz! Na pewno chcesz skasowaê:\n\n
+Uwaga: nieîatwo odzyskaê to,\nco teraz skasujesz! Na pewno chcesz skasowaê:\n\n
 ; Warning: you cannot get back\nwhat you delete! OK to delete:\n\n
 ;
 MSG_DESKTOP_DELETE_GROUPS
@@ -1695,7 +1695,7 @@ Nowy plik jest krótszy o %ld bajtów.\n
 ; The new file is smaller than the old one (by %ld bytes).\n
 ;
 MSG_REPLACE_SIZE_SAME
-Plik sâ identycznej dîugoôci (%ld bajtów).\n
+Pliki sâ identycznej dîugoôci (%ld bajtów).\n
 ; The two files are the same size (%ld bytes).\n
 ;
 MSG_REPLACE_DATE_NEWER
@@ -1703,7 +1703,7 @@ Nowy plik ma aktualniejszâ datë (%s).\n
 ; The new file has a more recent date (%s).\n
 ;
 MSG_REPLACE_DATE_OLDER
-Nowy plik jest wczeôniejszy (%s).\n
+Nowy plik ma wczeôniejszâ datë (%s).\n
 ; The new file has an earlier date (%s).\n
 ;
 MSG_REPLACE_DATE_SAME
@@ -1715,7 +1715,7 @@ Plik "%s" istnieje i zostanie zastâpiony.\n
 ; File '%s' exists and would be replaced.\n
 ;
 MSG_BRIEF_FILE_EXISTS
-Plik "%s" juû istnieje.\nChcesz go zastâpiê?\n\nNowy - Rozmar: %7ld  Data: %19s%s\nStary - Rozmar: %7ld  Data: %19s%s
+Plik "%s" juû istnieje.\nChcesz go zastâpiê?\n\nNowy - Rozmiar: %7ld  Data: %19s%s\nStary - Rozmiar: %7ld  Data: %19s%s
 ; File '%s' already exists. Replace it?\n\nNew - Size : %7ld  Date : %19s%s\nOld - Size : %7ld  Date : %19s%s
 ;
 MSG_REPLACE_VER_UNKNOWN
@@ -1795,7 +1795,7 @@ Polecenie nie ma wzorca
 ; Command has no template.
 ;
 MSG_CLI_TYPE_HELP
-Napisz 'help' aby uzyskaê pomoc.\n
+Wpisz 'help', aby uzyskaê pomoc.\n
 ; Type 'help' for help.\n
 ;
 MSG_CLI_BAD_CMD
@@ -1807,7 +1807,7 @@ Obszar umieszczania ikonek
 ; Icon positioning area
 ;
 MSG_ICONPOS_INSTRUCTIONS
-Kliknij na pulpicie, a nastëpnie ustaw okno w miejsu\nprzeznaczonym na ikonki oraz dopasuj rozmiary.\nAby skoïczyê kliknij "Ok" lub "Poniechaj"
+Kliknij i przeciâgnij, aby zaznaczyê miejsca\nna ikonki.\nGdy skoïczysz, kliknij "Ok" lub "Poniechaj".
 ; Click and drag to mark areas where icons can be positioned.\nClick OK or Cancel when finished.
 ;
 MSG_ICONPOS_APPICON
@@ -1819,7 +1819,7 @@ Dyski
 ; Disks
 ;
 MSG_ICONPOS_LISTERS
-Lister/Przyciski
+Listery/Przyciski
 ; Listers/Buttons
 ;
 MSG_ICONPOS_PRIORITY
@@ -1839,7 +1839,7 @@ Zapisz polecenie
 ; Enter Filename To Save Command
 ;
 MSG_SAVING_COMMAND
-zapisujë polecenie
+zapisu polecenia
 ; saving command
 ;
 MSG_EDIT_COMMAND
@@ -1903,7 +1903,7 @@ Uchwyt
 ; Drag Bar
 ;
 MSG_START_DRAGBAR_OFF
-Wyîâczona
+Wyîâczony
 ; Off
 ;
 MSG_START_LABEL_FONT
@@ -1911,7 +1911,7 @@ Zmieï czcionkë etykiety...
 ; Change Label Font...
 ;
 MSG_KEYFINDER_TITLE
-Przeszukiwacz klawiszy...
+Wyszukiwarka klawiszy
 ; Key Finder
 ;
 MSG_KEYFINDER_KEY
@@ -1935,7 +1935,7 @@ Znaleziono w banku przycisków.
 ; Match found in a Button Bank.
 ;
 MSG_KEYFINDER_TYPE_TOOLBAR
-Znaleziono w pasku narzëdzi listera.
+Znaleziono na pasku narzëdzi listera.
 ; Match found in Lister Toolbar.
 ;
 MSG_KEYFINDER_TYPE_LISTERMENU

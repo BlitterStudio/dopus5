@@ -7,7 +7,7 @@ Wczytujë plik "%s"...
 ; Reading file '%s'...
 ;
 MSG_CANT_OPEN_FILE
-Nie mogë otworzyê pliku "%s"!°
+Nie mogë otworzyê pliku "%s"!
 ; Unable to open file '%s'!
 ;
 MSG_FILE_TITLE
@@ -47,7 +47,7 @@ Szerokoôê tabulatora
 ; Tab Size
 ;
 MSG_MENU_SAVE
-Zapisz
+Zapisz ustawienia
 ; Save Settings
 ;
 MSG_ENTER_SEARCH_STRING
@@ -79,7 +79,7 @@ Poniechaj
 ; Cancel
 ;
 MSG_STRING_NOT_FOUND
-Sekwencja nie znaleziona
+Nie znaleziono tekstu
 ; String not found.
 ;
 MSG_READ_DESCRIPTION
@@ -119,7 +119,7 @@ Podaj nazwë pliku
 ; Enter Filename
 ;
 MSG_IO_ERROR
-Bîâd wy/we
+Bîâd we/wy
 ; IO Error
 ;
 MSG_ERROR_CODE

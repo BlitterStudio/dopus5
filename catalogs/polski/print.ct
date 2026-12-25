@@ -131,7 +131,7 @@ Powtórz|Poniechaj
 ; Retry|Cancel
 ;
 MSG_ABORT_RESUME
-Przerwij|Poniechaj
+Przerwij|Kontynuuj
 ; Abort|Continue
 ;
 MSG_PRINT_PAGENUM

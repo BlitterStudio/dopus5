@@ -5,6 +5,7 @@ Catalog and installer change; no program, library or module changes.
   whether to install those or the AmigaPL ones.
 - Translated the texts the Polish catalogs lacked, including the themes,
   fixicons and XADopus modules.
+- Corrected mistakes and clipped labels in the existing Polish texts.
 
 [dopus5 next] Report missing system libraries at startup
 Program and library change; version bump deferred.

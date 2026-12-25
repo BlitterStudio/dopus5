@@ -59,11 +59,11 @@ Do odczytu/zapisu
 ; Read/Write
 ;
 MSG_READ_ONLY
-Tylko do zapisu
+Tylko do odczytu
 ; Read Only
 ;
 MSG_VALIDATING
-Aktualizowany
+Sprawdzany
 ; Validating
 ;
 MSG_BYTES

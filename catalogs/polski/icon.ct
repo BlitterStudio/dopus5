@@ -115,7 +115,7 @@ Kasowalny
 ; Deletable
 ;
 MSG_VALIDATING
-Aktualizowany
+Sprawdzany
 ; Validating
 ;
 MSG_WRITE_PROTECTED
@@ -143,7 +143,7 @@ PFS
 ; PFS(1)
 ;
 MSG_SPECIAL_MENU
-Specialne
+Specjalne
 ; Special
 ;
 MSG_AUTHOR
@@ -155,7 +155,7 @@ Usuï ikonkë NewIcons
 ; Strip NewIcons Image
 ;
 MSG_STRIP_WARNING
-Ta funkcja usunie rysunek ikonki w formacie NewIcons\nNa pewno chcesz kontynuowaê?
+Ta funkcja usunie rysunek ikonki w formacie NewIcons.\nNa pewno chcesz kontynuowaê?
 ; This will permanently remove the NewIcon image\nfrom this icon. Are you sure?
 ;
 MSG_OK_CANCEL
@@ -163,7 +163,7 @@ Ok|Ponie_chaj
 ; Ok|Cancel
 ;
 MSG_LOCATION
-Lokacja:
+Poîoûenie:
 ; Location:
 ;
 MSG_ICON_GARBAGE

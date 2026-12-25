@@ -123,7 +123,7 @@ Dysk jest zabezpieczony przed zapisem
 ; Disk is write protected
 ;
 MSG_ERROR_NO_DISK
-Brak dysku u napëdzie
+Brak dysku w napëdzie
 ; No disk in drive
 ;
 MSG_ERROR_UNKNOWN

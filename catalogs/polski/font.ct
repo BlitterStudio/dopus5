@@ -3,7 +3,7 @@
 ## language polski
 ;
 MSG_FONT_TITLE
-Przeglâdarka do czcionek
+Przeglâdarka czcionek
 ; Font Viewer
 ;
 MSG_FONT_FONT
@@ -19,7 +19,7 @@ _Wydrukuj
 ; _Print
 ;
 MSG_VIEWFONT_DESC
-Przeglâdarka do czcionek
+Przeglâdarka czcionek
 ; View a font
 ;
 MSG_FONT_SELECT
