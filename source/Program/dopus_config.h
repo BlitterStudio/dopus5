@@ -784,6 +784,9 @@ typedef struct
 } Cfg_Button;
 
 // Button bank definition
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 typedef struct
 {
 	struct Node node;
@@ -795,6 +798,9 @@ typedef struct
 	CFG_STRT *startmenu;		  // Start menu data
 	char backpic[256];			  // Background picture
 } Cfg_ButtonBank;
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 // Lister definition
 typedef struct
@@ -855,6 +861,9 @@ typedef struct
 } Cfg_Desktop;
 
 // Environment configuration
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 typedef struct
 {
 	APTR memory;				  // Memory handle
@@ -890,6 +899,9 @@ typedef struct
 	struct MinList sound_list;	// Sounds
 	struct SignalSemaphore sound_lock;
 } Cfg_Environment;
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 #define CFGSEF_CHANGED (1 << 15)
 
