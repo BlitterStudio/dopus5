@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.34 (16.12.2026)
+@$VER: Dopus5Guide 58.35 (25.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -132,6 +132,9 @@ Translations:
   the Locale preferences it has a translation for; texts a translation
   lacks are shown in English.  The archive has the catalogs in Catalogs,
   one drawer per language, for installing by hand.
+  The Polish catalogs come in two encodings and the installer asks which
+  one to install: ISO-8859-2 (Catalogs/polski.iso-8859-2) or AmigaPL
+  (Catalogs/polski).
 
 How Directory Opus starts:
   The installer asks how Directory Opus should start, and offers the
