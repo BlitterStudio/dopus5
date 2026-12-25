@@ -1,0 +1,52 @@
+## version $VER: fixicons.catalog 1.0 (25.12.2026)
+## codeset 0
+## language polski
+;
+MSG_FIXICONS_DESC
+Napraw wadliwe ikony
+; Fix problem icons
+;
+MSG_FIXING_ICONS
+Naprawiam ikony...
+; Fixing icons...
+;
+MSG_FIXED
+Naprawione
+; Fixed
+;
+MSG_COULDNT_FIX
+Nie udaîo sië naprawiê
+; Couldn't fix
+;
+MSG_ANB
+Ramka
+; Border
+;
+MSG_ANL
+Podpis
+; Label
+;
+MSG_NFO
+Pozycja
+; Position
+;
+MSG_SWO
+Zgodnie z Opusem
+; Sync to Opus
+;
+MSG_SOW
+Zgodnie z WB
+; Sync to WB
+;
+MSG_RESULTS
+Wyniki naprawy ikon
+; Results of FixIcons
+;
+MSG_NO
+Brak
+; No
+;
+MSG_CHANGES_MADE
+zmian
+; changes made
+;

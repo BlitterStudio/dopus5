@@ -1,0 +1,92 @@
+## version $VER: XADopus.catalog 1.0 (25.12.2026)
+## codeset 0
+## language polski
+;
+MSG_TITLE
+Moduî XADopus
+; XADopus Module
+;
+MSG_XADOPEN_DESC
+Otwórz archiwum przez XAD
+; Open XAD Archive
+;
+MSG_XADEXTRACT_DESC
+Rozpakuj archiwum przez XAD
+; Extract XAD Archive
+;
+MSG_ERROR
+Bîâd
+; Error
+;
+MSG_EXTRACTING
+Rozpakowujë...
+; Extracting ...
+;
+MSG_OPENING_ARC
+Otwieram archiwum:
+; Opening archive:
+;
+MSG_DISKARC_EXTRACT
+Czy rozpakowaê archiwum\njako pliki, czy na dysk?
+; Do you want to extract\narchive as files or to disk?
+;
+MSG_SELECT_DEST
+Wybierz cel
+; Select destination
+;
+MSG_FILES
+_Pliki
+; _Files
+;
+MSG_DISK
+_Dysk
+; _Disk
+;
+MSG_RENAME
+Z_mieï nazwë
+; _Rename
+;
+MSG_REPLACE
+_Zastâp
+; _Replace
+;
+MSG_REPLACE_ALL
+Zastâp _wszystkie
+; R_eplace All
+;
+MSG_SKIP
+P_omiï
+; _Skip
+;
+MSG_SKIP_ALL
+Pomiï ws_zystkie
+; S_kip All
+;
+MSG_ABORT
+Prz_erwij
+; _Abort
+;
+MSG_EXISTS_FORM
+Plik '%s' istnieje i zostaîby zastâpiony.
+; File '%s' exists and would be replaced.
+;
+MSG_RENAME_FORM
+Podaj nowâ nazwë dla pliku\n'%s'
+; Enter new filename for file\n'%s'
+;
+MSG_NO_PATH_ERR
+Ôcieûka nie istnieje!
+; Path doesn't exist!
+;
+MSG_NO_HOOKS_ERR
+Nie moûna pobraê funkcji DOpusa!
+; Unable to get DOpus callback hooks !
+;
+MSG_READING_ARCHIVE
+Czytam archiwum...
+; Reading archive...
+;
+MSG_XADOPENINLISTER_DESC
+Otwórz archiwum przez XAD w tym listerze
+; Open XAD Archive in this lister
+;

@@ -1794,3 +1794,683 @@ MSG_START_DEF_TITLE
 Menu Start
 ; Start Menu
 ;
+MSG_ICON_MENU
+Menu ikony
+; Icon Menu
+;
+MSG_SETTINGS_ENABLE_MUFS
+Wîâcz obsîugë M_UFS
+; E_nable MUFS Support
+;
+MSG_SETTINGS_USE_PATHLIST
+Wîasna lista ô_cieûek Opusa
+; Use Opus internal _path list
+;
+MSG_SETTINGS_RESET_PATHLIST
+W_yczyôê
+; C_lear
+;
+MSG_SETTINGS_POPUP_DELAY
+O_póúnienie menu ruchomego
+; _Popup Delay
+;
+MSG_SETTINGS_MAX_OPENWITH
+Maks. liczba pozycji 'Otwórz _za pomocâ'
+; Maximum 'Open _With' Entries
+;
+MSG_SETTINGS_VOLUME
+_Gîoônoôê
+; _Volume
+;
+MSG_SETTINGS_EXCLUSIVE_SOUND
+Dúwiëki startu/koïca na _wyîâcznoôê
+; _Exclusive Startup/Shutdown Sounds
+;
+MSG_SETTINGS_THIN_BORDERS
+_Cienkie ramki gadûetów
+; _Thin Gadget Borders
+;
+MSG_SETTINGS_TEST
+_Test
+; _Test
+;
+MSG_SETTINGS_MAX_FILENAME
+Maks. dîugoôê _nazwy pliku
+; M_aximum Filename Length
+;
+MSG_SETTINGS_PATHLIST_ADD
+_Dodaj
+; _Add
+;
+MSG_SETTINGS_PATHLIST_DEL
+_Usuï
+; _Delete
+;
+MSG_ENVIRONMENT_DUAL_DEFAULT
+Nowe listery w trybie po_dwójnym
+; Open New Listers in _Dual Mode
+;
+MSG_ENVIRONMENT_TOOLTIP_COLOUR
+Dymki
+; Tooltips
+;
+MSG_ENVIRONMENT_AMIGADOS
+AmigaDOS...
+; AmigaDOS...
+;
+MSG_FONT_SHADOW
+Cieï
+; Shadow
+;
+MSG_FONT_OUTLINE
+Kontur
+; Outline
+;
+MSG_ENVIRONMENT_OPTIONS_REALTIME_SCROLL
+Pîynne przewijanie ikon
+; Real-time icon scrolling
+;
+MSG_ENVIRONMENT_CACHING_TITLE
+Buforowanie katalogów...
+; Directory Caching...
+;
+MSG_ERROR_WRONG_TYPE_ENV
+'%s' nie jest poprawnym plikiem ôrodowiska!
+; '%s' is not a valid environment file!
+;
+MSG_ENVIRONMENT_OPTIONS_SHOW_WBLEFTOUTS
+Pokazuj ikony wyîoûone na Workbench
+; Show Workbench Leftout icons
+;
+MSG_BUTTONS_REMOVE
+Usuï
+; Xform
+;
+MSG_BUTTONS_BANK_EDITING
+Bank
+; Bank
+;
+MSG_BUTTONS_DRAG
+_Uchwyt:
+; _Drag: 
+;
+MSG_BUTTONS_AUTO_CLOSE
+_Zamykaj sam
+; _Auto Close
+;
+MSG_BUTTONS_DRAG_NONE
+Brak
+; None
+;
+MSG_BUTTONS_AUTO_ICONIFY
+_Sam ikonifikuj
+; A_uto Iconify
+;
+MSG_BUTTONS_DRAG_TOP
+U góry
+; Top
+;
+MSG_BUTTONS_DRAG_LEFT
+Z lewej
+; Left
+;
+MSG_BUTTONS_DRAG_BOTTOM
+U doîu
+; Bottom
+;
+MSG_BUTTONS_DRAG_RIGHT
+Z prawej
+; Right
+;
+MSG_BUTTONS_ACTIVE_POPUPS
+Akty_wne menu ruchome
+; Acti_ve Popups
+;
+MSG_BUTTONS_SETTINGS
+Ustawienia
+; Settings
+;
+MSG_BUTTONS_BACKPIC
+O_brazek
+; Pic_ture
+;
+MSG_ENVIRONMENT_NEWICONS_RTGMODE
+Tryb _RTG
+; _RTG Mode
+;
+MSG_ENVIRONMENT_NO_ACTIVE_SELECT
+Wybór pliku przy akt_ywacji úródîa
+; Allow _File Select On Source Activation
+;
+MSG_ENVIRONMENT_SUB_ICON_HANDLING
+Obsîuga ikon
+; Icon Handling
+;
+MSG_ENVIRONMENT_OPEN
+Wczytaj ôrodowisko
+; Open Environment
+;
+MSG_ENVIRONMENT_SAVE
+Zapisz ôrodowisko
+; Save Environment
+;
+MSG_ENVIRONMENT_DISABLE_NOLABELS
+Pozwalaj na ikony bez podpisów
+; Allow icons with no labels
+;
+MSG_ENVIRONMENT_SMART_ICON_COPY
+Inteligentne kopiowanie ikon
+; Smart icon copying
+;
+MSG_ENVIRONMENT_FORCE_LABELSPLIT
+Zawsze îam dîugie podpisy
+; Force split of long labels
+;
+MSG_ENVIRONMENT_QUICK_ICON_DRAG
+Szybkie przeciâganie ikon
+; Quick icon dragging
+;
+MSG_ENVIRONMENT_CUSTOM_DRAG
+Wîasne procedury przeciâgania
+; Use custom drag routines
+;
+MSG_ENVIRONMENT_SCREEN_TITLE
+Wîasny tytuî ekranu...
+; Custom Screen Title...
+;
+MSG_ENVIRONMENT_CLL
+Ma_ks. CLL:
+; Ma_x. CLL:
+;
+MSG_ENVIRONMENT_VOSTY_ZOOM
+Gadûet po_wiëkszania zwija okno do belki
+; Window _Zooms to Title Bar
+;
+MSG_ENVIRONMENT_FULL_PATH
+Peîna ô_cieûka w tytule listera
+; Show Full _Path in Lister Title
+;
+MSG_ENVIRONMENT_HIDE_PADLOCK
+U_kryj kîódkë w tytule listera
+; _Hide Padlock In Lister Title
+;
+MSG_ENVIRONMENT_OPTIONS_WB_TITLE
+Belka tytuîowa jak na _Workbenchu
+; _Workbench-Compatible Title Bar
+;
+MSG_ENVIRONMENT_OPTIONS_USE_WBINFO
+Informacje o ikonie z _Workbencha
+; _Use Workbench Icon Information
+;
+MSG_ENVIRONMENT_ICON_LAYOUT_TITLE
+Ukîad ikon na pulpicie...
+; Desktop Icon Arrangement...
+;
+MSG_ENVIRONMENT_ICON_SPACE_X
+Odstëp ikon _X:
+; Icon Spacing _X:
+;
+MSG_ENVIRONMENT_ICON_SPACE_Y
+Odstëp ikon _Y:
+; Icon Spacing _Y:
+;
+MSG_ENVIRONMENT_ICON_GRID_X
+Siatka ikon X:
+; Icon Grid X:
+;
+MSG_ENVIRONMENT_ICON_GRID_Y
+Siatka ikon Y:
+; Icon Grid Y:
+;
+MSG_ENVIRONMENT_BENIFY
+_Upuszczenie na pulpit zapisuje pozycjë
+; _Drop on Desktop Saves Position
+;
+MSG_ENVIRONMENT_OPTIONS_ENABLE_SHORTCUTS
+Skróty kla_wiszowe na pulpicie
+; Enable Desktop _Keyboard Shortcuts
+;
+MSG_ENVIRONMENT_OPTIONS_SHOW_DT_FIRST
+Obrazki najpierw przez Datatypes
+; Prefer Datatypes for Showing Pictures
+;
+MSG_SETTINGS_WHEEL_SCROLL_LINES
+Wierszy na skok _kóîka myszy:
+; Mouse _Wheel Scroll Lines:
+;
+MSG_ENVIRONMENT_DOS_PATCH
+Odôwieûanie katalogów na _ûywo (îaty DOS)
+; _Live Folder Updates (DOS Patches)
+;
+MSG_ENVIRONMENT_CLOCK_FORMAT
+Format _zegara...
+; _Clock Format...
+;
+MSG_ENVIRONMENT_PICTURE_STRETCHED
+Rozciâgnij obrazek
+; Stretch Picture
+;
+MSG_ENVIRONMENT_PICTURE_TILED
+Kafelki
+; Tile
+;
+MSG_ENVIRONMENT_PICTURE_TYPE
+Sposób
+; Display
+;
+MSG_ENVIRONMENT_PICTURE_REMAP
+Przeliczanie barw
+; Remapping
+;
+MSG_ENVIRONMENT_PICTURE_BORDER
+Ramka
+; Border
+;
+MSG_ENVIRONMENT_PICTURE_NORMAL
+Zwykîa
+; Normal
+;
+MSG_ENVIRONMENT_PICTURE_BLACK
+Czarna
+; Black
+;
+MSG_ENVIRONMENT_PICTURE_WHITE
+Biaîa
+; White
+;
+MSG_ENVIRONMENT_THEMES_PATH
+Domyôlna ôcieûka motywów...
+; Default Theme Path...
+;
+MSG_ENVIRONMENT_THEMES_LOCATION
+_Poîoûenie:
+; _Location:
+;
+MSG_FUNCED_ARGUMENT_18
+{Qd}\tUchwyt listera docelowego
+; {Qd}\tDestination lister handle
+;
+MSG_FUNCED_ARGUMENT_19
+{Ql}\tUchwyt listera úródîowego
+; {Ql}\tSource lister handle
+;
+MSG_FUNCED_ARGUMENT_22
+{Rs}\tOkienko z pytaniem o tekst
+; {Rs}\tString requester
+;
+MSG_FUNCED_ARGUMENT_23
+{RS}\tOkienko z pytaniem o hasîo
+; {RS}\tSecure string requester
+;
+MSG_FUNCED_ARGUMENT_29
+{dF}\tWszystkie pozycje docelowe (ze ôcieûkami)
+; {dF}\tAll destination entries (with paths)
+;
+MSG_FUNCED_ARGUMENT_30
+{do}\tPierwsza pozycja docelowa (sama nazwa)
+; {do}\tFirst destination entry (name only)
+;
+MSG_FUNCED_ARGUMENT_31
+{dO}\tWszystkie pozycje docelowe (same nazwy)
+; {dO}\tAll destination entries (names only)
+;
+MSG_FUNCED_ARGUMENT_32
+{df!}\tJak {df}, ale niewymagane
+; {df!}\tAs {df} but not required
+;
+MSG_FUNCED_ARGUMENT_33
+{dF!}\tJak {dF}, ale niewymagane
+; {dF!}\tAs {dF} but not required
+;
+MSG_FUNCED_ARGUMENT_34
+{do!}\tJak {do}, ale niewymagane
+; {do!}\tAs {do} but not required
+;
+MSG_FUNCED_ARGUMENT_35
+{dO!}\tJak {dO}, ale niewymagane
+; {dO!}\tAs {dO} but not required
+;
+MSG_SCREENTITLE_CODE_FIRST
+*dv\tWersja Directory Opus
+; *dv\tDirectory Opus version
+;
+MSG_SCREENTITLE_CODE_1
+*kv\tWersja Kickstartu
+; *kv\tKickstart version
+;
+MSG_SCREENTITLE_CODE_2
+*wv\tWersja Workbencha
+; *wv\tWorkbench version
+;
+MSG_SCREENTITLE_CODE_3
+*pr\tTyp procesora
+; *pr\tProcessor type
+;
+MSG_SCREENTITLE_CODE_4
+*cp\tTyp koprocesora
+; *cp\tCoProcessor type
+;
+MSG_SCREENTITLE_CODE_5
+*cs\tUkîady graficzne
+; *cs\tGraphics chip set
+;
+MSG_SCREENTITLE_CODE_6
+*tm\tCaîa pamiëê
+; *tm\tTotal memory
+;
+MSG_SCREENTITLE_CODE_7
+*tc\tCaîa pamiëê chip
+; *tc\tTotal chip memory
+;
+MSG_SCREENTITLE_CODE_8
+*tf\tCaîa pamiëê fast
+; *tf\tTotal fast memory
+;
+MSG_SCREENTITLE_CODE_9
+*fm\tWolna pamiëê
+; *fm\tFree memory
+;
+MSG_SCREENTITLE_CODE_10
+*fc\tWolna pamiëê chip
+; *fc\tFree chip memory
+;
+MSG_SCREENTITLE_CODE_11
+*ff\tWolna pamiëê fast
+; *ff\tFree fast memory
+;
+MSG_SCREENTITLE_CODE_12
+*um\tPamiëê w uûyciu
+; *um\tMemory in use
+;
+MSG_SCREENTITLE_CODE_13
+*uc\tPamiëê chip w uûyciu
+; *uc\tChip memory in use
+;
+MSG_SCREENTITLE_CODE_14
+*uf\tPamiëê fast w uûyciu
+; *uf\tFast memory in use
+;
+MSG_SCREENTITLE_CODE_15
+*pu\tObciâûenie procesora
+; *pu\tProcessor usage
+;
+MSG_SCREENTITLE_CODE_16
+*ta\tLiczba zadaï
+; *ta\tTask count
+;
+MSG_SCREENTITLE_CODE_17
+*sc\tLiczba ekranów
+; *sc\tScreen count
+;
+MSG_SCREENTITLE_CODE_18
+*fp\tLiczba wolnych pisaków
+; *fp\tFree pen count
+;
+MSG_SCREENTITLE_CODE_19
+*ev*\tZmienna ôrodowiskowa
+; *ev*\tEnvironment variable
+;
+MSG_SCREENTITLE_CODE_20
+*pm\tFaza Ksiëûyca
+; *pm\tPhase of the Moon
+;
+MSG_SCREENTITLE_CODE_21
+*t\tTekst zegara
+; *t\tClock text
+;
+MSG_CLOCKFORMAT_CODE_FIRST
+*H\tGodzina 0-23 z zerem
+; *H\t24-hour with leading 0
+;
+MSG_CLOCKFORMAT_CODE_1
+*q\tGodzina 0-23
+; *q\t24-hour
+;
+MSG_CLOCKFORMAT_CODE_2
+*I\tGodzina 1-12 z zerem
+; *I\t12-hour with leading 0
+;
+MSG_CLOCKFORMAT_CODE_3
+*Q\tGodzina 1-12
+; *Q\t12-hour
+;
+MSG_CLOCKFORMAT_CODE_4
+*M\tMinuta z zerem
+; *M\tMinute with leading 0
+;
+MSG_CLOCKFORMAT_CODE_5
+*S\tSekunda z zerem
+; *S\tSecond with leading 0
+;
+MSG_CLOCKFORMAT_CODE_6
+*p\tNapis AM/PM
+; *p\tAM/PM string
+;
+MSG_CLOCKFORMAT_CODE_7
+*R\tCzas 24-godz. GG:MM
+; *R\t24-hour time HH:MM
+;
+MSG_CLOCKFORMAT_CODE_8
+*T\tCzas 24-godz. GG:MM:SS
+; *T\t24-hour time HH:MM:SS
+;
+MSG_CLOCKFORMAT_CODE_9
+*r\tCzas 12-godz. GG:MM:SS AM/PM
+; *r\t12-hour time HH:MM:SS AM/PM
+;
+MSG_CLOCKFORMAT_CODE_10
+*X\tCzas GG:MM:SS
+; *X\tTime HH:MM:SS
+;
+MSG_CLOCKFORMAT_CODE_11
+*a\tSkrót dnia tygodnia
+; *a\tAbbreviated weekday
+;
+MSG_CLOCKFORMAT_CODE_12
+*A\tDzieï tygodnia
+; *A\tWeekday name
+;
+MSG_CLOCKFORMAT_CODE_13
+*b\tSkrót miesiâca
+; *b\tAbbreviated month
+;
+MSG_CLOCKFORMAT_CODE_14
+*B\tNazwa miesiâca
+; *B\tMonth name
+;
+MSG_CLOCKFORMAT_CODE_15
+*d\tDzieï z zerem
+; *d\tDay with leading 0
+;
+MSG_CLOCKFORMAT_CODE_16
+*e\tDzieï ze spacjâ
+; *e\tDay with leading space
+;
+MSG_CLOCKFORMAT_CODE_17
+*m\tNumer miesiâca z zerem
+; *m\tMonth number with leading 0
+;
+MSG_CLOCKFORMAT_CODE_18
+*y\tRok dwucyfrowy
+; *y\tTwo-digit year
+;
+MSG_CLOCKFORMAT_CODE_19
+*Y\tRok czterocyfrowy
+; *Y\tFour-digit year
+;
+MSG_CLOCKFORMAT_CODE_20
+*D\tData MM/DD/RR
+; *D\tDate MM/DD/YY
+;
+MSG_CLOCKFORMAT_CODE_21
+*x\tData MM/DD/RR
+; *x\tDate MM/DD/YY
+;
+MSG_CLOCKFORMAT_CODE_22
+*c\tData i czas
+; *c\tDate and time
+;
+MSG_CLOCKFORMAT_CODE_23
+*C\tData, czas, strefa, rok
+; *C\tDate, time, zone, year
+;
+MSG_CLOCKFORMAT_CODE_24
+*j\tDzieï roku
+; *j\tJulian day
+;
+MSG_CLOCKFORMAT_CODE_25
+*U\tNr tygodnia, od niedzieli
+; *U\tWeek number, Sunday first
+;
+MSG_CLOCKFORMAT_CODE_26
+*W\tNr tygodnia, od poniedziaîku
+; *W\tWeek number, Monday first
+;
+MSG_CLOCKFORMAT_CODE_27
+*w\tNumer dnia tygodnia
+; *w\tWeekday number
+;
+MSG_CLOCKFORMAT_CODE_28
+*h\tSkrót miesiâca
+; *h\tAbbreviated month
+;
+MSG_ENVIRONMENT_PALETTE_PRESETS
+Gotowe palety
+; Presets
+;
+MSG_ENVIRONMENT_PALETTE_WORKBENCH
+Ekran Workbencha
+; Workbench Screen
+;
+MSG_PALETTE_GREEN
+G
+; G
+;
+MSG_FILETYPE_ACTION_DRAGNDROP
+Przeciâgnij i upuôê
+; Drag'n'drop
+;
+MSG_FILETYPES_ICON_MENU
+Menu i_kony...
+; Ic_on Menu...
+;
+MSG_FILETYPE_ACTION_SHIFT_DDROP
+Przeciâgnij i upuôê (Shift)
+; Drag'n'drop (Shift)
+;
+MSG_FILETYPE_ACTION_CTRL_DDROP
+Przeciâgnij i upuôê (Ctrl)
+; Drag'n'drop (Ctrl)
+;
+MSG_FILETYPE_ACTION_ALT_DDROP
+Przeciâgnij i upuôê (Alt)
+; Drag'n'drop (Alt)
+;
+MSG_CLASSED_MATCH_MATCH
+Pasuje
+; Match
+;
+MSG_CLASSED_MATCH_MATCHNAME
+Pasuje nazwa
+; Match Name
+;
+MSG_CLASSED_MATCH_MATCHFORM
+Pasuje FORM
+; Match FORM
+;
+MSG_CLASSED_MATCH_MATCHBITS
+Pasujâ atrybuty
+; Match Bits
+;
+MSG_CLASSED_MATCH_MATCHCOMMENT
+Pasuje komentarz
+; Match Comment
+;
+MSG_CLASSED_MATCH_MATCHDATE
+Pasuje data
+; Match Date
+;
+MSG_CLASSED_MATCH_MATCHSIZE
+Pasuje rozmiar
+; Match Size
+;
+MSG_CLASSED_MATCH_SEARCHFOR
+Szukaj
+; Search For
+;
+MSG_CLASSED_MATCH_FINDCHUNK
+Znajdú blok
+; Find Chunk
+;
+MSG_CLASSED_MATCH_MOVE
+Przesuï
+; Move
+;
+MSG_CLASSED_MATCH_MOVETO
+Idú do
+; Move To
+;
+MSG_CLASSED_MATCH_AND
+I
+; And
+;
+MSG_CLASSED_MATCH_OR
+Lub
+; Or
+;
+MSG_CLASSED_CLASS_PRI
+_Prior.
+; _Pri
+;
+MSG_CLASSED_MATCH_DTGROUP
+Pasuje grupa DT
+; Match DT Group
+;
+MSG_CLASSED_MATCH_DTID
+Pasuje ID DT
+; Match DT ID
+;
+MSG_CLASSED_MATCH_MATCHI
+Pasuje (bez wielk. liter)
+; Match (NoCase)
+;
+MSG_CLASSED_MATCH_MOVE_DESC
+Przesuniëcie wzglëdne
+; Move to relative position
+;
+MSG_CLASSED_MATCH_MOVETO_DESC
+Przesuniëcie na pozycjë
+; Move to absolute position
+;
+MSG_CLASSED_MATCH_DIRECTORY
+Katalog
+; Directory
+;
+MSG_CLASSED_MATCH_MODULE
+Moduî dúwiëkowy
+; Sound Module
+;
+MSG_CLASSED_MATCH_DISK
+Dysk
+; Disk
+;
+MSG_CLASSED_MATCH_SEARCHRANGE
+Zakres szukania
+; Search Range
+;
+MSG_CLASSED_MATCH_SEARCHRANGE_DESC
+Zakres przeszukiwanych bajtów
+; Search range for bytes
+;
+MSG_CLASSED_MATCH_MATCHCHUNK
+Pasuje blok
+; Match Chunk
+;
+MSG_CLASSED_MATCH_MATCHCHUNK_DESC
+Dopasuj blok IFF
+; Match an IFF chunk
+;
+MSG_MENUS_MENU_TITLE
+_Menu
+; _Menu
+;

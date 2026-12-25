@@ -1958,3 +1958,183 @@ MSG_KEYFINDER_TYPE_SCRIPTS
 Znaleziono w definicjach skryptów.
 ; Match found in Scripts.
 ;
+MSG_MAKELINK
+MakeLink
+; MakeLink
+;
+MSG_DEFER
+Defer
+; Defer
+;
+MSG_CX_DESC
+Kompletny zamiennik Workbencha!
+; The Complete Workbench Replacement!
+;
+MSG_THEMES_MENU
+Motywy
+; Themes
+;
+MSG_THEMES_LOAD
+Wczytaj motyw...
+; Load Theme...
+;
+MSG_THEMES_SAVE
+Zapisz motyw...
+; Save Theme...
+;
+MSG_THEMES_BUILD
+Zbuduj motyw...
+; Build Theme...
+;
+MSG_ADDICONING
+dodajë ikony do
+; adding icons to
+;
+MSG_ENTER_FILE_NAME
+Podaj nazwë pliku
+; Enter file name
+;
+MSG_FILE_CREATED
+Plik utworzony.
+; File created.
+;
+MSG_CANT_LINK_DIR_INTO_ITSELF
+Nie moûna utworzyê linku katalogu w nim samym!
+; You can't link a directory into itself!
+;
+MSG_NEWSHELL_MENU
+Nowy Shell...
+; NewShell...
+;
+MSG_LISTER_RESTORE
+Przywróê
+; Restore
+;
+MSG_LISTER_RESIZE_FIT
+Dopasuj rozmiar
+; Resize to Fit
+;
+MSG_LISTER_DUAL
+Lister podwójny
+; Dual Lister
+;
+MSG_LISTER_NEW_FILE
+Nowy plik...
+; New File...
+;
+MSG_ICON_LINEUP
+Wyrównaj
+; Line Up
+;
+MSG_ICON_SNAPSHOT_LISTER
+Utrwal lister
+; Snapshot Lister
+;
+MSG_ICON_SNAPSHOT_ICONS
+Utrwal ikony
+; Snapshot Icons
+;
+MSG_ICON_SNAPSHOT_ALL
+Utrwal wszystko
+; Snapshot All
+;
+MSG_ICON_SNAPSHOT_WINDOW
+Utrwal okno
+; Snapshot Window
+;
+MSG_ICONS_MAKEFILE_MENU
+Plik...
+; File...
+;
+MSG_ICON_EJECT
+Wysuï dysk
+; Eject Disk
+;
+MSG_EJECTING
+wysuwam
+; ejecting
+;
+MSG_EJECT_UNSUPPORTED
+%s nie moûna wysunâê.
+; %s cannot be ejected.
+;
+MSG_ENVIRONMENT_SAVE_LAYOUT_NEW
+Zapisz ukîad
+; Save Layout
+;
+MSG_ENVIRONMENT_EDIT
+Ôrodowisko...
+; Environment...
+;
+MSG_ENVIRONMENT_LOAD_NEW
+Wczytaj ôrodowisko...
+; Load Environment...
+;
+MSG_ENVIRONMENT_SAVE_NEW
+Zapisz ôrodowisko
+; Save Environment
+;
+MSG_ERROR_CREATING_FILE
+tworzenia pliku
+; creating the file
+;
+MSG_BUTTONS_STATUS_TITLE
+Stan przycisków
+; Buttons Status
+;
+MSG_SEARCH_COMMENTS
+Przeszukuj komentarze plików
+; Search file comments
+;
+MSG_FUNC_DESC_RESET
+Odôwieûa ustawienia
+; Reset Things
+;
+MSG_FUNC_DESC_STOPSNIFFER
+Zatrzymuje rozpoznawanie typów plików
+; Stop Filetype Sniffer
+;
+MSG_FUNC_DESC_MAKEFILE
+Tworzy nowy pusty plik
+; Make a new empty file
+;
+MSG_RXERR_5
+Bîëdna pozycja set/query
+; Invalid set/query item
+;
+MSG_RXERR_8
+Bîëdna puîapka
+; Invalid trap
+;
+MSG_RXERR_10
+Bîëdny uchwyt listera
+; Invalid lister handle
+;
+MSG_RXERR_12
+Bîëdny pasek narzëdzi
+; Invalid toolbar
+;
+MSG_REPLACE_VER
+  Wer.: %ld.%ld.%ld
+;   Ver : %ld.%ld.%ld
+;
+MSG_CLI_HELP
+'help list' pokaûe listë poleceï,\na 'help <polecenie>' jego skîadnië.\n'quit' koïczy pracë z CLI.\n\nAby wykonaê polecenie wewnëtrzne, wpisz je\nz argumentami. Aby wykonaê polecenie ARexx\nDOpusa, poprzedú je znakiem +. Dodaj na koïcu\n&, jeôli ma dziaîaê asynchronicznie.\n
+; Type 'help list' for a list of commands,\n\or 'help <command>' for a command template.\n\Type 'quit' to exit the CLI.\n\n\Enter an internal command with arguments to\n\execute it. To execute a DOpus ARexx command,\n\enter a + symbol before the command. Append a &\n\if you want the command to be asynchronous.\n
+;
+MSG_COMMAND_DESCRIPTION
+Podaj opis tego polecenia.
+; Enter a description for this command.
+;
+MSG_COMMAND_LEAVEOUT
+Wyîóû na pulpit
+; Leave out on desktop
+;
+MSG_START_PICTURE
+Zmieï tîo...
+; Change Background...
+;
+MSG_START_SELECT_PICTURE
+Wybierz obrazek tîa menu Start
+; Select Background Picture For Start Menu
+;

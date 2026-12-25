@@ -214,3 +214,7 @@ MSG_FILETYPE_EXISTS
 Typ "%s" juû istnieje.\nCzy chcesz go zastâpiê?
 ; Filetype '%s' exists.\nDo you wish to replace it?
 ;
+MSG_FIND_PRI
+Pri
+; Pri
+;

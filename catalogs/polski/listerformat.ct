@@ -114,3 +114,11 @@ MSG_LISTER_FUEL_GAUGE
 D_ziedzicz
 ; Free Space _Gauge
 ;
+MSG_LISTER_INHERIT
+D_ziedzicz
+; I_nherit
+;
+MSG_SET_AS_DEFAULTS
+Jako _domyôlne
+; Set _As Defaults
+;

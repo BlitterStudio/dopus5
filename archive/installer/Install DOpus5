@@ -189,6 +189,19 @@
              (default #cat-default)))
     ))
 
+; The Polish catalogs come in two encodings; #cat-suffix is added to the
+; drawer they are copied from.  Bit 8 of #catalogs is "polski".
+(set #polski-suffix "")
+(if (and (bitand #catalogs 256) (= 2 (exists "Catalogs/polski.iso-8859-2" (noreq))))
+    (if (= 0 (askchoice
+                (prompt "Which character set should the Polish translation use?")
+                (help "Choose the one your fonts and keymap use. ISO-8859-2 is the standard Central European "
+                      "set; AmigaPL is the older Polish Amiga encoding. If Polish letters show up wrong, "
+                      "run the installer again and choose the other one.")
+                (choices "ISO-8859-2" "AmigaPL")
+                (default 0)))
+        (set #polski-suffix ".iso-8859-2")))
+
 (complete 5)
 
 
@@ -371,6 +384,8 @@
        (
           (P_CATALOG_LANGUAGE)
           (set #cat-src (tackon "Catalogs" #cat-lang))
+          (if (= #cat-lang "polski")
+              (set #cat-src (cat #cat-src #polski-suffix)))
           (set #cat-dst (tackon "LOCALE:Catalogs" #cat-lang))
           (if (= 2 (exists #cat-src (noreq)))
               (

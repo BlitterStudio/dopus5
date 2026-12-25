@@ -158,3 +158,7 @@ MSG_SELECT_OUTPUT_FILE
 Wybierz plik wyjôciowy
 ; Select Output File
 ;
+MSG_PRINT_QUALITY_DRAFT
+Robocza
+; Draft
+;

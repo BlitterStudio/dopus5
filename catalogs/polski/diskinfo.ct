@@ -110,3 +110,7 @@ MSG_DOSTYPE_12
 Dysk PFS
 ; PFS Hard Drive
 ;
+MSG_DOSTYPE_13
+Wolumen sieciowy Envoy
+; Envoy Network Volume
+;

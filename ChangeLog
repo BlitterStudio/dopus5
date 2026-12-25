@@ -1,3 +1,11 @@
+[dopus5 next] Polish translation: ISO-8859-2 catalogs and missing texts
+Catalog and installer change; no program, library or module changes.
+
+- The Polish catalogs are also built in ISO-8859-2, and the installer asks
+  whether to install those or the AmigaPL ones.
+- Translated the texts the Polish catalogs lacked, including the themes,
+  fixicons and XADopus modules.
+
 [dopus5 next] Report missing system libraries at startup
 Program and library change; version bump deferred.
 
