@@ -297,7 +297,25 @@ void STDARGS SAVEDS v_loc_printf(char *buffer, char *string, APTR data)
 	hook.h_Entry = (ULONG(*)())printf_hook;
 #endif
 	hook.h_Data = (APTR)buffer;
+
+#ifdef DOPUS_FORMAT_IPTR
+	{
+		char local[DOPUS_FORMAT_LOCAL], *iptr_fmt;
+
+		if (!(iptr_fmt = dopus_format_iptr(local, string)))
+		{
+			*buffer = 0;
+			return;
+		}
+
+		FormatString(locale.li_Locale, iptr_fmt, data, &hook);
+
+		if (iptr_fmt != local)
+			FreeVec(iptr_fmt);
+	}
+#else
 	FormatString(locale.li_Locale, string, data, &hook);
+#endif
 }
 
 // Get disk info

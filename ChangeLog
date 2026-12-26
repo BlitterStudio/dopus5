@@ -1,3 +1,14 @@
+[dopus5 next] Correct numbers in formatted text on 64-bit AROS
+Program, library and module change on 64-bit AROS only (x86_64 and
+aarch64); version bump deferred.
+
+- Copying from an FTP site no longer crashes Opus (#269). ARexx scripts
+  that query a lister entry were affected in the same way.
+- Times in listers show the right minutes and seconds. The minutes were
+  always 00 and the seconds showed the minutes.
+- Other texts with more than one value, such as positions, dates and the
+  recognition of Opus's own file types, are built correctly.
+
 [dopus5 next] Polish translation: ISO-8859-2 catalogs and missing texts
 Catalog and installer change; no program, library or module changes.
 

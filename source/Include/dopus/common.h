@@ -230,6 +230,90 @@ int stccpy(char *p, const char *q, int n);
 			static ULONG StuffChar = 0x16c04e75;                   \
 			RawDoFmt(string, data, (void(*)) & StuffChar, buffer); \
 		})
+#elif defined(__AROS__) && defined(__LP64__)
+	#define DOPUS_FORMAT_IPTR
+
+/* The argument arrays built here and by our callers hold one IPTR per
+ * argument, but the AROS formatters read only 32 bits for "%ld", "%lu", "%lx"
+ * and "%lc". On 64-bit systems every argument after such a number would then be
+ * taken from the wrong place. The AROS 'i' size reads a whole IPTR, so use
+ * it for all numbers and characters.
+ *
+ * Returns 'local' if the new format fits in there, otherwise a buffer to
+ * FreeVec() (requester texts can be longer than the stack), or 0. */
+	#define DOPUS_FORMAT_LOCAL 256
+
+static __attribute__((unused)) char *dopus_format_iptr(char *local, const char *fmt)
+{
+	const char *ptr;
+	char *start = local, *out;
+	unsigned long size = 1;
+
+	// Each conversion can grow by one character
+	for (ptr = fmt; *ptr; ptr++)
+		size += (*ptr == '%') ? 2 : 1;
+
+	if (size > DOPUS_FORMAT_LOCAL && !(start = AllocVec(size, 0)))
+		return 0;
+
+	out = start;
+	while (*fmt)
+	{
+		if ((*out++ = *fmt++) != '%')
+			continue;
+
+		// Flags, widths and argument positions
+		while (*fmt == '-' || *fmt == '.' || *fmt == '$' || (*fmt >= '0' && *fmt <= '9'))
+			*out++ = *fmt++;
+
+		// Size
+		while (*fmt == 'l' || *fmt == 'i')
+			++fmt;
+
+		switch (*fmt)
+		{
+		case 'c':
+		case 'd':
+		case 'D':
+		case 'u':
+		case 'U':
+		case 'x':
+		case 'X':
+			*out++ = 'i';
+			break;
+		}
+
+		// Type; also steps over the second half of "%%"
+		if (*fmt)
+			*out++ = *fmt++;
+	}
+	*out = 0;
+
+	return start;
+}
+
+static __attribute__((unused)) void dopus_rawfmt_iptr(char *buf, const char *fmt, const void *args)
+{
+	char local[DOPUS_FORMAT_LOCAL], *iptr_fmt;
+
+	if (!(iptr_fmt = dopus_format_iptr(local, fmt)))
+	{
+		*buf = 0;
+		return;
+	}
+
+	RawDoFmt(iptr_fmt, (RAWARG)args, NULL, buf);
+
+	if (iptr_fmt != local)
+		FreeVec(iptr_fmt);
+}
+
+	#define lsprintf(buf, fmt, ...)                                                     \
+		({                                                                              \
+			IPTR vargs[] = {DOPUS_VARIADIC_IPTR(__VA_ARGS__)};                          \
+			dopus_rawfmt_iptr((char *)(IPTR)(buf), (const char *)(IPTR)(fmt), vargs); \
+		})
+	#define LSprintf(buffer, string, data) dopus_rawfmt_iptr((char *)(buffer), (const char *)(string), (data))
 #else
 	#define lsprintf(buf, fmt, ...)                               \
 		({                                                        \
