@@ -828,6 +828,181 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 	return pos;
 }
 
+// Is the window layout of a lister already stored as it is now?
+static BOOL position_is_saved(Lister *lister, struct IBox *dims)
+{
+	struct DiskObject *icon = 0;
+	position_rec *pos = 0;
+	BOOL saved = 0;
+
+	// Workbench icon positions are stored in the drawer's icon
+	if (environment->env->display_options & DISPOPTF_ICON_POS)
+	{
+		char icon_path[512], *ptr;
+
+		// Get lister path, strip trailing '/' character
+		strcpy(icon_path, lister->cur_buffer->buf_Path);
+		if (*(ptr = icon_path + strlen(icon_path) - 1) == '/')
+			*ptr = 0;
+
+		// Disk?
+		if (*ptr == ':')
+			strcat(ptr, "Disk");
+
+		// Try to get icon
+		if ((icon = GetDiskObject(icon_path)) && icon->do_DrawerData)
+		{
+			BPTR lock;
+
+			saved = !memcmp(&icon->do_DrawerData->dd_NewWindow.LeftEdge, dims, sizeof(struct IBox)) &&
+					icon->do_DrawerData->dd_ViewModes == WBVIEWMODE_ICON;
+
+			// Nothing to do on a write-protected disk either
+			if (!saved && (lock = Lock(lister->cur_buffer->buf_Path, ACCESS_READ)))
+			{
+				D_S(struct InfoData, data)
+
+				if (Info(lock, data) && data->id_DiskState == ID_WRITE_PROTECTED)
+					saved = 1;
+				UnLock(lock);
+			}
+
+			FreeDiskObject(icon);
+			return saved;
+		}
+
+		if (icon)
+			FreeDiskObject(icon);
+	}
+
+	// Otherwise they are in the position list
+	lock_listlock(&GUI->positions, FALSE);
+
+	{
+		struct List *search = (struct List *)&GUI->positions;
+		struct Node *entry;
+
+		while ((entry = FindNameI(search, lister->cur_buffer->buf_ExpandedPath)))
+		{
+			// Is this a position record?
+			if (entry->ln_Type == PTYPE_POSITION)
+				break;
+			search = (struct List *)entry;
+		}
+		pos = (position_rec *)entry;
+	}
+
+	if (pos && (pos->flags & (POSITIONF_POSITION | POSITIONF_ICON)) == (POSITIONF_POSITION | POSITIONF_ICON))
+		saved = !memcmp(&pos->icon_dims, dims, sizeof(struct IBox));
+
+	unlock_listlock(&GUI->positions);
+
+	return saved;
+}
+
+// Where a window ends up when resized to this size; Intuition keeps it on the screen
+static void position_resized_box(Lister *lister, short width, short height, struct IBox *box)
+{
+	struct Screen *screen = lister->window->WScreen;
+
+	*box = *((struct IBox *)&lister->window->LeftEdge);
+	box->Width = (width > screen->Width) ? screen->Width : width;
+	box->Height = (height > screen->Height) ? screen->Height : height;
+	if (box->Left + box->Width > screen->Width)
+		box->Left = screen->Width - box->Width;
+	if (box->Top + box->Height > screen->Height)
+		box->Top = screen->Height - box->Height;
+}
+
+// Is the window still where the program put it?
+static BOOL position_untouched(Lister *lister)
+{
+	struct IBox *dims = (struct IBox *)&lister->window->LeftEdge;
+
+	return !memcmp(dims, &lister->autosave_dims, sizeof(struct IBox)) ||
+		   !memcmp(dims, &lister->autosave_expect, sizeof(struct IBox));
+}
+
+// Start afresh: the lister at this size is not the user's doing
+void PositionAutoReset(Lister *lister, short width, short height)
+{
+	if (!lister->window)
+		return;
+
+	position_resized_box(lister, width, height, &lister->autosave_dims);
+	lister->autosave_expect = lister->autosave_dims;
+}
+
+// The program is about to resize a lister; an untouched window stays untouched
+void PositionAutoResize(Lister *lister, short width, short height)
+{
+	if (lister->window && position_untouched(lister))
+		position_resized_box(lister, width, height, &lister->autosave_expect);
+}
+
+// Remember the directory the lister was opened for; that is the one lister->backdrop belongs to
+static void position_note_home(Lister *lister)
+{
+	if (!lister->autosave_home[0] && lister->cur_buffer && lister->cur_buffer->flags & DWF_VALID)
+		stccpy(lister->autosave_home, lister->cur_buffer->buf_ExpandedPath, sizeof(lister->autosave_home));
+}
+
+// The lister is about to show something else: save this directory's window first
+void PositionAutoLeave(Lister *lister)
+{
+	position_note_home(lister);
+	PositionAutoSave(lister);
+
+	// Whatever the user did belonged to the directory being left
+	if (lister_valid_window(lister) && !(lister->window->Flags & WFLG_ZOOMED) && !position_untouched(lister))
+		PositionAutoReset(lister, lister->window->Width, lister->window->Height);
+}
+
+// Snapshot an icon mode lister by itself, if the option is on and the user moved or resized it
+void PositionAutoSave(Lister *lister)
+{
+	struct Process *proc;
+	struct IBox dims;
+	APTR window_ptr;
+
+	if (!(environment->env->env_flags & ENVF_AUTO_SNAPSHOT) || !(lister->flags & LISTERF_VIEW_ICONS) ||
+		!lister_valid_window(lister) || lister->more_flags & LISTERF_TITLEBARRED)
+		return;
+
+	// A zoomed window is not the drawer's normal size
+	if (lister->window->Flags & WFLG_ZOOMED)
+		return;
+
+	// Custom handlers (FTP, archives) only hear about an explicit Snapshot
+	if (!lister->cur_buffer || lister->cur_buffer->buf_CustomHandler[0] || !lister->cur_buffer->buf_ExpandedPath[0] ||
+		!(lister->cur_buffer->flags & DWF_VALID))
+		return;
+
+	position_note_home(lister);
+
+	// Not moved or resized by the user?
+	if (position_untouched(lister))
+		return;
+	dims = *((struct IBox *)&lister->window->LeftEdge);
+
+	// No requesters for a disk that is missing or can't be written
+	proc = (struct Process *)FindTask(0);
+	window_ptr = proc->pr_WindowPtr;
+	proc->pr_WindowPtr = (APTR)-1;
+
+	if (!position_is_saved(lister, &dims))
+	{
+		PositionUpdate(lister, POSUPF_SAVE);
+
+		// Keep the drawer icon in memory in step (lister_cleanup() skips this with "Always use snapshot")
+		if (environment->env->lister_options & LISTEROPTF_SNAPSHOT &&
+			!stricmp(lister->autosave_home, lister->cur_buffer->buf_ExpandedPath))
+			PositionUpdate(lister, 0);
+	}
+
+	proc->pr_WindowPtr = window_ptr;
+}
+
 // Remove position list for a lister
 void PositionRemove(Lister *lister, BOOL save)
 {

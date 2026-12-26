@@ -567,6 +567,7 @@ void lister_mode_change(Lister *lister, struct IBox *dims)
 	WindowLimits(lister->window, 1, 1, (UWORD)~0, (UWORD)~0);
 
 	// Resize window
+	PositionAutoResize(lister, dims->Width, dims->Height);
 	ChangeWindowBox(lister->window, lister->window->LeftEdge, lister->window->TopEdge, dims->Width, dims->Height);
 
 	// Need to refresh?

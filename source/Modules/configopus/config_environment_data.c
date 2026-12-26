@@ -1176,6 +1176,16 @@ const ObjectDef _config_environment_objects[] =
 			 GAD_ENVIRONMENT_BENIFY,
 			 _environment_relative_taglist},
 
+			// Save icon window layout without Snapshot
+			{OD_GADGET,
+			 CHECKBOX_KIND,
+			 {4, 10, 0, 1},
+			 {5, 64, 26, 4},
+			 MSG_ENVIRONMENT_AUTO_SNAPSHOT,
+			 PLACETEXT_RIGHT,
+			 GAD_ENVIRONMENT_AUTO_SNAPSHOT,
+			 _environment_relative_taglist},
+
 			{OD_END}},
 
 				_environment_listercolours[] =

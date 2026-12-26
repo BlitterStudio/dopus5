@@ -1794,3 +1794,7 @@ MSG_START_DEF_TITLE
 Menu Start
 ; Start Menu
 ;
+MSG_ENVIRONMENT_AUTO_SNAPSHOT
+_Automatycznie utrwalaj okna ikon
+; _Auto snapshot icon windows
+;

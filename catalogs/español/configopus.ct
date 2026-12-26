@@ -2234,3 +2234,7 @@ MSG_START_DEF_TITLE
 MenuDeInicio
 ; Start Menu
 ;
+MSG_ENVIRONMENT_AUTO_SNAPSHOT
+_Recordar ventanas de iconos automáticamente
+; _Auto snapshot icon windows
+;

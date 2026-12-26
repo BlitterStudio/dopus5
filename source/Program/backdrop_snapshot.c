@@ -23,14 +23,68 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopus.h"
 
+// Before an icon is saved automatically: is it on disk, writable, and somewhere else?
+static BOOL snapshot_needed(BackdropObject *object, short x, short y)
+{
+	struct DiskObject *disk;
+	BOOL needed = 0;
+	BPTR lock, old;
+	D_S(struct InfoData, data)
+
+	if (!(lock = backdrop_icon_lock(object)))
+		return 0;
+
+	if (Info(lock, data) && data->id_DiskState != ID_WRITE_PROTECTED)
+	{
+		old = CurrentDir(lock);
+
+		// Never create an icon that isn't there
+		if ((disk = GetDiskObject((object->icon->do_Type == WBDISK) ? "Disk" : object->name)))
+		{
+			// Using Workbench positions?
+			if (environment->env->display_options & DISPOPTF_ICON_POS)
+				needed = disk->do_CurrentX != x - WBICONMAGIC_X || disk->do_CurrentY != y - WBICONMAGIC_Y;
+
+			// Using Opus positions
+			else
+			{
+				short old_x, old_y;
+
+				GetIconPosition(disk, &old_x, &old_y);
+				needed = !(GetIconFlags(disk) & ICONF_POSITION_OK) || old_x != x || old_y != y;
+			}
+
+			// Don't write back an outdated drawer window over the one on disk
+			if (object->icon->do_DrawerData && disk->do_DrawerData)
+			{
+				struct DrawerData *from = disk->do_DrawerData, *to = object->icon->do_DrawerData;
+
+				*((struct IBox *)&to->dd_NewWindow.LeftEdge) = *((struct IBox *)&from->dd_NewWindow.LeftEdge);
+				to->dd_CurrentX = from->dd_CurrentX;
+				to->dd_CurrentY = from->dd_CurrentY;
+				to->dd_Flags = from->dd_Flags;
+				to->dd_ViewModes = from->dd_ViewModes;
+			}
+
+			FreeDiskObject(disk);
+		}
+
+		CurrentDir(old);
+	}
+
+	UnLock(lock);
+	return needed;
+}
+
 // Snapshot objects
-void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropObject *icon)
+static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropObject *icon, BOOL automatic)
 {
 	BackdropObject *object;
 	Lister *lister;
 	IPCData *ipc;
 	BPTR old, lock;
 	short count = 0, beep = 0;
+	BOOL written;
 #ifdef DISTINCT_OK
 	BOOL save_env = 0;
 #endif
@@ -62,7 +116,12 @@ void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropOb
 		// Is object selected?
 		else if ((!object->state && !all) || !object->icon)
 			continue;
-		beep = 1;
+
+		// Saving automatically, only what the drag moved
+		if (automatic && object->flags & BDOF_LOCKED)
+			continue;
+		beep = !automatic;
+		written = 1;
 
 		// Appicon?
 		if (object->type == BDO_APP_ICON)
@@ -115,8 +174,8 @@ void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropOb
 						}
 					}
 
-					// Otherwise go through listers
-					else
+					// Otherwise go through listers (their windows save themselves on close)
+					else if (!automatic)
 						for (ipc = (IPCData *)GUI->lister_list.list.lh_Head; ipc->node.mln_Succ;
 							 ipc = (IPCData *)ipc->node.mln_Succ)
 						{
@@ -201,13 +260,16 @@ void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropOb
 						}
 
 						// Save position
+						if (!automatic || left->icon_x != x || left->icon_y != y || left->flags & LEFTOUTF_NO_POSITION)
+							savepos = 1;
 						left->icon_x = x;
 						left->icon_y = y;
 						left->flags &= ~LEFTOUTF_NO_POSITION;
 					}
 
 					// Set flag to save positions
-					savepos = 1;
+					if (unsnapshot)
+						savepos = 1;
 				}
 
 				// Can't snapshot for some reason
@@ -244,17 +306,16 @@ void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropOb
 				if (left->node.ln_Succ)
 				{
 					// Save position
+					if (!automatic || left->icon_x != x || left->icon_y != y || left->flags & LEFTOUTF_NO_POSITION)
+						savepos = 1;
 					left->icon_x = x;
 					left->icon_y = y;
 					left->flags &= ~LEFTOUTF_NO_POSITION;
-
-					// Set flag to save positions
-					savepos = 1;
 				}
 
 				// Must be temporary
 				else
-					beep = 1;
+					beep = !automatic;
 
 				// Unlock position list
 				unlock_listlock(&GUI->positions);
@@ -278,7 +339,7 @@ void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropOb
 			}
 
 			// Save to icon
-			else
+			else if (!automatic || snapshot_needed(object, x, y))
 			{
 				// Using Workbench positions?
 				if (environment->env->display_options & DISPOPTF_ICON_POS)
@@ -313,7 +374,10 @@ void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropOb
 
 					// Save this object out
 					if (!(WriteIcon((object->icon->do_Type == WBDISK) ? "Disk" : object->name, object->icon)))
-						beep = 1;
+					{
+						beep = !automatic;
+						written = 0;
+					}
 
 					// Success; is this in a lister?
 					else if (info->lister)
@@ -332,9 +396,17 @@ void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropOb
 					CurrentDir(old);
 					UnLock(lock);
 				}
+				else
+					written = 0;
 			}
 
-			++count;
+			// Saving automatically, the icon needed nothing
+			else
+				written = 0;
+
+			// Automatically, only count what was written
+			if (!automatic || written)
+				++count;
 		}
 
 		// Icon supplied?
@@ -379,6 +451,35 @@ void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropOb
 	}
 
 	// If this is a lister, update its datestamp
-	if (info->lister)
+	if (info->lister && (count || !automatic))
 		update_buffer_stamp(info->lister);
+}
+
+// Snapshot objects
+void backdrop_snapshot(BackdropInfo *info, BOOL unsnapshot, BOOL all, BackdropObject *icon)
+{
+	snapshot_objects(info, unsnapshot, all, icon, FALSE);
+}
+
+// Save the positions of the icons that were just dragged, if the option is on
+void backdrop_auto_snapshot(BackdropInfo *info)
+{
+	struct Process *proc;
+	APTR window_ptr;
+
+	if (!(environment->env->env_flags & ENVF_AUTO_SNAPSHOT))
+		return;
+
+	// Custom handlers (FTP, archives) only hear about an explicit Snapshot
+	if (info->lister && (!info->lister->cur_buffer || info->lister->cur_buffer->buf_CustomHandler[0]))
+		return;
+
+	// No requesters for a disk that is missing or can't be written
+	proc = (struct Process *)FindTask(0);
+	window_ptr = proc->pr_WindowPtr;
+	proc->pr_WindowPtr = (APTR)-1;
+
+	snapshot_objects(info, FALSE, FALSE, 0, TRUE);
+
+	proc->pr_WindowPtr = window_ptr;
 }
