@@ -106,11 +106,11 @@ MSG_DEFAULTS
 Tilbake til stan_dardverdier
 ; Reset to _Defaults
 ;
-MSG_FTP_DEFAULTS
-Ledig Plass _Måler
-; Reset FTP Defaults
-;
 MSG_LISTER_FUEL_GAUGE
-A_rv
+Ledig Plass _Måler
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+A_rv
+; I_nherit
 ;

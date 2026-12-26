@@ -67,6 +67,9 @@ typedef struct _BackdropObject
 #endif
 } BackdropObject;
 
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 typedef struct _BackdropInfo
 {
 	struct Window *window;				 // Window pointer

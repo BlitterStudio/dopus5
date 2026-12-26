@@ -554,6 +554,9 @@ typedef struct
 } Cfg_Button;
 
 // Button bank definition
+#ifdef __aarch64__	// See ListLock below
+	#pragma pack()
+#endif
 typedef struct
 {
 	struct Node node;
@@ -565,6 +568,9 @@ typedef struct
 	CFG_STRT *startmenu;		  // Start menu data
 	char backpic[256];			  // Background picture
 } Cfg_ButtonBank;
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 // List of filetypes (for storage)
 typedef struct
@@ -1608,11 +1614,20 @@ typedef struct
 
 #define POPHF_SEP (1 << 0)
 
+// AROS aarch64 kernels use an atomic lock inside each SignalSemaphore, and an
+// atomic access to an address that is not a multiple of four is a bus error.
+// Structures that hold a semaphore must not be packed on that platform.
+#ifdef __aarch64__
+	#pragma pack()
+#endif
 struct ListLock
 {
 	struct List list;
 	struct SignalSemaphore lock;
 };
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 #define SEMF_SHARED 0
 #define SEMF_EXCLUSIVE (1 << 0)
@@ -2060,12 +2075,18 @@ struct BackFillInfo
 	LONG offsety;
 };
 
+#ifdef __aarch64__	// See ListLock above
+	#pragma pack()
+#endif
 struct DOpusSemaphore
 {
 	struct SignalSemaphore sem;
 	APTR main_ipc;
 	struct ListLock modules;
 };
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 #define STATID_TASKCOUNT 0
 #define STATID_CPU_USAGE 1
@@ -2377,6 +2398,9 @@ typedef struct
 #define CFG_USER_PEN_RGB(env, pen) CFG_PEN_RGB(env, (pen) + 8)
 
 // Environment configuration
+#ifdef __aarch64__	// See ListLock above
+	#pragma pack()
+#endif
 typedef struct
 {
 	APTR memory;				  // Memory handle
@@ -2412,6 +2436,9 @@ typedef struct
 	struct MinList sound_list;	// Sounds
 	struct SignalSemaphore sound_lock;
 } Cfg_Environment;
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 struct OpenEnvironmentData
 {

@@ -106,11 +106,11 @@ MSG_DEFAULTS
 _Standaardinstelling
 ; Reset to _Defaults
 ;
-MSG_FTP_DEFAULTS
-Vr. ruimte­_meter
-; Reset FTP Defaults
-;
 MSG_LISTER_FUEL_GAUGE
-Over_erven
+Vr. ruimte­_meter
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+Over_erven
+; I_nherit
 ;

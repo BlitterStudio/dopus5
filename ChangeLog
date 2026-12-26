@@ -3,12 +3,33 @@ Program and configopus.module change; version bump deferred.
 
 - New "Auto snapshot icon windows" option on the Environment Icon
   Layout page, off by default. An icon mode lister that was moved or
-  resized saves its position and size when it closes, and dragged icons
-  save their new positions, without using Snapshot.
+  resized saves its position and size when it closes, changes directory
+  or leaves icon mode, and dragged icons save their new positions,
+  without using Snapshot.
 - Unchanged positions are not written again, write-protected disks and
   custom handler listers are skipped without a requester, and no .info
   file is created for an icon that has none.
 - DOpus5.guide 58.35 describes the option.
+
+[dopus5 next] Correct translated labels in Lister Format
+Catalog change; no program, library, module or command version changes.
+
+- In every shipped translation except Spanish, the Lister Format window
+  showed the Free Space Gauge label on Reset FTP Defaults and the Inherit
+  label on Free Space Gauge, and left Inherit in English. Both labels are
+  back on their own gadgets.
+- German translates Reset FTP Defaults and Set As Defaults. The other
+  nine corrected languages have no translation for them and show English.
+
+[dopus5 next] Start on current AROS aarch64 (Raspberry Pi) systems
+Program, library and module change on AROS aarch64 only; version bump
+deferred.
+
+- Opus no longer crashes at startup on multi-core AROS aarch64 kernels,
+  such as the one in piAROS 0.6rc1 (#269).
+- The AROS aarch64 version now needs an AROS build from after 23 November
+  2026. It does not run on older systems such as piAROS 0.5; use 5.107
+  there (#269).
 
 [dopus5 next] Report missing system libraries at startup
 Program and library change; version bump deferred.

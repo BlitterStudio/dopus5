@@ -238,6 +238,9 @@ typedef struct
 #define COLRF_SHARED(num) (1 << ((num) + 2))  // Closest shared pen from ObtainBestPen()
 
 // Defines a directory lister
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 typedef struct ListerWindow
 {
 	IPCData *ipc;  // IPC data

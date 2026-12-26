@@ -3830,6 +3830,12 @@ Variables appendix).
       is iconified.  Windows that are still open when you reboot are not
       saved.
 
+    - The same happens when the Lister goes to another directory or back
+      to Name mode, for the window you are leaving.  Only moving and
+      sizing a window yourself, or with a command such as Tile, counts:
+      not the change between Icon and Icon Action.  A zoomed window is
+      not saved.
+
     - When you drag icons to a new place in an icon window, a group or on
       the desktop, their new positions are saved at once.
 
