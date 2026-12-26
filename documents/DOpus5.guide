@@ -134,7 +134,8 @@ Translations:
   one drawer per language, for installing by hand.
   The Polish catalogs come in two encodings and the installer asks which
   one to install: ISO-8859-2 (Catalogs/polski.iso-8859-2) or AmigaPL
-  (Catalogs/polski).
+  (Catalogs/polski).  It suggests AmigaPL if Polish Opus catalogs are
+  already installed, ISO-8859-2 otherwise, and remembers your answer.
 
 How Directory Opus starts:
   The installer asks how Directory Opus should start, and offers the
