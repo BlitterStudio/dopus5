@@ -445,7 +445,7 @@ struct Window *lister_open_window(Lister *lister, struct Screen *screen)
 
 	// Remember where the window first opened (not reset by iconify, etc)
 	if (!lister->autosave_dims.Width)
-		lister->autosave_dims = *((struct IBox *)&lister->window->LeftEdge);
+		PositionAutoReset(lister, lister->window->Width, lister->window->Height);
 
 	// Is this our first time open?
 	if (lister->flags & LISTERF_FIRST_TIME)
@@ -786,6 +786,7 @@ void lister_set_limits(Lister *lister)
 		WindowLimits(lister->window, 1, 1, (UWORD)~0, (UWORD)~0);
 
 		// Change size
+		PositionAutoResize(lister, width, height);
 		ChangeWindowBox(lister->window, lister->window->LeftEdge, lister->window->TopEdge, width, height);
 	}
 

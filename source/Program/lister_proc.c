@@ -928,6 +928,9 @@ IPC_EntryCode(lister_code)
 				case LISTER_CHECK_SPECIAL_BUFFER:
 					lister_proc_view_side(lister, flags);
 					lmsg->command = check_special_buffer(lister, 1);
+
+					// A directory is about to be read; save the window of this one
+					PositionAutoLeave(lister);
 					lister_dual_active_side(lister);
 					break;
 

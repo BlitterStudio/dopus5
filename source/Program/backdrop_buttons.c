@@ -512,6 +512,7 @@ BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsign
 					if (x != info->last_sel_object->pos.Left || y != info->last_sel_object->pos.Top)
 					{
 						BackdropObject *object, *on_object;
+						BOOL moved;
 
 						// Convert to delta
 						x -= info->last_sel_object->pos.Left;
@@ -588,11 +589,14 @@ BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsign
 							backdrop_calc_virtual(info);
 						}
 
+						// Did the drag move icons? (read while the list is locked)
+						moved = !on_object || on_object->state;
+
 						// Unlock backdrop list
 						unlock_listlock(&info->objects);
 
 						// Save the new positions, if wanted
-						if (!on_object || on_object->state)
+						if (moved)
 							backdrop_auto_snapshot(info);
 
 						// Did we move very far?

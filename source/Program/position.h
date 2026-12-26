@@ -112,6 +112,9 @@ position_rec *GetListerPosition(char *,
 								unsigned long);
 position_rec *PositionUpdate(struct ListerWindow *, short);
 void PositionAutoSave(struct ListerWindow *);
+void PositionAutoLeave(struct ListerWindow *);
+void PositionAutoReset(struct ListerWindow *, short, short);
+void PositionAutoResize(struct ListerWindow *, short, short);
 void CopyPositions(struct ListLock *, struct List *, APTR);
 void FreePositions(struct List *);
 void SavePositions(struct List *, char *);

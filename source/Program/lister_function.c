@@ -362,6 +362,7 @@ int lister_do_function(Lister *lister, IPTR func)
 		{
 			struct IBox dims, current;
 			short extra;
+			BOOL from_text;
 
 			// Dual listers are Name-mode only.
 			if (lister_dual_is_side(lister))
@@ -385,9 +386,10 @@ int lister_do_function(Lister *lister, IPTR func)
 			// Get current dimensions
 			dims = *((struct IBox *)&lister->window->LeftEdge);
 			current = dims;
+			from_text = !(lister->flags & LISTERF_VIEW_ICONS);
 
 			// Changing from text to icon mode?
-			if (!(lister->flags & LISTERF_VIEW_ICONS))
+			if (from_text)
 			{
 				// Get other dimensions
 				dims = lister->other_dims;
@@ -450,6 +452,12 @@ int lister_do_function(Lister *lister, IPTR func)
 				lister->flags &= ~(LISTERF_SOURCE | LISTERF_DEST | LISTERF_SOURCEDEST_LOCK | LISTERF_ICON_ACTION);
 			lister->flags &= ~LISTERF_KEY_SELECTION;
 
+			// The new size is ours; coming from Name mode, the icon window starts afresh
+			if (from_text)
+				PositionAutoReset(lister, dims.Width, dims.Height);
+			else
+				PositionAutoResize(lister, dims.Width, dims.Height);
+
 			// If window position is locked, unlock it
 			if (lister->flags & LISTERF_LOCK_POS && func != MENU_LISTER_ICON_ACTION)
 			{
@@ -497,6 +505,9 @@ int lister_do_function(Lister *lister, IPTR func)
 			// Already in name mode?
 			if (!(lister->flags & LISTERF_VIEW_ICONS))
 				break;
+
+			// Leaving icon mode; save its window first, if wanted
+			PositionAutoSave(lister);
 
 			// Filter icons off temporarily?
 			if (lister->format.flags & LFORMATF_TEMP_ICONS)

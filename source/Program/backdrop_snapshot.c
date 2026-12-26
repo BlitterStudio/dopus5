@@ -84,6 +84,7 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 	IPCData *ipc;
 	BPTR old, lock;
 	short count = 0, beep = 0;
+	BOOL written;
 #ifdef DISTINCT_OK
 	BOOL save_env = 0;
 #endif
@@ -120,6 +121,7 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 		if (automatic && object->flags & BDOF_LOCKED)
 			continue;
 		beep = !automatic;
+		written = 1;
 
 		// Appicon?
 		if (object->type == BDO_APP_ICON)
@@ -372,7 +374,10 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 
 					// Save this object out
 					if (!(WriteIcon((object->icon->do_Type == WBDISK) ? "Disk" : object->name, object->icon)))
+					{
 						beep = !automatic;
+						written = 0;
+					}
 
 					// Success; is this in a lister?
 					else if (info->lister)
@@ -391,9 +396,17 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 					CurrentDir(old);
 					UnLock(lock);
 				}
+				else
+					written = 0;
 			}
 
-			++count;
+			// Saving automatically, the icon needed nothing
+			else
+				written = 0;
+
+			// Automatically, only count what was written
+			if (!automatic || written)
+				++count;
 		}
 
 		// Icon supplied?
