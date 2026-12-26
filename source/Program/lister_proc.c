@@ -732,6 +732,9 @@ IPC_EntryCode(lister_code)
 					// Is window open?
 					if (lister->window)
 					{
+						// Save window position and size, if wanted
+						PositionAutoSave(lister);
+
 						// Close window
 						lister_close(lister, 0);
 					}
@@ -925,6 +928,9 @@ IPC_EntryCode(lister_code)
 				case LISTER_CHECK_SPECIAL_BUFFER:
 					lister_proc_view_side(lister, flags);
 					lmsg->command = check_special_buffer(lister, 1);
+
+					// A directory is about to be read; save the window of this one
+					PositionAutoLeave(lister);
 					lister_dual_active_side(lister);
 					break;
 
@@ -1783,6 +1789,9 @@ IPC_EntryCode(lister_code)
 
 	// Set flag to indicate closing
 	lister->flags |= LISTERF_CLOSING;
+
+	// Save window position and size, if wanted
+	PositionAutoSave(lister);
 
 	// Close display
 	lister_close(lister, 1);

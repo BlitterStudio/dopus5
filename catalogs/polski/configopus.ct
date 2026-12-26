@@ -2474,3 +2474,7 @@ MSG_MENUS_MENU_TITLE
 _Menu
 ; _Menu
 ;
+MSG_ENVIRONMENT_AUTO_SNAPSHOT
+_Automatycznie utrwalaj okna ikon
+; _Auto snapshot icon windows
+;

@@ -2222,6 +2222,8 @@ void _config_env_set(config_env_data *data, short option)
 		SetGadgetValue(data->option_list, GAD_ENVIRONMENT_ICON_GRID_X, data->config->env_icon_grid_x);
 		SetGadgetValue(data->option_list, GAD_ENVIRONMENT_ICON_GRID_Y, data->config->env_icon_grid_y);
 		SetGadgetValue(data->option_list, GAD_ENVIRONMENT_BENIFY, data->config->env_flags & ENVF_BENIFY);
+		SetGadgetValue(
+			data->option_list, GAD_ENVIRONMENT_AUTO_SNAPSHOT, data->config->env_flags & ENVF_AUTO_SNAPSHOT);
 		break;
 
 	// Icon colours
@@ -2778,6 +2780,11 @@ void _config_env_store(config_env_data *data, short option)
 			data->config->env_flags |= ENVF_BENIFY;
 		else
 			data->config->env_flags &= ~ENVF_BENIFY;
+
+		if (GetGadgetValue(data->option_list, GAD_ENVIRONMENT_AUTO_SNAPSHOT))
+			data->config->env_flags |= ENVF_AUTO_SNAPSHOT;
+		else
+			data->config->env_flags &= ~ENVF_AUTO_SNAPSHOT;
 		break;
 	}
 

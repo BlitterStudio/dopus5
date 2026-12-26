@@ -298,6 +298,7 @@ void backdrop_show_drag(BackdropInfo *, BackdropObject *, short, short);
 void backdrop_check_pos(BackdropInfo *);
 void backdrop_info(BackdropInfo *, BOOL, BackdropObject *);
 void backdrop_snapshot(BackdropInfo *, BOOL, BOOL, BackdropObject *);
+void backdrop_auto_snapshot(BackdropInfo *);
 void backdrop_select_all(BackdropInfo *, short);
 BOOL backdrop_cleanup(BackdropInfo *, short, UWORD);
 BOOL backdrop_resize_to_fit(BackdropInfo *);

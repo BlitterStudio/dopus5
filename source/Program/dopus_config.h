@@ -563,6 +563,7 @@ typedef struct
 #define ENVF_BENIFY (1 << 5)		  // Drop on Desktop saves position permanently (was dopus/ReturnOfBenify)
 #define ENVF_ENABLE_SHORTCUTS (1 << 6) // Extra desktop popup keyboard shortcuts (was dopus/EnableShortcuts)
 #define ENVF_STRIPED_ROWS (1 << 7)	   // Alternate lister rows use the stripe colour
+#define ENVF_AUTO_SNAPSHOT (1 << 8)	   // Save icon window layout without Snapshot
 
 #define ENVNIF_ENABLE (1 << 0)
 #define ENVNIF_DISCOURAGE (1 << 1)
