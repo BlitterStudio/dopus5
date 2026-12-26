@@ -103,10 +103,18 @@ Standard_werte
 ; Reset to _Defaults
 ;
 MSG_FTP_DEFAULTS
-_Füllstandsanzeige
+FTP-Standardwerte
 ; Reset FTP Defaults
 ;
 MSG_LISTER_FUEL_GAUGE
-Vere_rben
+_Füllstandsanzeige
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+Vere_rben
+; I_nherit
+;
+MSG_SET_AS_DEFAULTS
+Als Stan_dard
+; Set _As Defaults
 ;

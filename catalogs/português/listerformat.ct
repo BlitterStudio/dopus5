@@ -106,11 +106,11 @@ MSG_DEFAULTS
 Restaurar por _Defeito
 ; Reset to _Defaults
 ;
-MSG_FTP_DEFAULTS
-Indicador do espaço livre
-; Reset FTP Defaults
-;
 MSG_LISTER_FUEL_GAUGE
-Herdar
+Indicador do espaço livre
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+Herdar
+; I_nherit
 ;

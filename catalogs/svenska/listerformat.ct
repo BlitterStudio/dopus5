@@ -102,11 +102,11 @@ MSG_DEFAULTS
 _Förinställda värden
 ; Reset to _Defaults
 ;
-MSG_FTP_DEFAULTS
-_Utrymmesmätare
-; Reset FTP Defaults
-;
 MSG_LISTER_FUEL_GAUGE
-Ä_rv
+_Utrymmesmätare
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+Ä_rv
+; I_nherit
 ;

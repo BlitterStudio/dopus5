@@ -338,6 +338,9 @@ struct site_entry
 
 // 28.1.97 GP og_opus_ipc NOW IS the REAL IPC for the main Opus process
 
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 struct opusftp_globals
 {
 	// Global for all Opuses
@@ -576,7 +579,7 @@ enum {
 //
 
 // Defines information about a GUI element
-#ifndef __amigaos3__
+#if !defined(__amigaos3__) && !defined(__aarch64__)	 // Must match Program/display.h
 	#pragma pack(2)
 #endif
 typedef struct
