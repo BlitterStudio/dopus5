@@ -47,7 +47,7 @@ Grupa
 ; Group
 ;
 MSG_LISTER_LIST_NETPROTECTION
-Dostëp sieciowy
+Atryb. sieci
 ; Net Access
 ;
 MSG_LISTER_ENTRY_SEPARATION
@@ -103,14 +103,22 @@ Zapi_sz
 ; S_ave
 ;
 MSG_DEFAULTS
-Us_tawienia standardowe
+D_omyôlne
 ; Reset to _Defaults
 ;
+MSG_FTP_DEFAULTS
+Domyôlne FTP
+; Reset FTP Defaults
+;
 MSG_LISTER_FUEL_GAUGE
-Wsk. zajëtoôci d_ysku
+Wskaúnik d_ysku
 ; Free Space _Gauge
 ;
 MSG_LISTER_INHERIT
 D_ziedzicz
 ; I_nherit
+;
+MSG_SET_AS_DEFAULTS
+Jako _domyôlne
+; Set _As Defaults
 ;

@@ -199,7 +199,12 @@ The release archive ends up under `releases/` as
 `DOpus5_<rev>_<platform>.lha` (or `..._dev_<platform>.lha` for the debug
 variant). It holds the `DOpus5` drawer, the `Install DOpus5` script, the
 `IconSets/MagicWB` drawer and `Catalogs/<language>` with the translated
-catalogs. `make <platform> release-package` packs an existing build
+catalogs. The Polish translations are written in the AmigaPL encoding; the
+build also makes an ISO-8859-2 copy of them, packed as
+`Catalogs/polski.iso-8859-2`, and the installer asks which one to install.
+It suggests AmigaPL where Polish Opus catalogs are already installed and
+ISO-8859-2 otherwise, and remembers the choice in `ENVARC:DOpus5Polish`.
+`make <platform> release-package` packs an existing build
 without compiling again.
 
 The catalogs are compiled from `catalogs/<language>/*.ct` with

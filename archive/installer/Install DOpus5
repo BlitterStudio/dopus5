@@ -189,6 +189,37 @@
              (default #cat-default)))
     ))
 
+; The Polish catalogs come in two encodings; #polski-suffix is added to
+; the drawer they are copied from.  Bit 8 of #catalogs is "polski".
+; #polski-set 0 = ISO-8859-2, 1 = AmigaPL; the choice is kept in
+; ENVARC:DOpus5Polish.  Releases before it had only AmigaPL, so that is
+; the default where Polish catalogs are already installed.
+(set #oldpolski (getenv "DOpus5Polish"))
+(set #polski-set 0)
+(if (= 1 (exists "LOCALE:Catalogs/polski/dopus.catalog" (noreq)))
+    (set #polski-set 1))
+(if (= #oldpolski "iso-8859-2")
+    (set #polski-set 0))
+(if (= #oldpolski "amigapl")
+    (set #polski-set 1))
+
+(set #polski-asked 0)
+(set #polski-suffix "")
+(if (and (bitand #catalogs 256) (= 2 (exists "Catalogs/polski.iso-8859-2" (noreq))))
+    (
+       (set #polski-set
+          (askchoice
+             (prompt "Which character set should the Polish translation use?")
+             (help "Choose the one your fonts and keymap use. ISO-8859-2 is the standard Central European "
+                   "set; AmigaPL is the older Polish Amiga encoding. If Polish letters show up wrong, "
+                   "run the installer again and choose the other one.")
+             (choices "ISO-8859-2" "AmigaPL")
+             (default #polski-set)))
+       (set #polski-asked 1)
+       (if (= #polski-set 0)
+           (set #polski-suffix ".iso-8859-2"))
+    ))
+
 (complete 5)
 
 
@@ -371,6 +402,8 @@
        (
           (P_CATALOG_LANGUAGE)
           (set #cat-src (tackon "Catalogs" #cat-lang))
+          (if (= #cat-lang "polski")
+              (set #cat-src (cat #cat-src #polski-suffix)))
           (set #cat-dst (tackon "LOCALE:Catalogs" #cat-lang))
           (if (= 2 (exists #cat-src (noreq)))
               (
@@ -800,6 +833,22 @@
    (help "")
    (dest "ENV:DOpus5Icons")
    (append #iconsname))
+
+(if #polski-asked
+    (
+       (set #polskiname "iso-8859-2")
+       (if (= #polski-set 1) (set #polskiname "amigapl"))
+       (textfile
+          (prompt "Remember the Polish character set in ENVARC:DOpus5Polish")
+          (help "")
+          (dest "ENVARC:DOpus5Polish")
+          (append #polskiname))
+       (textfile
+          (prompt "Remember the Polish character set in ENV:DOpus5Polish")
+          (help "")
+          (dest "ENV:DOpus5Polish")
+          (append #polskiname))
+    ))
 
 (complete 100)
 

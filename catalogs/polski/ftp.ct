@@ -67,11 +67,11 @@ Logujë sië jako
 ; Logging in as
 ;
 MSG_FTP_ENTER_HOSTNAME
-Podaj nazwë wezîa
+Podaj nazwë wëzîa
 ; Enter host name
 ;
 MSG_FTP_ENTER_USERNAME
-Podaj idenyfikator uûytkownika
+Podaj identyfikator uûytkownika
 ; Enter user name
 ;
 MSG_FTP_ENTER_PASSWORD
@@ -83,7 +83,7 @@ Nie mogë sië zalogowaê do
 ; Cannot log in to
 ;
 MSG_FTP_NOT_AVAILABLE
-nie jest dîuûej dostëpny
+nie jest juû dostëpny
 ; no longer available
 ;
 OBSOLETE015
@@ -175,7 +175,7 @@ skasowania
 ; 
 ;
 MSG_FTP_WARNING_CANT_GET_BACK
-Uwaga! nie bëdziesz mógî odzyskaê tego
+Uwaga! Nie bëdziesz mógî odzyskaê tego,
 ; Warning: you cannot get back
 ;
 MSG_FTP_OK_TO_DELETE
@@ -235,7 +235,7 @@ Kasujë...
 ; Deleting...
 ;
 MSG_FTP_RENAMING
-Zmieniam nazweë...
+Zmieniam nazwë...
 ; Renaming...
 ;
 MSG_FTP_COULD_NOT_CONNECT
@@ -251,7 +251,7 @@ MSG_FTP_PASSWORD_FAILED
 ; (Password failed)
 ;
 MSG_FTP_SERVER_CLOSED_CONN
-(Serwer zamknâî polâczenie)
+(Serwer zamknâî poîâczenie)
 ; (Server closed connection)
 ;
 MSG_FTP_PERMISSION_DENIED
@@ -259,7 +259,7 @@ MSG_FTP_PERMISSION_DENIED
 ; (Permission denied)
 ;
 MSG_FTP_PROTO_NOT_SUPP
-(Nie obsîugiwany protokóî)
+(Nieobsîugiwany protokóî)
 ; (Protocol not supported)
 ;
 MSG_FTP_TIMEOUT
@@ -295,7 +295,7 @@ Spis serwerów
 ; Opus FTP Sites
 ;
 MSG_SITE_DETAILS
-Detale
+Szczegóîy
 ; Site Details
 ;
 MSG_OPTIONS_TITLE
@@ -351,11 +351,11 @@ _Serwer
 ; _Host
 ;
 MSG_EDIT_USER
-_Uûyt.
+_Uûytk.
 ; _User
 ;
 MSG_EDIT_PASSWORD
-Ha_sîo
+_Hasîo
 ; Pa_ss
 ;
 MSG_EDIT_DIR
@@ -403,7 +403,7 @@ Ten moduî FTP wymaga DOpusa\nw wersji 5.51 lub nowszej!
 ; This OpusFTP module requires\nDOpus version 5.51 or higher!
 ;
 MSG_QUERYSAVE
-Ustawienia moduîu FTP zostaîy zmienione lecz\nnie zapisane. Czy chcesz je teraz zapisaê?
+Ustawienia moduîu FTP zostaîy zmienione, lecz\nnie zapisane. Czy chcesz je teraz zapisaê?
 ; You have modified the FTP config and not\nsaved it. Would you like to?
 ;
 MSG_FTP_USE
@@ -415,7 +415,7 @@ Znaleziono plik "%s" (%ld %s)\nPobraê go i zaktualizowaê komentarze?
 ; Found file %s of size %ld %s.\nFetch it and update file comments?
 ;
 MSG_BADHASH
-Przykro mi, OpusFTP nie potrafi obsîuûyê plików\nktórych nazwy rozpoczynajâ sië od znaku '#'.
+Przykro mi, OpusFTP nie potrafi obsîuûyê plików,\nktórych nazwy rozpoczynajâ sië od znaku '#'.
 ; Sorry, OpusFTP cannot handle files\nbeginning with the '#' character.
 ;
 MSG_FTP_DOS_ERROR
@@ -427,7 +427,7 @@ Bîâd podczas zapisu.\nDysk jest peîen?
 ; 
 ;
 MSG_NO_LOCALHOST
-Przykro mi, nie mogë przesyîaê plików\nuûywajâc localhosts @127...!\n
+Nie moûna przesyîaê plików miëdzy serwerami\nprzez localhost. Podaj peîny adres.
 ; Site to site transfer is not possible using localhost.\nPlease use the full address instead.
 ;
 OBSOLETE028
@@ -437,4 +437,920 @@ Trwa przesyîanie pliku...
 OBSOLETE029
 Zaznaczyîeô takûe katalogi.\nRekurencyjne kopiowanie nie\naktualnie jest obsîugiwane.
 ; 
+;
+MSG_FTP_NO_ERR
+(Nie wykryto bîëdu)
+; (No error detected)
+;
+MSG_FTP_INT_SYS_CALL
+(Przerwane wywoîanie systemowe)
+; (Interrupted system call)
+;
+MSG_FTP_CANT_ASSIGN_ADDR
+(Nie moûna przypisaê adresu)
+; (Cannot assign requested address)
+;
+MSG_FTP_CONN_RESET_PEER
+(Poîâczenie zerwane przez drugâ stronë)
+; (Connection reset by peer)
+;
+MSG_SITE_PORT
+Port
+; Port
+;
+MSG_SITE_ANON
+Anon.
+; Anon
+;
+MSG_EDIT_PORT
+Po_rt
+; _Port
+;
+MSG_EDIT_ANON
+_Anonim
+; _Anon
+;
+MSG_LOG_ON
+_Dziennik
+; _Log
+;
+MSG_DEBUG
+D_ebug
+; _Debug
+;
+MSG_AUTO_INDEX
+Aut_o
+; Aut_o
+;
+MSG_FTP_FTPADD
+Dodaj serwer do ksiâûki adresowej FTP
+; Add site to FTP address book
+;
+MSG_FTP_YES
+Tak
+; Yes
+;
+MSG_FTP_NO
+Nie
+; No
+;
+MSG_FTP_KEEP
+Zachowaj
+; Keep
+;
+MSG_FTP_RECONNECT
+Poîâcz ponownie
+; Reconnect
+;
+MSG_FTP_REPLACEALL
+Zastâp wszystkie
+; Replace All
+;
+MSG_FTP_SKIPALL
+Pomiï wszystkie
+; Skip All
+;
+MSG_FTP_PROCEED
+Dalej
+; Proceed
+;
+MSG_DELETE_FILES
+Skasuj
+; Delete
+;
+MSG_FTP_DELETEALL
+Skasuj wszystko
+; Delete All
+;
+MSG_FTP_ANONYMOUS
+Anonimowo
+; Anonymous
+;
+MSG_FTP_RENAME_UCASE
+Zmieï nazwë
+; Rename
+;
+MSG_FTP_COPY_UCASE
+Kopiuj
+; Copy
+;
+MSG_MOVE
+Przenieô
+; Move
+;
+MSG_TRY_AGAIN
+Ponów
+; Try Again
+;
+MSG_ABORT
+Przerwij
+; Abort
+;
+MSG_FTP_COPYING
+Kopiujë...
+; Copying...
+;
+MSG_FTP_MOVING
+Przenoszë...
+; Moving...
+;
+MSG_FTP_SCANNING_DIRS
+Przeglâdam katalogi...
+; Scanning directories...
+;
+MSG_FTP_SETTING_PROT
+Ustawiam atrybuty...
+; Setting protections...
+;
+MSG_READING_DIR
+Czytam katalog...
+; Reading directory...
+;
+MSG_FTP_DRAWERS
+katalog(ów) (wraz z zawartoôciâ)
+; drawer(s) (and their contents)
+;
+MSG_DELETE_DIRS
+jest katalogiem.\nCzy kontynuowaê kasowanie?
+; is a directory.\n\Procede with delete operation?
+;
+MSG_ACT_ON
+Czy objâê takûe
+; Act on
+;
+MSG_FILES_IN_SUBDIRS
+pliki w podkatalogach?
+; files in sub-directories?
+;
+MSG_FROM
+Z
+; From
+;
+MSG_TO
+do
+; to
+;
+MSG_DESTINATION
+Cel
+; Destination
+;
+MSG_IS_A_FILE
+jest plikiem
+; is a file
+;
+MSG_IS_A_DIR
+jest katalogiem
+; is a directory
+;
+MSG_FTP_WOULD_BE_REPLACED
+istnieje i zostaîby zastâpiony.
+; exists and would be replaced.
+;
+MSG_FTP_APPEAR_SAME
+Oba pliki wyglâdajâ na takie same.
+; The two files appear to be the same.
+;
+MSG_IS_LONGER
+jest dîuûszy od starej wersji.
+; is longer than the old version.
+;
+MSG_RESUME_XFER
+Wznowiê przesyîanie?
+; Resume transfer?
+;
+MSG_NET_DOWN
+(Sieê nie dziaîa)
+; (Network is down)
+;
+MSG_NET_UNREACH
+(Sieê jest nieosiâgalna)
+; (Network is unreachable)
+;
+MSG_CONN_ABORTED
+(Program przerwaî poîâczenie)
+; (Software caused connection abort)
+;
+MSG_HOST_DOWN
+(Serwer nie dziaîa)
+; (Host is down)
+;
+MSG_SITE_NOT_FOUND
+(Nie znaleziono serwera)
+; (Site not found)
+;
+MSG_FTP_LOST_TIMEOUT
+(Upîynâî czas poîâczenia z serwerem)
+; (Server connection timed out)
+;
+MSG_FTP_LOST_UNEXPECT
+(Wystâpiî nieoczekiwany bîâd)
+; (Unexpected error ocurred)
+;
+MSG_LOOKING_UP
+Szukam serwera...
+; Looking up host...
+;
+MSG_HOST_FOUND
+Serwer znaleziony, îâczë...
+; Host found, connecting...
+;
+MSG_READING_STARTUP
+Poîâczono, czytam powitanie...
+; Connected, reading startup message...
+;
+MSG_CONNECT_RETRY
+Ponowne îâczenie %ld/%ld za %ld s...
+; Connect retry %ld/%ld in %ld seconds...
+;
+MSG_QUERY_SYSTYPE
+Sprawdzam typ serwera FTP...
+; Querying FTP server type...
+;
+MSG_ENABLE_NT
+Wîâczam tryb Windows NT...
+; Enabling Windows NT native mode...
+;
+MSG_BINARY_MODE
+Ustawiam przesyîanie binarne...
+; Setting binary transfer mode...
+;
+MSG_QUERY_PATH
+Sprawdzam ôcieûkë poczâtkowâ...
+; Querying initial path...
+;
+MSG_INITIAL_DIR
+Przechodzë do ôcieûki poczâtkowej...
+; Changing to initial path...
+;
+MSG_RETRY_CONNECT
+P_onawiaj
+; R_etry
+;
+MSG_RETRY_COUNT
+_Ile razy
+; C_ount
+;
+MSG_RETRY_TIME
+Co ile _s
+; Tim_e
+;
+MSG_DIR_PROGRESS
+P_ostëp
+; _Progress
+;
+MSG_FTP_GETPUT_NO_PASV
+Ûaden z serwerów nie obsîuguje trybu pasywnego.\nPrzesîanie miëdzy serwerami nie jest moûliwe.
+; Neither site supports passive transfers.\n\Site to site transfer is not possible.
+;
+MSG_FTP_LOGIN_FAILED
+Logowanie nieudane.
+; Login unsuccessful.
+;
+MSG_FTP_CHANGE_USERPASS
+Czy chcesz zmieniê nazwë uûytkownika\ni hasîo?
+; Do you wish to alter the user name\n\and password?
+;
+MSG_RESUME_FAILURE
+Ten serwer FTP nie obsîuguje wznawiania.\nStary plik zostanie zastâpiony.
+; This FTP server does not support the resume feature.\n\The old file will be replaced.
+;
+MSG_CONSOLE_TITLE
+Directory Opus Magellan FTP
+; Directory Opus Magellan FTP
+;
+MSG_FTP_CHMOD_ERROR
+Bîâd podczas ustawiania atrybutów
+; An error occured setting the protection flags
+;
+MSG_FTP_SUB_DETAILS
+Szczegóîy
+; Details
+;
+MSG_FTP_NAME
+Nazwa
+; Name
+;
+MSG_FTP_HOST
+Serwer
+; Host
+;
+MSG_FTP_ANONPASS
+Anon.
+; Anon
+;
+MSG_FTP_PORT
+Port
+; Port
+;
+MSG_FTP_USER
+Uûytkownik
+; User
+;
+MSG_FTP_PASS
+Hasîo
+; Pass
+;
+MSG_FTP_DIR
+Katalog
+; Dir
+;
+MSG_FTP_SUB_RECONNECTION
+Ponawianie
+; Reconnect
+;
+MSG_FTP_OPTIONS_ENABLE_RETRY
+Wîâcz ponawianie
+; Enable Retry
+;
+MSG_FTP_OPTIONS_RETRY_COUNT
+Liczba prób
+; Retry Count
+;
+MSG_FTP_OPTIONS_RETRY_DELAY
+Odstëp miëdzy próbami
+; Retry Delay
+;
+MSG_FTP_OPTIONS_ENABLE_RETRY_LOST
+Automatycznie îâcz ponownie
+; Auto Reconnect
+;
+MSG_FTP_OPTIONS_NOOPS
+NOOP przy bezczynnoôci
+; Send NOOPs (Idle)
+;
+MSG_FTP_NETWORK_TIMEOUT
+Limit czasu sieci (s)
+; Network Timeout (Secs)
+;
+MSG_FTP_LIST_UPDATE
+Odôwieûanie listy (s)
+; List Update (Secs)
+;
+MSG_FTP_SUB_MISC
+Róûne
+; Miscellaneous
+;
+MSG_FTP_PROGRESS_WINDOW
+Okna postëpu (CD i lista)
+; Progress Windows (CD & List)
+;
+MSG_FTP_LOGICAL_LINKS
+Logiczny katalog nadrzëdny
+; Logical Parent Dir
+;
+MSG_FTP_KEEP_LAST_DIR
+Pamiëtaj ostatni katalog
+; Keep last Directory
+;
+MSG_FTP_SUB_SCRIPTS
+Skrypty
+; Scripts
+;
+MSG_FTP_TEXT_SCRIPTS
+Wîasne skrypty FTP...
+; Custom FTP Scripts...
+;
+MSG_FTP_SCRIPT_CONNECT_FAIL
+Nieudane poîâczenie
+; Connect Fail
+;
+MSG_FTP_SCRIPT_CONNECT_SUCCESS
+Udane poîâczenie
+; Connect Success
+;
+MSG_FTP_SCRIPT_COPY_SUCCESS
+Udane kopiowanie
+; Copy Success
+;
+MSG_FTP_SCRIPT_COPY_FAIL
+Nieudane kopiowanie
+; Copy Fail
+;
+MSG_FTP_SCRIPT_ERROR
+Bîâd
+; Error
+;
+MSG_FTP_SCRIPT_CLOSE
+Zamkniëcie poîâczenia
+; Close Connection
+;
+MSG_FTP_SCRIPT_TIME
+Czas uruchomienia (s)
+; Activation Time (Secs)
+;
+MSG_FTP_SUB_INDEX
+Indeks
+; Index
+;
+MSG_FTP_INDEX
+Pobierz indeks
+; Download Index
+;
+MSG_FTP_AUTO_DOWNLOAD
+Pobieraj automatycznie
+; Auto Download
+;
+MSG_FTP_AUTO_DOWNLOAD_SIZE
+Maks. rozmiar (kB)
+; Max Size (Kb)
+;
+MSG_ADD
+Dodaj
+; Add
+;
+MSG_SORT
+So_rtuj
+; So_rt
+;
+MSG_DEFAULT
+Domyôlne
+; Default
+;
+MSG_RESET_TO_DEFAULT
+Przywróê domyôlne
+; Reset to Defaults
+;
+MSG_RESET_TO_SYSTEM
+Przywróê domyôlne FTP
+; Reset FTP Defaults
+;
+MSG_CUSTOM_OPTIONS
+Opcje wîasne
+; Custom Options
+;
+MSG_DEFAULT_OPTIONS
+Opcje domyôlne
+; Default Options
+;
+MSG_ADVANCED_SETTINGS
+Zaawansowane
+; Advanced Settings
+;
+MSG_SET_CUSTOM
+Ustaw _wîasne
+; Set Custo_m
+;
+MSG_LOG_ENABLE
+Wîâcz dziennik
+; Enable Log
+;
+MSG_FTP_LOG_DEBUG
+Wîâcz debug
+; Enable Debug
+;
+MSG_FTP_NO_KEEP_ALIVE
+Wyîâcz pingi po_dtrzymujâce
+; Disable Stayin' Alive _Pings
+;
+MSG_FTP_GLOBAL
+Ogólne
+; Global
+;
+MSG_FTP_GLOBAL_SETTINGS
+Ustawienia ogólne
+; Global Settings
+;
+MSG_FTP_PASSIVE_TRANSFER
+Tryb pasywny
+; Passive Transfers
+;
+MSG_FTP_SPECIAL_DIR
+Specjalne nazwy katalogów
+; Special Directory Names
+;
+MSG_FTP_LINKS
+Linki...
+; Links...
+;
+MSG_FTP_UNK_LINKS
+Nieznane
+; Unknown
+;
+MSG_FTP_UNK_LINKS_FILE
+Jako plik
+; As File
+;
+MSG_FTP_UNK_LINKS_DIR
+Jako katalog
+; As Directory
+;
+MSG_FTP_SUB_LISTER
+Wyglâd listera
+; Lister Display
+;
+MSG_FTP_TEXT_LISTER
+Ustawienia listera FTP...
+; FTP Lister Settings...
+;
+MSG_FTP_SUB_DISPLAY
+Wyôwietlanie
+; Display
+;
+MSG_FORMAT_SET
+Ustaw wîasny..
+; Set Custom..
+;
+MSG_DEFAULT_FORMAT
+Format listera FTP...
+; FTP Lister Format...
+;
+MSG_LISTER_TOOLBAR
+Pasek:
+; Toolbar:
+;
+MSG_SHOW_DIR_MSG
+Pokazuj komunikaty katalogów
+; Show Directory Messages
+;
+MSG_SHOW_STARTUP_MSG
+Pokazuj komunikaty powitalne
+; Show Startup Messages
+;
+MSG_TRANSFER_PPOGRESS
+Postëp przesyîania plików
+; File Transfer Progress Display
+;
+MSG_TRANSFER_DETAILS
+Pokazuj szczegóîy przesyîania
+; Show Transfer Details
+;
+MSG_REPLACE
+Zastëpowanie
+; Replace
+;
+MSG_REPLACE_ALWAYS
+Zawsze
+; Always
+;
+MSG_REPLACE_NEVER
+Nigdy
+; Never
+;
+MSG_REPLACE_ASK
+Pytaj
+; Ask
+;
+MSG_FTP_SUB_COPYFLAGS
+Kopiowanie
+; Copy
+;
+MSG_FTP_SUB_COPYATTR
+Atrybuty kopii
+; Copy Attributes
+;
+MSG_FTP_TEXT_COPY
+Opcje
+; Options
+;
+MSG_FTP_TEXT_COPY_ATTRIBUTES
+Atrybuty
+; Attributes
+;
+MSG_COPY_DEFAULT
+Brak
+; None
+;
+MSG_COPY_UPDATE
+Aktualizuj
+; Update
+;
+MSG_COPY_NEWER
+Nowsze
+; Newer
+;
+MSG_COPY_FLAGS
+Tryb kopiowania
+; Copy Flags
+;
+MSG_ALSO_COPY_SOURCE
+Kopiuj teû ze úródîa...
+; Also copy source's...
+;
+MSG_USE_OPUS_SETTINGS
+Uûyj ustawieï Opusa
+; Use Opus Settings
+;
+MSG_COPY_DATESTAMP
+Datë
+; Datestamp
+;
+MSG_COPY_PROTECTION
+Atrybuty
+; Protection bits
+;
+MSG_COPY_COMMENT
+Komentarz
+; Comment
+;
+MSG_COPY_SET_ARCHIVE
+Ustaw atrybut 'a' w úródle
+; Set Source Archive bit
+;
+MSG_COPY_URL_COMMENT
+Zapisz URL w komentarzu
+; Set Comment to URL
+;
+MSG_COPY_RESCAN
+Odczytaj cel ponownie
+; Rescan Destination
+;
+MSG_COPY_SPACE
+Specjalne kopiowanie drzew
+; Special Recursive Copy
+;
+MSG_ENV_MENU_PROJECT
+Projekt
+; Project
+;
+MSG_ENV_MENU_OPEN
+Wczytaj...
+; Open...
+;
+MSG_ENV_MENU_IMPORT
+Importuj...
+; Import...
+;
+MSG_ENV_MENU_IMPORT_AMFTP
+Importuj serwery AmFTP...
+; Import AMFTP Sites...
+;
+MSG_ENV_MENU_SAVE
+Zapisz
+; Save
+;
+MSG_ENV_MENU_SAVEAS
+Zapisz jako...
+; SaveAs...
+;
+MSG_ENV_MENU_EXPORT
+Eksportuj ASCII...
+; Export ASCII...
+;
+MSG_ENV_MENU_QUIT
+Zakoïcz
+; Quit
+;
+MSG_ENV_MENU_EDIT
+Edycja
+; Edit
+;
+MSG_ENV_MENU_RESET_DEFAULTS
+Przywróê domyôlne
+; Reset to Defaults
+;
+MSG_ENV_MENU_LAST_SAVED
+Ostatnio zapisane
+; Last Saved
+;
+MSG_ENV_MENU_RESTORE
+Anuluj zmiany
+; Restore
+;
+MSG_ENV_SAVE_OPTIONS
+Zapisz wîasne opcje FTP
+; Save Custom FTP Options
+;
+MSG_ENV_READ_OPTIONS
+Wczytaj wîasne opcje FTP
+; Open Custom FTP Options
+;
+MSG_ENV_SAVE_DEFAULT_OPTIONS
+Zapisz DOMYÔLNE opcje FTP
+; Save DEFAULT FTP Options
+;
+MSG_ENV_READ_DEFAULT_OPTIONS
+Wczytaj DOMYÔLNE opcje FTP
+; Open DEFAULT FTP Options
+;
+MSG_FTP_EXPORT_SITES
+Eksport serwerów
+; Export Sites
+;
+MSG_FTP_SAVE_SITES
+Zapisz ksiâûkë adresowâ FTP
+; Save FTP Addressbook
+;
+MSG_FTP_READ_SITES
+Wczytaj ksiâûkë adresowâ FTP
+; Open FTP Addressbook
+;
+MSG_FTP_IMPORT_SITES
+Import serwerów FTP
+; Import FTP Sites
+;
+MSG_ERROR_SAVING
+Bîâd zapisu pliku!
+; Error Saving File!
+;
+MSG_RETRY
+P_onów
+; _Retry
+;
+MSG_ERROR_LOADING
+Bîâd odczytu pliku!
+; Error Reading File!
+;
+MSG_FTP_OPTIONS
+Opcje wyôwietlania FTP
+; Display FTP Options
+;
+MSG_FTP_EDIT_TITLE
+Edycja serwera FTP
+; Edit an FTP Site
+;
+MSG_FTP_NEW_TITLE
+Nowy serwer FTP
+; New FTP Site
+;
+MSG_FTP_DEFAULT_OPTIONS_TITLE
+Domyôlne opcje FTP
+; Edit Default FTP Options
+;
+MSG_FTP_CUSTOM_OPTIONS_TITLE
+Wîasne opcje FTP
+; Edit Custom FTP Options
+;
+MSG_FTP_CONNECT_TITLE
+Poîâcz z serwerem FTP
+; Connect to FTP Site
+;
+MSG_FTP_ADD_TITLE
+Dodaj serwer do ksiâûki adresowej
+; Add FTP Site to Addresbook
+;
+MSG_SELECT_TOOLBAR
+Wybierz wîasny pasek narzëdzi FTP
+; Select Custom FTP Toolbar
+;
+MSG_FTP_ADDR_NAME
+Serwery
+; Sites
+;
+MSG_ANON_PASS
+Anon.
+; Anon
+;
+MSG_ADR_DC
+Dwuklik
+; Double Click
+;
+MSG_AUTO_CLOSE
+Zamykaj automatycznie
+; Auto Close
+;
+MSG_ADR_CONNECT
+Poîâcz
+; Connect
+;
+MSG_ADR_EDIT
+Edytuj
+; Edit
+;
+MSG_SET_PROTECT_OLD
+Obecne
+; Current
+;
+MSG_SET_PROTECT_SET
+Ustaw
+; Set
+;
+MSG_SET_PROTECT_CLEAR
+Wyczyôê
+; Clear
+;
+MSG_ALL_BUTTON
+W_szystkie
+; A_ll
+;
+MSG_SKIP_BUTTON
+_Pomiï
+; S_kip
+;
+MSG_ABORT_BUTTON
+Prz_erwij
+; A_bort
+;
+MSG_SELECT_PROTECTION_BITS
+Wybierz atrybuty
+; Select protection bits
+;
+MSG_BADADRBOOK
+Bîâd odczytu ksiâûki adresowej
+; Error Reading Addressbook
+;
+MSG_FTP_FOUND_FILE
+Znaleziono plik
+; Found the file
+;
+MSG_FTP_IN_THE_DIR
+w katalogu
+; in the directory
+;
+MSG_FTP_SHALL_I_GO
+Przejôê tam?
+; Shall I go there?
+;
+MSG_FTP_NEW_LISTER
+Nowy lister
+; New Lister
+;
+MSG_FTP_ENTER_PATTERN
+Podaj wzorzec szukanych plików.
+; Enter file pattern to search for.
+;
+MSG_FTP_SEARCH_COMMENTS
+Przeszukuj komentarze plików
+; Search file comments
+;
+MSG_FTP_RECONNECTING
+Îâczë ponownie...
+; Reconnecting...
+;
+MSG_FTP_IMPORT_AMFTP_SITES
+Import serwerów AmFTP
+; Import AMFTP Sites
+;
+MSG_FTP_IMPORT_BAD_AMFTPFILE
+To nie jest plik .AmFTPProfiles!\nCzy mimo to kontynuowaê?
+; Not an .AmFTPProfiles file!\n\ Continue anyway?
+;
+MSG_FTP_LAST_SITE
+Ostatni ser_wer
+; _Last Site
+;
+MSG_TRANSFER_DISPLAY_BYTES
+Bajty:
+; Bytes:
+;
+MSG_TRANSFER_DISPLAY_TIMES
+Czasy:
+; Times:
+;
+MSG_ABORT_COMMENT_START
+Przesyîanie przerwane (
+; Transfer aborted (
+;
+MSG_ABORT_COMMENT_UNKNOWN_SIZE
+nieznana
+; unknown
+;
+MSG_ABORT_COMMENT_END
+ dîugoôê caîkowita)
+;  total length)
+;
+MSG_FTP_SERVER_ERROR
+Polecenie nieudane lub bîâd serwera
+; Command Failed or Server Error
+;
+MSG_FTP_SECURITY
+Ochrona
+; Security
+;
+MSG_FTP_TLS_PLAIN
+Zwykîe FTP
+; Plain FTP
+;
+MSG_FTP_TLS_EXPLICIT
+Jawne FTPS
+; Explicit FTPS
+;
+MSG_FTP_SECURING_CONNECTION
+Zabezpieczam poîâczenie FTP...
+; Securing FTP connection...
+;
+MSG_FTP_TLS_FAILED
+Nie udaîo sië uzgodniê FTPS
+; FTPS negotiation failed
+;
+MSG_FTP_VERIFY_TLS
+Sprawdzaj certyfikaty TLS
+; Verify TLS certificates
+;
+MSG_FTP_TLS_VERIFY_FAILED
+Certyfikat FTPS odrzucony
+; FTPS certificate check failed
+;
+MSG_FTP_GETPUT_NO_FTPS
+FTPS nie kopiuje bezpoôrednio miëdzy serwerami
+; FTPS cannot use direct site-to-site copy
+;
+MSG_FTP_CONNECTION
+Poîâczeni_e
+; _Connection
+;
+MSG_FTP_CONNECTION_STANDARD
+Zwykîe FTP
+; Standard FTP
+;
+MSG_FTP_CONNECTION_FTPS
+Jawne FTPS
+; Explicit FTPS
+;
+MSG_FTP_CONNECTION_SFTP
+SFTP (SSH)
+; SFTP (SSH)
+;
+MSG_FTP_TLS_NO_AMISSL
+FTPS wymaga AmiSSL 6 lub nowszego
+; FTPS needs AmiSSL 6 or newer
 ;

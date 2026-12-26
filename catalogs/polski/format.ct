@@ -130,3 +130,11 @@ MSG_FORMAT_DESC
 Formatuje dyski
 ; Format disks
 ;
+MSG_FORMAT_FFS
+F_ast File System
+; F_ast File System
+;
+MSG_FORMAT_LNFS
+Dî_ugie nazwy plików
+; _Long File Names
+;

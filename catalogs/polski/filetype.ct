@@ -71,11 +71,11 @@ typu pliku nie pasuje do zaznaczonego
 ; selected file. However, there is
 ;
 MSG_STORED_FOUND_3
-pliku. Jednakûe taki pasujâcy opis
+pliku. W archiwum jest jednak opis,
 ; a filetype in storage which does match.
 ;
 MSG_STORED_FOUND_4
- istnieje. Czy chcesz go zainstalowaê
+który pasuje. Chcesz go zainstalowaê,
 ; Do you wish to install this filetype 
 ;
 MSG_STORED_FOUND_5
@@ -111,7 +111,7 @@ nowy opis?
 ; a new one?
 ;
 MSG_INSTALLED_FOUND_1
-Masz juû zainstalowany opis
+Masz juû zainstalowany opis,
 ; There is a filetype installed
 ;
 MSG_INSTALLED_FOUND_2
@@ -119,7 +119,7 @@ który pasuje do zaznaczonego pliku.
 ; which matches the selected file.
 ;
 MSG_INSTALLED_FOUND_3
-Czy chcesz uûyê tego opisu
+Czy chcesz uûyê tego opisu,
 ; Do you wish to use this Filetype
 ;
 MSG_INSTALLED_FOUND_4
@@ -213,4 +213,8 @@ Zastâp|Ponie_chaj
 MSG_FILETYPE_EXISTS
 Typ "%s" juû istnieje.\nCzy chcesz go zastâpiê?
 ; Filetype '%s' exists.\nDo you wish to replace it?
+;
+MSG_FIND_PRI
+Pri
+; Pri
 ;
