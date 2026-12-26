@@ -59,7 +59,7 @@ Podczas kopiowania plików i katalogów...
 ; When copying files and directories...
 ;
 MSG_SETTINGS_SET_ARCHIVE_BIT
-Ustaw atrybut "Z_archiwizowany"
+Ustaw atry_but "Zarchiwizowany"
 ; Set source _archive bit
 ;
 MSG_SETTINGS_ALSO_COPY_SOURCE
@@ -219,7 +219,7 @@ Gdy zajëty
 ; When busy
 ;
 MSG_SETTINGS_VERBOSE_REPLACE
-_Szczegóîowe pytanie o zastâpienie
+Szcze_góîowe pytanie o zastâpienie
 ; _Verbose 'Replace?' requester
 ;
 MSG_SETTINGS_QUICK_QUIT
@@ -235,7 +235,7 @@ Przy zastëpowaniu plików...
 ; When replacing files...
 ;
 MSG_SETTINGS_CHECK_VERSION
-_Automatycznie sprawdzaj wersjë
+Automatycznie sprawdzaj _wersjë
 ; Auto_matically check version
 ;
 MSG_SETTINGS_EXTENDED_KEY
@@ -375,7 +375,7 @@ Uûyj
 ; Use
 ;
 MSG_ENVIRONMENT_BUTTONS_FIELD
-_Prefs
+P_refs
 ; _Prefs:
 ;
 MSG_ENVIRONMENT_PALETTE_RESET
@@ -383,7 +383,7 @@ _Anuluj
 ; R_eset
 ;
 MSG_ENVIRONMENT_OUTPUT_SET
-Us_taw...
+Usta_w...
 ; S_et...
 ;
 MSG_ENVIRONMENT_OUTPUT_NAME
@@ -595,7 +595,7 @@ Format domyôlny
 ; Default Format:
 ;
 MSG_ENVIRONMENT_FORMAT_SET
-U_staw...
+Ust_aw...
 ; Se_t...
 ;
 MSG_ENVIRONMENT_SUB_LISTER_DEFAULT
@@ -791,7 +791,7 @@ _Wstaw
 ; _Insert
 ;
 MSG_FUNCED_DELETE
-S_kasuj
+_Skasuj
 ; _Delete
 ;
 MSG_FUNCED_FUNCTYPE_COMMAND
@@ -879,7 +879,7 @@ D_ithering
 ; D_ither Image
 ;
 MSG_ENVIRONMENT_NEWICONS_PRECISION
-_Precyzja doboru kolorów
+Precyzja _doboru kolorów
 ; _Pen Precision
 ;
 MSG_ENVIRONMENT_SUB_ICON_COLOURS
@@ -1171,7 +1171,7 @@ Dod_aj
 ; _Add
 ;
 MSG_BUTTONED_DEL
-S_kasuj
+_Skasuj
 ; _Del
 ;
 MSG_BUTTONED_NEW_FUNC
@@ -1259,7 +1259,7 @@ _Zachowaj
 ; S_tore
 ;
 MSG_FILETYPE_EDIT_CLASS
-Edytuj _klasë
+E_dytuj klasë
 ; Edit Cla_ss...
 ;
 MSG_FILETYPE_ACTION_DOUBLECLICK
@@ -1443,7 +1443,7 @@ Sprawdú katalog
 ; Matches directories
 ;
 MSG_CLASSED_VIEW_FILE
-_Pokaû plik
+Pokaû p_lik
 ; _View File
 ;
 MSG_CLASSED_SELECT_VIEW_FILE
@@ -1799,11 +1799,11 @@ Menu ikony
 ; Icon Menu
 ;
 MSG_SETTINGS_ENABLE_MUFS
-Wîâcz obsîugë M_UFS
+Wîâcz _obsîugë MUFS
 ; E_nable MUFS Support
 ;
 MSG_SETTINGS_USE_PATHLIST
-Wîasna lista ô_cieûek Opusa
+_Wîasna lista ôcieûek Opusa
 ; Use Opus internal _path list
 ;
 MSG_SETTINGS_RESET_PATHLIST
@@ -1827,7 +1827,7 @@ Dúwiëki startu/koïca na _wyîâcznoôê
 ; _Exclusive Startup/Shutdown Sounds
 ;
 MSG_SETTINGS_THIN_BORDERS
-_Cienkie ramki gadûetów
+Cie_nkie ramki gadûetów
 ; _Thin Gadget Borders
 ;
 MSG_SETTINGS_TEST
@@ -1843,7 +1843,7 @@ _Dodaj
 ; _Add
 ;
 MSG_SETTINGS_PATHLIST_DEL
-_Usuï
+S_kasuj
 ; _Delete
 ;
 MSG_ENVIRONMENT_DUAL_DEFAULT
@@ -1891,11 +1891,11 @@ Bank
 ; Bank
 ;
 MSG_BUTTONS_DRAG
-_Uchwyt:
+Uc_hwyt:
 ; _Drag: 
 ;
 MSG_BUTTONS_AUTO_CLOSE
-_Zamykaj automatycznie
+Zamykaj au_tomatycznie
 ; _Auto Close
 ;
 MSG_BUTTONS_DRAG_NONE
@@ -1903,7 +1903,7 @@ Brak
 ; None
 ;
 MSG_BUTTONS_AUTO_ICONIFY
-A_utomatycznie ikonifikuj
+Automatycznie ikoni_fikuj
 ; A_uto Iconify
 ;
 MSG_BUTTONS_DRAG_TOP
@@ -1923,7 +1923,7 @@ Z prawej
 ; Right
 ;
 MSG_BUTTONS_ACTIVE_POPUPS
-Akty_wne menu ruchome
+_Aktywne menu ruchome
 ; Acti_ve Popups
 ;
 MSG_BUTTONS_SETTINGS
@@ -1931,7 +1931,7 @@ Ustawienia
 ; Settings
 ;
 MSG_BUTTONS_BACKPIC
-O_brazek
+Ob_razek
 ; Pic_ture
 ;
 MSG_ENVIRONMENT_NEWICONS_RTGMODE
@@ -1983,23 +1983,23 @@ Ma_ks. CLL:
 ; Ma_x. CLL:
 ;
 MSG_ENVIRONMENT_VOSTY_ZOOM
-Gadûet po_wiëkszania zwija okno do belki
+Gadûet powiëkszania zwija okno do b_elki
 ; Window _Zooms to Title Bar
 ;
 MSG_ENVIRONMENT_FULL_PATH
-Peîna ô_cieûka w tytule listera
+Peîna ôcieûka w _tytule listera
 ; Show Full _Path in Lister Title
 ;
 MSG_ENVIRONMENT_HIDE_PADLOCK
-U_kryj kîódkë w tytule listera
+Ukryj kîódkë w tytu_le listera
 ; _Hide Padlock In Lister Title
 ;
 MSG_ENVIRONMENT_OPTIONS_WB_TITLE
-Belka tytuîowa jak na _Workbenchu
+_Belka tytuîowa jak na Workbenchu
 ; _Workbench-Compatible Title Bar
 ;
 MSG_ENVIRONMENT_OPTIONS_USE_WBINFO
-_Uûywaj okna informacji Workbencha
+Uûywaj okna in_formacji Workbencha
 ; _Use Workbench Icon Information
 ;
 MSG_ENVIRONMENT_ICON_LAYOUT_TITLE
@@ -2023,11 +2023,11 @@ Siatka ikon Y:
 ; Icon Grid Y:
 ;
 MSG_ENVIRONMENT_BENIFY
-_Upuszczenie na pulpit zapisuje pozycjë
+U_puszczenie na pulpit zapisuje pozycjë
 ; _Drop on Desktop Saves Position
 ;
 MSG_ENVIRONMENT_OPTIONS_ENABLE_SHORTCUTS
-Skróty kla_wiszowe na pulpicie
+S_króty klawiszowe na pulpicie
 ; Enable Desktop _Keyboard Shortcuts
 ;
 MSG_ENVIRONMENT_OPTIONS_SHOW_DT_FIRST
@@ -2035,7 +2035,7 @@ Preferuj Datatypes dla obrazków
 ; Prefer Datatypes for Showing Pictures
 ;
 MSG_SETTINGS_WHEEL_SCROLL_LINES
-Wierszy na skok _kóîka myszy:
+Wierszy na sk_ok kóîka myszy:
 ; Mouse _Wheel Scroll Lines:
 ;
 MSG_ENVIRONMENT_DOS_PATCH
@@ -2351,7 +2351,7 @@ Upuszczenie
 ; Drag'n'drop
 ;
 MSG_FILETYPES_ICON_MENU
-Menu i_kony...
+_Menu ikony...
 ; Ic_on Menu...
 ;
 MSG_FILETYPE_ACTION_SHIFT_DDROP

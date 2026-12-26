@@ -355,7 +355,7 @@ _Uûytk.
 ; _User
 ;
 MSG_EDIT_PASSWORD
-Ha_sîo
+_Hasîo
 ; Pa_ss
 ;
 MSG_EDIT_DIR
@@ -463,7 +463,7 @@ Anon.
 ; Anon
 ;
 MSG_EDIT_PORT
-_Port
+Po_rt
 ; _Port
 ;
 MSG_EDIT_ANON
@@ -1275,7 +1275,7 @@ To nie jest plik .AmFTPProfiles!\nCzy mimo to kontynuowaê?
 ; Not an .AmFTPProfiles file!\n\ Continue anyway?
 ;
 MSG_FTP_LAST_SITE
-O_statni serwer
+Ostatni ser_wer
 ; _Last Site
 ;
 MSG_TRANSFER_DISPLAY_BYTES
@@ -1335,7 +1335,7 @@ FTPS nie kopiuje bezpoôrednio miëdzy serwerami
 ; FTPS cannot use direct site-to-site copy
 ;
 MSG_FTP_CONNECTION
-_Poîâczenie
+Poîâczeni_e
 ; _Connection
 ;
 MSG_FTP_CONNECTION_STANDARD

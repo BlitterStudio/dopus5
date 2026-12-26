@@ -459,7 +459,7 @@ tworzenia linku do
 ; making a link to
 ;
 MSG_DECRYPT
-_Odszyfruj pliki
+O_dszyfruj pliki
 ; _Decrypt files
 ;
 MSG_EMPTY_TRASH
@@ -567,7 +567,7 @@ _Znaki zastëpcze
 ; _Wildcard search
 ;
 MSG_SEARCH_ONLYWORD
-Tylk_o caîe sîowa
+Tylko caîe sîo_wa
 ; _Match whole words
 ;
 MSG_SEARCH_LEAVE_SELECTED
@@ -1123,7 +1123,7 @@ Katalogi
 ; Dirs Only
 ;
 MSG_SELECT_ENTRY_TYPE
-_Zakres
+Za_kres
 ; _Operate on
 ;
 MSG_DOS_ERROR
