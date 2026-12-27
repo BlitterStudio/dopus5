@@ -2705,9 +2705,9 @@ which do not have real icons, using filetype icons wherever possible.
 
 In an icon view, as on the desktop and in program groups, typing the start
 of a name selects that icon, and Return then opens it.  Typing the same
-first letter again steps through the icons that begin with it, and
-Backspace takes a letter back.  A pause of a second and a half starts a
-new name.  Keys assigned to functions keep their functions.
+first letter again, at once or later, steps through the icons that begin
+with it, and Backspace takes a letter back.  A pause of a second and a
+half starts a new name.  Keys assigned to functions keep their functions.
 
 The modes are in the Lister menu, and also in the View sub-menu of the
 pop-up menus inside the Lister: click the @{" status display " link "Lister Status PopUp"} (SRCE, DEST,

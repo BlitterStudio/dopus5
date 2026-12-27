@@ -297,6 +297,10 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 		if ((msg->Code >= 0x42 && msg->Code <= 0x45) || (msg->Code >= CURSORUP && msg->Code <= CURSORLEFT))
 			info->type_buffer[0] = 0;
 
+		// Escape also forgets the icon that Return would open
+		if (msg->Code == 0x45)
+			info->type_object = 0;
+
 		// Not handled by default
 		handled = 0;
 
@@ -439,8 +443,9 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 		// Return opens an icon
 		case 0x44:
 
-			// Selected by typing its name?
-			if (!busy && !(info->flags & BDIF_KEY_SELECTION) && info->type_object)
+			// Selected by typing its name, and Return has no function of its own?
+			if (!busy && !(info->flags & BDIF_KEY_SELECTION) && info->type_object &&
+				!backdrop_typed_function(info, msg))
 			{
 				BackdropObject *object;
 

@@ -67,7 +67,7 @@ static BackdropObject *backdrop_find_typed(BackdropInfo *info, char *typed, Back
 }
 
 // Is a function assigned to this key in the window the icons are in?
-static BOOL backdrop_typed_function(BackdropInfo *info, struct IntuiMessage *msg)
+BOOL backdrop_typed_function(BackdropInfo *info, struct IntuiMessage *msg)
 {
 	// A held key is still that function's key
 	UWORD qual = msg->Qualifier & ~IEQUALIFIER_REPEAT;
@@ -107,6 +107,10 @@ BOOL backdrop_type_select(BackdropInfo *info, struct IntuiMessage *msg, BOOL sta
 
 	// Not a key of the main keyboard, or a command?
 	if (!info || msg->Code > 0x41 || msg->Qualifier & (IEQUAL_ANYAMIGA | IEQUALIFIER_CONTROL))
+		return 0;
+
+	// A busy lister takes no names
+	if (info->lister && info->lister->flags & (LISTERF_BUSY | LISTERF_LOCK))
 		return 0;
 
 	// Icons are being placed on the desktop?
@@ -181,7 +185,7 @@ BOOL backdrop_type_select(BackdropInfo *info, struct IntuiMessage *msg, BOOL sta
 	{
 		if (!len)
 			step = current->state || info->flags & BDIF_KEY_SELECTION;
-		else if (len == 1 && tolower((UBYTE)key) == tolower((UBYTE)info->type_buffer[0]) &&
+		else if (len == 1 && Strnicmp(&key, info->type_buffer, 1) == 0 &&
 				 !backdrop_find_typed(info, typed, 0))
 		{
 			typed[1] = 0;
@@ -195,8 +199,9 @@ BOOL backdrop_type_select(BackdropInfo *info, struct IntuiMessage *msg, BOOL sta
 	if (!match)
 		match = backdrop_find_typed(info, typed, 0);
 
-	// A space that continues no name is left to do what Space does
-	if (!match && key == ' ')
+	// Space or punctuation that continues no name is left to do what it does
+	// at any other time
+	if (!match && key && (UBYTE)key < 0x80 && !isalnum((UBYTE)key))
 	{
 		unlock_listlock(&info->objects);
 		info->type_buffer[0] = 0;

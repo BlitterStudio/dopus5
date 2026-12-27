@@ -306,6 +306,7 @@ void backdrop_snapshot(BackdropInfo *, BOOL, BOOL, BackdropObject *);
 void backdrop_auto_snapshot(BackdropInfo *);
 void backdrop_select_all(BackdropInfo *, short);
 BOOL backdrop_type_select(BackdropInfo *, struct IntuiMessage *, BOOL);
+BOOL backdrop_typed_function(BackdropInfo *, struct IntuiMessage *);
 BOOL backdrop_cleanup(BackdropInfo *, short, UWORD);
 BOOL backdrop_resize_to_fit(BackdropInfo *);
 void backdrop_check_change(BackdropInfo *, BackdropObject *);
