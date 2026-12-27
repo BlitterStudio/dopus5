@@ -93,8 +93,46 @@ each supported system.
   it started; the library stays in memory until the next reboot.
   Remembered in `ENVARC:DOpus5Preload`.
 
-Directory Opus assigns `DOpus5:` to its own drawer when it starts, so
-copying the `DOpus5` drawer by hand also works for a new installation.
+#### Installing by hand
+
+The archive keeps the program files and the default configuration apart:
+
+- `DOpus5`: the program, `Libs`, `Modules`, `C`, `Help`, `ARexx`, `Icons`,
+  `Images`, `Storage` and `WBStartup`.
+- `Defaults/DOpus5`: `Buttons`, `Environment`, `Settings`, `Filetypes`,
+  `Commands`, `Desktop`, `Groups`, `Themes`, `Sounds`, `System` and the
+  icons of `DirectoryOpus` and the `Help` drawer.
+
+Unpack the archive to a place of its own, not over an installation. The
+examples use `Work:DOpus5`.
+
+**New installation:** copy both and the drawer icon. Without the second line
+Directory Opus lacks the default toolbars, menus and filetypes.
+
+```
+Copy DOpus5 Work:DOpus5 ALL CLONE
+Copy Defaults/DOpus5 Work:DOpus5 ALL CLONE
+Copy DOpus5.info Work: CLONE
+```
+
+**Upgrade:** quit Directory Opus and copy `DOpus5` only. Files in the program
+drawers are replaced, your configuration is not touched.
+
+```
+Copy DOpus5 Work:DOpus5 ALL CLONE
+```
+
+New filetypes and other new default files are in `Defaults/DOpus5`; copy the
+ones you want. Copying the whole drawer over an installation replaces your
+settings with the defaults.
+
+For the MagicWB images and icons, copy `IconSets/MagicWB/DOpus5` over the
+installation after the lines above. A new installation also needs
+`IconSets/MagicWB/Defaults/DOpus5`, which replaces the lister toolbar, the
+FTP bank, both environments and the two icons.
+
+Directory Opus assigns `DOpus5:` to its own drawer when it starts, so no
+assign is needed to run it.
 
 FTPS and SFTP on AmigaOS 3 and AmigaOS 4 need
 [AmiSSL](https://github.com/jens-maus/amissl/releases) 6 or newer
@@ -197,9 +235,12 @@ make os3 release debug=no
 
 The release archive ends up under `releases/` as
 `DOpus5_<rev>_<platform>.lha` (or `..._dev_<platform>.lha` for the debug
-variant). It holds the `DOpus5` drawer, the `Install DOpus5` script, the
+variant). It holds the `DOpus5` drawer with the program files, the default
+configuration in `Defaults/DOpus5`, the `Install DOpus5` script, the
 `IconSets/MagicWB` drawer and `Catalogs/<language>` with the translated
-catalogs. The Polish translations are written in the AmigaPL encoding; the
+catalogs. Files that users change belong in `Defaults/DOpus5` of
+`basedata.lha`, because `DOpus5` is copied over existing installations.
+The Polish translations are written in the AmigaPL encoding; the
 build also makes an ISO-8859-2 copy of them, packed as
 `Catalogs/polski.iso-8859-2`, and the installer asks which one to install.
 It suggests AmigaPL where Polish Opus catalogs are already installed and

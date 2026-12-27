@@ -5,12 +5,14 @@
 ; version 1.1 (see COPYING).
 ;
 ; The release archive holds this script, its icon, DOpus5.info, the
-; DOpus5 drawer, IconSets/MagicWB and Catalogs.  The script copies the
-; DOpus5 drawer to the chosen place, with the MagicWB images and icons
-; over the standard ones if the user wants them, and the chosen
-; translations to LOCALE:Catalogs.  On an upgrade it replaces the
-; program files and keeps the user's configuration: configuration
-; drawers only receive the files they lack.
+; DOpus5 and Defaults drawers, IconSets/MagicWB and Catalogs.  DOpus5
+; holds the program files and Defaults/DOpus5 the default configuration,
+; so that DOpus5 can be copied over an installation by hand.  The script
+; copies both to the chosen place, with the MagicWB images and icons over
+; the standard ones if the user wants them, and the chosen translations
+; to LOCALE:Catalogs.  On an upgrade it replaces the program files and
+; keeps the user's configuration: configuration drawers only receive the
+; files they lack.
 ;
 ; source/makefile replaces @BUILD@ with the release target (os3,
 ; os3-68000, os4, mos, i386-aros, x86_64-aros or aarch64-aros).
@@ -18,9 +20,11 @@
 (set @app-name "Directory Opus 5")
 (set #build "@BUILD@")
 (set #src "DOpus5")
+(set #defaults "Defaults/DOpus5")
 
-(if (<> 1 (exists (tackon #src "DirectoryOpus") (noreq)))
-    (abort "The DOpus5 drawer was not found next to this script.\n\nUnpack the complete Directory Opus 5 archive and start the installer from the drawer it was unpacked to."))
+(if (or (<> 1 (exists (tackon #src "DirectoryOpus") (noreq)))
+        (<> 2 (exists #defaults (noreq))))
+    (abort "The DOpus5 and Defaults drawers were not found next to this script.\n\nUnpack the complete Directory Opus 5 archive and start the installer from the drawer it was unpacked to."))
 
 
 ; --------------------------------------------------------------------
@@ -126,10 +130,12 @@
 
 (set #setname "standard")
 (set #setsrc #src)
+(set #setdefaults #defaults)
 (if (= #iconset 1)
     (
        (set #setname "MagicWB")
        (set #setsrc (tackon #mwb "DOpus5"))
+       (set #setdefaults (tackon #mwb "Defaults/DOpus5"))
     ))
 
 ; The lister toolbar and the FTP bank belong to the images they show.  An
@@ -227,10 +233,10 @@
 ; Copy files
 ; --------------------------------------------------------------------
 
-; Copies the files from #src/#pdir that #dest/#pdir does not have yet.
+; Copies the files from #defaults/#pdir that #dest/#pdir does not have yet.
 ; Used for configuration drawers on an upgrade.
 (procedure P_ADD_MISSING
-   (set #pd-src (tackon #src #pdir))
+   (set #pd-src (tackon #defaults #pdir))
    (set #pd-dst (tackon #dest #pdir))
    (if (= 2 (exists #pd-src (noreq)))
        (
@@ -261,12 +267,12 @@
 
 ; Copies #pfile of the chosen set to #dest unless it is already there.
 (procedure P_ADD_FILE
-   (if (and (= 1 (exists (tackon #setsrc #pfile) (noreq)))
+   (if (and (= 1 (exists (tackon #setdefaults #pfile) (noreq)))
             (= 0 (exists (tackon #dest #pfile) (noreq))))
        (copyfiles
           (prompt "Add " #pfile)
           (help "")
-          (source (tackon #setsrc #pfile))
+          (source (tackon #setdefaults #pfile))
           (dest #dest))))
 
 ; Replaces the files of #dest/#pdir with the MagicWB ones.
@@ -283,7 +289,7 @@
 ; Installs the button bank #bank of the chosen set; with #bank-keep the
 ; user's bank is kept as <bank>.old first.
 (procedure P_BANK
-   (set #bk-src (tackon (tackon #setsrc "Buttons") #bank))
+   (set #bk-src (tackon (tackon #setdefaults "Buttons") #bank))
    (set #bk-dir (tackon #dest "Buttons"))
    (if (= 1 (exists #bk-src (noreq)))
        (
@@ -321,14 +327,25 @@
 
 ; The OS 3.2 Installer copies icons with (all) alone; (infos) asks for
 ; them explicitly for Installer versions that read the options strictly.
+; The defaults go first: they hold Help.info, which must be there before
+; the Help drawer is filled, for the same reason as the drawer icon.
 (if (not #upgrade)
-    (copyfiles
-       (prompt "Install Directory Opus 5 into " #dest)
-       (help "Copies the complete DOpus5 drawer.")
-       (source #src)
-       (dest #dest)
-       (all)
-       (infos))
+    (
+       (copyfiles
+          (prompt "Install the default configuration into " #dest)
+          (help "Copies the default settings, environments, button banks and filetypes.")
+          (source #defaults)
+          (dest #dest)
+          (all)
+          (infos))
+       (copyfiles
+          (prompt "Install Directory Opus 5 into " #dest)
+          (help "Copies the complete DOpus5 drawer.")
+          (source #src)
+          (dest #dest)
+          (all)
+          (infos))
+    )
     (
        (copyfiles
           (prompt "Install the Directory Opus program")
@@ -372,13 +389,22 @@
 ; installation, the program drawers for an upgrade.
 (if (= #iconset 1)
     (if (not #upgrade)
-        (copyfiles
-           (prompt "Install the MagicWB images and icons")
-           (help "")
-           (source #setsrc)
-           (dest #dest)
-           (all)
-           (infos))
+        (
+           (copyfiles
+              (prompt "Install the MagicWB images and icons")
+              (help "")
+              (source #setsrc)
+              (dest #dest)
+              (all)
+              (infos))
+           (copyfiles
+              (prompt "Install the MagicWB button banks and environments")
+              (help "")
+              (source #setdefaults)
+              (dest #dest)
+              (all)
+              (infos))
+        )
         (
            (set #pdir "Help")      (P_SET_REPLACE)
            (set #pdir "Icons")     (P_SET_REPLACE)
