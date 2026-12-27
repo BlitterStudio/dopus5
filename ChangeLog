@@ -4,6 +4,7 @@ Library change; version bump deferred.
 - A drive ticked in the hidden drives list stays hidden when its handler
   restarts under the same device name, for example when an SMB share is
   remounted. Its icon used to come back on the desktop.
+- The Polish label of "Auto snapshot icon windows" is plainer.
 
 [dopus5 5.108] Release summary
 Program bumps to 5.108, library and modules to v73r12, commands to
