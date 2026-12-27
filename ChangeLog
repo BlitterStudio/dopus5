@@ -6,6 +6,13 @@ Library change; version bump deferred.
   remounted. Its icon used to come back on the desktop.
 - The Polish label of "Auto snapshot icon windows" is plainer.
 
+FTP module:
+- SFTP uses the ZZ9000 for encryption when the accelerated AmiSSL is
+  installed. Before, SFTP could not connect with it to servers that
+  only offer AES-GCM.
+- A damaged packet from an SFTP server ends the connection. Opus used
+  to hang.
+
 Installer and archive:
 - The default configuration is now in Defaults/DOpus5 of the release
   archive, apart from the program files in DOpus5. Copying DOpus5 over
