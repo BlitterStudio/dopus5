@@ -1,3 +1,9 @@
+[dopus5 next] Scroll icon windows with the mouse wheel
+Program change; version bump deferred.
+
+- The mouse wheel scrolls icon windows and program groups. As in a list
+  of names, Shift moves a page and Control goes to an end.
+
 [dopus5 next] Select icons by typing their name
 Program change; version bump deferred.
 
