@@ -13,6 +13,8 @@ Installer and archive:
 - A new installation by hand needs both drawers: copy DOpus5, then
   Defaults/DOpus5 to the same place. The installer does this for you.
 - The MagicWB set in IconSets/MagicWB is split the same way.
+- An upgrade of an installation without Help.info gives the Help drawer
+  its own icon instead of a generic one.
 
 [dopus5 5.108] Release summary
 Program bumps to 5.108, library and modules to v73r12, commands to

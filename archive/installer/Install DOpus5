@@ -353,6 +353,12 @@
           (source (tackon #src "DirectoryOpus"))
           (dest #dest))
 
+       ; Icons that may carry the user's tool types.  Before the drawers:
+       ; the Installer gives Help a default icon when it fills the drawer
+       ; and finds none.
+       (set #pfile "DirectoryOpus.info") (P_ADD_FILE)
+       (set #pfile "Help.info")          (P_ADD_FILE)
+
        ; Program files, manuals and shipped extras
        (set #pdir "Libs")      (P_REPLACE)
        (set #pdir "Modules")   (P_REPLACE)
@@ -379,10 +385,6 @@
        (set #pdir "System")          (P_ADD_MISSING)
        (set #pdir "System/Scripts")  (P_ADD_MISSING)
        (set #pdir "System/_copyto")  (P_ADD_MISSING)
-
-       ; Icons that may carry the user's tool types
-       (set #pfile "DirectoryOpus.info") (P_ADD_FILE)
-       (set #pfile "Help.info")          (P_ADD_FILE)
     ))
 
 ; MagicWB files over the standard ones: all of them for a new
