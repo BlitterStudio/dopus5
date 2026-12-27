@@ -635,6 +635,25 @@ static int ftp_sftp_open_socket(const char *host, int port, const struct ftp_sft
 	return socket_fd;
 }
 
+#if defined(__amigaos3__)
+// libssh2 prefers ChaCha20-Poly1305, which it runs on the CPU. When the card
+// can run AES-GCM, ask for that first. The rest is libssh2's own order.
+static void ftp_sftp_prefer_accelerated_cipher(LIBSSH2_SESSION *ssh)
+{
+	static const char ciphers[] =
+		"aes128-gcm@openssh.com,aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,"
+		"aes256-ctr,aes192-ctr,aes128-ctr,"
+		"aes256-cbc,rijndael-cbc@lysator.liu.se,aes192-cbc,aes128-cbc,"
+		"blowfish-cbc,arcfour128,arcfour,cast128-cbc,3des-cbc";
+
+	if (ftp_tls_backend_accelerates_aes_gcm())
+	{
+		libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_CS, ciphers);
+		libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_SC, ciphers);
+	}
+}
+#endif
+
 static int ftp_sftp_handshake(LIBSSH2_SESSION *ssh, int socket_fd, const struct ftp_sftp_connect_options *options)
 {
 	int rc;
@@ -1596,6 +1615,9 @@ int ftp_sftp_connect_with_options(struct ftp_sftp_session *session,
 	libssh2_session_callback_set2((LIBSSH2_SESSION *)session->ssh,
 								  LIBSSH2_CALLBACK_SEND,
 								  (libssh2_cb_generic *)ftp_sftp_libssh2_send);
+#endif
+#if defined(__amigaos3__)
+	ftp_sftp_prefer_accelerated_cipher((LIBSSH2_SESSION *)session->ssh);
 #endif
 	libssh2_session_set_blocking((LIBSSH2_SESSION *)session->ssh, 0);
 	libssh2_session_set_timeout((LIBSSH2_SESSION *)session->ssh, (long)ftp_sftp_timeout_secs(options) * 1000);

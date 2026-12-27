@@ -1,8 +1,13 @@
 # libssh2 for Amiga cross builds
 
 This directory contains the build glue for the FTP module's optional SFTP
-backend. It fetches a pristine libssh2 release tarball and builds a static
-`libssh2.a` for the selected Amiga target.
+backend. It fetches a pristine libssh2 release tarball, applies the patches in
+`patches/`, and builds a static `libssh2.a` for the selected Amiga target.
+
+| Patch | Change |
+| --- | --- |
+| `amiga-nonblocking.patch` | Returns to the caller instead of waiting when no data is available. |
+| `aes-gcm-whole-packets.patch` | Passes each AES-GCM packet to OpenSSL in one piece, so the ZZ9000 AmiSSL provider can use the card. A damaged packet ends the connection instead of hanging it, with ChaCha20-Poly1305 too. |
 
 libssh2 and zlib are third-party components with their own license notices.
 Distributions that ship an SFTP-enabled FTP module should include the
