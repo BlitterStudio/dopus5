@@ -23,7 +23,6 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopus.h"
 
-// Handle backdrop icon idcmp stuff
 // Pixels one line of mouse wheel movement scrolls an icon window
 #define ICON_WHEEL_LINE 16
 
@@ -77,6 +76,7 @@ static void backdrop_wheel_scroll(BackdropInfo *info, short which, long notches,
 		backdrop_pos_slider(info, which);
 }
 
+// Handle backdrop icon idcmp stuff
 BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short flags)
 {
 	BOOL handled = 1;
@@ -328,8 +328,13 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 		{
 			struct IntuiWheelData *iwd = (struct IntuiWheelData *)msg->IAddress;
 
-			backdrop_wheel_scroll(info, SLIDER_VERT, iwd->WheelY, msg->Qualifier);
-			backdrop_wheel_scroll(info, SLIDER_HORZ, iwd->WheelX, msg->Qualifier);
+			// As with keys, nothing moves under a drag or in a title-barred lister
+			if (!(info->flags & (BDIF_RUBBERBAND | BDIF_DRAGGING)) &&
+				!(info->lister && info->lister->more_flags & LISTERF_TITLEBARRED))
+			{
+				backdrop_wheel_scroll(info, SLIDER_VERT, iwd->WheelY, msg->Qualifier);
+				backdrop_wheel_scroll(info, SLIDER_HORZ, iwd->WheelX, msg->Qualifier);
+			}
 		}
 		else
 			handled = 0;
@@ -363,6 +368,12 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 		case RAWKEY_WHEEL_DOWN:
 		case RAWKEY_WHEEL_LEFT:
 		case RAWKEY_WHEEL_RIGHT:
+
+			// A function assigned to the wheel keeps it: the lister runs it
+			if (info->lister &&
+				match_function_key(
+					msg->Code, msg->Qualifier, 0, lister_dual_active_side(info->lister), WINDOW_LISTER, 0))
+				break;
 
 			if (info->vert_scroller)
 			{

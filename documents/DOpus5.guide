@@ -4246,7 +4246,8 @@ This enables you to set a few miscellaneous options.
   Mouse Wheel Scroll Lines:
     Sets how many lines a single notch of the mouse wheel scrolls a
     lister.  Icon windows and program groups scroll with the wheel too,
-    where a line is 16 pixels.  Replaces the legacy dopus/WheelScrollLines env variable.
+    where a line is 16 pixels.  Replaces the legacy
+    dopus/WheelScrollLines env variable.
     Minimum value is 1.
 
   Custom Screen Title:
