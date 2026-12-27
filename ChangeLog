@@ -1,5 +1,54 @@
-[dopus5 next] Optionally snapshot icon windows automatically
-Program and configopus.module change; version bump deferred.
+[dopus5 5.108] Release summary
+Program bumps to 5.108, library and modules to v73r12, commands to
+v65r8. This release can snapshot icon windows by itself, says which
+system library is missing at startup, completes the Polish
+translation, and fixes crashes and wrong times on 64-bit AROS. The
+AROS aarch64 version needs a newer AROS than before.
+
+Program:
+- New "Auto snapshot icon windows" option in the Environment editor,
+  off by default. Icon windows and dragged icons keep their new
+  positions without using Snapshot (#270).
+- When a system library or dopus5.library is missing or too old, a
+  requester names it. A library missing from LIBS: is loaded from
+  DOpus5:Libs (#267, issue #266).
+
+AROS:
+- On x86_64 and aarch64, copying from an FTP site no longer crashes
+  Opus, and listers show the right minutes and seconds (#275,
+  issue #269).
+- On aarch64, Opus starts on multi-core kernels such as the one in
+  piAROS 0.6rc1 (#272, issue #269).
+- The aarch64 version needs an AROS build from after 23 November 2026.
+  It does not run on piAROS 0.5; use 5.107 there.
+
+Commands:
+- ViewFont: on 64-bit AROS, Save Settings stores the right window
+  position and size (#275).
+
+Catalogs and installer:
+- The Polish translation is complete and corrected. It comes in
+  ISO-8859-2 and AmigaPL, and the installer asks which to use (#271).
+- The Lister Format window shows the right labels for Free Space
+  Gauge, Inherit and Reset FTP Defaults in ten translations (#274).
+
+Build:
+- CI builds with the current amigadev toolchain images (#268).
+
+Documentation:
+- DOpus5.guide 58.36 describes the auto snapshot option, the system
+  libraries Opus needs and the two Polish encodings.
+
+Versioning notes:
+- PROG_REVISION moves 107 -> 108.
+- LIB_REVISION moves 11 -> 12; the library and all modules share this
+  revision.
+- CMD_REVISION moves 7 -> 8: ViewFont changed on 64-bit AROS.
+
+2026-12-27 by Dimitris Panokostas <midwan@gmail.com>
+
+[dopus5 5.108] Optionally snapshot icon windows automatically
+Program and configopus.module change; ships in 5.108.
 
 - New "Auto snapshot icon windows" option on the Environment Icon
   Layout page, off by default. An icon mode lister that was moved or
@@ -11,9 +60,9 @@ Program and configopus.module change; version bump deferred.
   file is created for an icon that has none.
 - DOpus5.guide 58.36 describes the option.
 
-[dopus5 next] Correct numbers in formatted text on 64-bit AROS
-Program, library and module change on 64-bit AROS only (x86_64 and
-aarch64); version bump deferred.
+[dopus5 5.108] Correct numbers in formatted text on 64-bit AROS
+Program, library, module and ViewFont change on 64-bit AROS only
+(x86_64 and aarch64); ships in 5.108.
 
 - Copying from an FTP site no longer crashes Opus (#269). ARexx scripts
   that query a lister entry were affected in the same way.
@@ -21,29 +70,30 @@ aarch64); version bump deferred.
   always 00 and the seconds showed the minutes.
 - Other texts with more than one value, such as positions, dates and the
   recognition of Opus's own file types, are built correctly.
+- ViewFont's Save Settings stores the right window position and size.
 
-[dopus5 next] Polish translation: ISO-8859-2 catalogs and missing texts
+[dopus5 5.108] Polish translation: ISO-8859-2 catalogs and missing texts
 Catalog and installer change; no program, library or module changes.
 
-- The Polish catalogs are also built in ISO-8859-2, and the installer asks
-  whether to install those or the AmigaPL ones.
+- The Polish catalogs are also built in ISO-8859-2, and the installer
+  asks whether to install those or the AmigaPL ones.
 - Translated the texts the Polish catalogs lacked, including the themes,
   fixicons and XADopus modules.
 - Corrected mistakes and clipped labels in the existing Polish texts.
 
-[dopus5 next] Correct translated labels in Lister Format
+[dopus5 5.108] Correct translated labels in Lister Format
 Catalog change; no program, library, module or command version changes.
 
 - In every shipped translation except Spanish, the Lister Format window
   showed the Free Space Gauge label on Reset FTP Defaults and the Inherit
   label on Free Space Gauge, and left Inherit in English. Both labels are
   back on their own gadgets.
-- German translates Reset FTP Defaults and Set As Defaults. The other
-  nine corrected languages have no translation for them and show English.
+- German and Polish translate Reset FTP Defaults and Set As Defaults.
+  The other eight corrected languages show both labels in English.
 
-[dopus5 next] Start on current AROS aarch64 (Raspberry Pi) systems
-Program, library and module change on AROS aarch64 only; version bump
-deferred.
+[dopus5 5.108] Start on current AROS aarch64 (Raspberry Pi) systems
+Program, library and module change on AROS aarch64 only; ships in
+5.108.
 
 - Opus no longer crashes at startup on multi-core AROS aarch64 kernels,
   such as the one in piAROS 0.6rc1 (#269).
@@ -51,8 +101,8 @@ deferred.
   2026. It does not run on older systems such as piAROS 0.5; use 5.107
   there (#269).
 
-[dopus5 next] Report missing system libraries at startup
-Program and library change; version bump deferred.
+[dopus5 5.108] Report missing system libraries at startup
+Program and library change; ships in 5.108.
 
 - The AmigaOS 3 program no longer quits without a message when started
   from Workbench on a system without rexxsyslib.library (#266).
@@ -69,7 +119,7 @@ Program and library change; version bump deferred.
 - DOpus5.guide 58.34 lists the system libraries Opus needs and the
   Libs drawer fallback.
 
-[dopus5 next] Build with the latest amigadev toolchains
+[dopus5 5.108] Build with the latest amigadev toolchains
 Build-system change; no existing program, library, module or command
 version changes.
 
