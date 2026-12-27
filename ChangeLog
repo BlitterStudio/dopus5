@@ -1,3 +1,10 @@
+[dopus5 next] Keep hidden drives hidden after a remount
+Library change; version bump deferred.
+
+- A drive ticked in the hidden drives list stays hidden when its handler
+  restarts under the same device name, for example when an SMB share is
+  remounted. Its icon used to come back on the desktop.
+
 [dopus5 5.108] Release summary
 Program bumps to 5.108, library and modules to v73r12, commands to
 v65r8. This release can snapshot icon windows by itself, says which
