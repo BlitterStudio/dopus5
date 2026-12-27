@@ -29,6 +29,8 @@ FTP module:
 - A lost SFTP connection is reported at once instead of after a minute.
 - A damaged packet from an SFTP server ends the connection. Opus used
   to hang.
+- The path in FTPConnect sftp://user@host/path starts at the root of the
+  server, as the guide says. It was looked up in the home directory.
 
 Installer and archive:
 - The default configuration is now in Defaults/DOpus5 of the release
