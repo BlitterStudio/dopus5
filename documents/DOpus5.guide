@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.39 (27.12.2026)
+@$VER: Dopus5Guide 58.40 (27.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -1103,6 +1103,10 @@ example:
 @{bg fill}@{fg shine} FTPConnect ftp://ftp.example.com/pub @{fg text}@{bg back}
 @{bg fill}@{fg shine} FTPConnect ftps://user:pass\@ftp.example.com/path @{fg text}@{bg back}
 @{bg fill}@{fg shine} FTPConnect sftp://user:pass\@host.example.com/home/user @{fg text}@{bg back}
+
+The path in an "sftp://" address starts at the root of the server.  Without a
+path, the connection opens in your home directory; use DIR for a directory in
+it.  In an "ftp://" or "ftps://" address the path starts at the login directory.
 
 SFTP connections use a known-hosts file at DOpus5:System/ftp_known_hosts.
 The first connection to a host asks you to approve the displayed fingerprint

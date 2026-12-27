@@ -129,7 +129,7 @@ void build_url_flags(char *buffer,
 					 ULONG flags);
 
 // Split a URL into its component parts
-int split_url(const char *url, char *user, char *pass, char *host, LONG *port, char *path);
+int split_url(const char *url, char *user, char *pass, char *host, LONG *port, char *path, BOOL absolute);
 
 // Create a desktop function file
 BOOL CreateFunctionFile(char *name, short type, char *instruction, char *icon);

@@ -1256,7 +1256,9 @@ void build_url(char *buffer,
 
 /********************************/
 
-int split_url(const char *url, char *p_user, char *p_pass, char *p_host, LONG *p_port, char *p_path)
+// With absolute set the path keeps its leading slash, so it starts at the root
+// of the server. A slash with nothing after it is no path.
+int split_url(const char *url, char *p_user, char *p_pass, char *p_host, LONG *p_port, char *p_path, BOOL absolute)
 {
 	const char *user;
 	const char *pass;
@@ -1311,7 +1313,8 @@ int split_url(const char *url, char *p_user, char *p_pass, char *p_host, LONG *p
 	{
 		if (!port && p_host)
 			stccpy(p_host, host, min(HOSTNAMELEN, path - host) + 1);
-		++path;
+		if (!absolute || !path[1])
+			++path;
 		if (p_path)
 			stccpy(p_path, path, PATHLEN + 1);
 	}
