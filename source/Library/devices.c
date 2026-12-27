@@ -83,6 +83,11 @@ struct DosList *LIBFUNC L_DeviceFromHandler(REG(a0, struct MsgPort *port),
 	// Didn't match
 	else
 	{
+		// Clear OK flags, so devices that have gone away get removed below
+		for (node = (DeviceNode *)data->device_list.list.lh_Head; node->node.ln_Succ;
+			 node = (DeviceNode *)node->node.ln_Succ)
+			node->flags &= ~DNF_OK;
+
 		// Lock DOS list
 		dos = LockDosList(LDF_DEVICES | LDF_READ);
 
@@ -107,22 +112,26 @@ struct DosList *LIBFUNC L_DeviceFromHandler(REG(a0, struct MsgPort *port),
 				{
 					// Fill out node
 					node->node.ln_Name = node->dol_Name;
-					node->dos_ptr = dos;
-					node->dol_Task = dos->dol_Task;
 					strcpy(node->dol_Name, namebuf);
 
 					// Add to list
 					AddTail(&data->device_list.list, (struct Node *)node);
-
-					// Is this actually the one we're looking for?
-					if (node->dol_Task == port)
-						match_node = node;
 				}
 			}
 
-			// Mark node as ok
 			if (node)
+			{
+				// A handler restarted under the same name has a new port, and possibly a new DOS entry
+				node->dos_ptr = dos;
+				node->dol_Task = dos->dol_Task;
+
+				// Mark node as ok
 				node->flags |= DNF_OK;
+
+				// Is this actually the one we're looking for?
+				if (node->dol_Task == port)
+					match_node = node;
+			}
 		}
 
 		// Unlock DOS list
