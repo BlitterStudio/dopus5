@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.40 (27.12.2026)
+@$VER: Dopus5Guide 58.41 (27.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -1023,7 +1023,10 @@ Select Options to show the configuration sections:-
     display truncated comments.
 
 The FTP module offers many extras such as site-to-site FTP and instant access
-by typing paths starting with "FTP://", "FTPS://", or "SFTP://" into listers.
+by typing paths starting with "FTP://", "FTPS://", or "SFTP://" into listers,
+for example SFTP://user:pass\@host.example.com/home/user.  The path is read as
+in @{"FTPConnect" link "FTPConnect"}.  A last part with a dot in it is taken for a file, and the
+directory it is in opens.  End the path with a slash if it is a directory.
 See your manual for further information.
 
 @endnode
