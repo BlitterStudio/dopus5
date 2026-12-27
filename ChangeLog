@@ -31,6 +31,8 @@ FTP module:
   to hang.
 - The path in FTPConnect sftp://user@host/path starts at the root of the
   server, as the guide says. It was looked up in the home directory.
+- SFTP:// and FTPS:// addresses typed into the path field of a lister
+  connect, as FTP:// addresses do.
 
 Installer and archive:
 - The default configuration is now in Defaults/DOpus5 of the release

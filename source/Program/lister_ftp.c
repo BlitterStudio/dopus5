@@ -27,16 +27,27 @@ For more information on Directory Opus for Windows please see:
 BOOL lister_check_ftp(Lister *lister, char *path)
 {
 	char *ptr;
+	const char *scheme;
 	short pos;
+	BOOL sftp = 0;
 	Cfg_Function *function;
 
-	// Look for ftp:// string
-	if (strnicmp(path, "ftp://", 6) != 0)
+	// Look for ftp://, ftps:// or sftp:// string; FTPConnect needs to be told of the last two
+	if (strnicmp(path, "ftp://", 6) == 0)
+		scheme = "";
+	else if (strnicmp(path, "ftps://", 7) == 0)
+		scheme = "ftps://";
+	else if (strnicmp(path, "sftp://", 7) == 0)
+	{
+		scheme = "sftp://";
+		sftp = 1;
+	}
+	else
 		return 0;
 
 	// Copy the string
 	ptr = lister->work_buffer + 512;
-	stccpy(ptr, path + 6, 450);
+	stccpy(ptr, path + (*scheme ? 7 : 6), 450);
 
 	// Refresh the path field
 	lister_update_pathfield(lister);
@@ -59,10 +70,11 @@ BOOL lister_check_ftp(Lister *lister, char *path)
 	// Build command
 	stccpy(lister->work_buffer, "FTPConnect", 512);
 
-	// Valid host?
-	if (*ptr)
+	// Valid host, or a scheme to pass on?
+	if (*ptr || *scheme)
 	{
 		strcat(lister->work_buffer, " HOST=");
+		strcat(lister->work_buffer, scheme);
 		strcat(lister->work_buffer, ptr);
 	}
 
@@ -97,11 +109,17 @@ BOOL lister_check_ftp(Lister *lister, char *path)
 				ok = 1;
 		}
 
-		// Still got directory?
-		if ((ok && pos > 0) || (!ok && !suffix))
+		// A lone file name leaves no directory
+		if (!ok && suffix)
+			*ptr = 0;
+
+		// Still got directory? An SFTP path starts at the root of the server
+		if (*ptr || sftp)
 		{
 			// Add directory field
 			strcat(lister->work_buffer, " DIR=\"");
+			if (sftp)
+				strcat(lister->work_buffer, "/");
 			strcat(lister->work_buffer, ptr);
 			strcat(lister->work_buffer, "\"");
 		}
