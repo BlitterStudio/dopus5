@@ -701,6 +701,11 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 				break;
 			}
 
+			// In an icon view, typing selects an icon by name
+			if (ok && lister->flags & LISTERF_VIEW_ICONS && !(lister->flags & (LISTERF_BUSY | LISTERF_LOCK)) &&
+				backdrop_type_select(lister->backdrop_info, msg, 1))
+				break;
+
 			// Nothing so far?
 			if (ok && key_ok)
 			{

@@ -271,6 +271,10 @@ void backdrop_free_list(BackdropInfo *info)
 	if (!info)
 		return;
 
+	// The icons a name was being typed for are going
+	info->type_buffer[0] = 0;
+	info->type_object = 0;
+
 	// Lock backdrop list
 	lock_listlock(&info->objects, 1);
 

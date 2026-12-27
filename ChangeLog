@@ -4,6 +4,10 @@ Library change; version bump deferred.
 - A drive ticked in the hidden drives list stays hidden when its handler
   restarts under the same device name, for example when an SMB share is
   remounted. Its icon used to come back on the desktop.
+- Typing the start of a name selects that icon on the desktop, in icon
+  views and in program groups, as on Workbench. The same first letter
+  again steps through the matches, Backspace takes a letter back and
+  Return opens the icon.
 - The Polish label of "Auto snapshot icon windows" is plainer.
 
 Installer and archive:
