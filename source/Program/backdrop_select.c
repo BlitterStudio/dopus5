@@ -35,24 +35,52 @@ static char *backdrop_typed_name(BackdropObject *object)
 }
 
 // First icon by name that starts with the typed characters; with "after",
-// the first one that sorts behind that name
-static BackdropObject *backdrop_find_typed(BackdropInfo *info, char *typed, char *after)
+// the one that follows it, icons with the same name in list order
+static BackdropObject *backdrop_find_typed(BackdropInfo *info, char *typed, BackdropObject *after)
 {
 	BackdropObject *object, *found = 0;
 	short len = strlen(typed);
+	BOOL passed = 0;
 
 	for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
 		 object = (BackdropObject *)object->node.ln_Succ)
 	{
+		if (object == after)
+		{
+			passed = 1;
+			continue;
+		}
 		if (!object->icon || Strnicmp(backdrop_typed_name(object), typed, len) != 0)
 			continue;
-		if (after && Stricmp(backdrop_typed_name(object), after) <= 0)
-			continue;
+		if (after)
+		{
+			long order = Stricmp(backdrop_typed_name(object), backdrop_typed_name(after));
+
+			if (order < 0 || (order == 0 && !passed))
+				continue;
+		}
 		if (!found || Stricmp(backdrop_typed_name(object), backdrop_typed_name(found)) < 0)
 			found = object;
 	}
 
 	return found;
+}
+
+// Is a function assigned to this key in the window the icons are in?
+static BOOL backdrop_typed_function(BackdropInfo *info, struct IntuiMessage *msg)
+{
+	// A held key is still that function's key
+	UWORD qual = msg->Qualifier & ~IEQUALIFIER_REPEAT;
+
+	if (info->lister)
+		return match_function_key(
+				   msg->Code, qual, 0, lister_dual_active_side(info->lister), WINDOW_LISTER, 0) != 0;
+
+	if (info->flags & BDIF_MAIN_DESKTOP)
+		return match_function_key(msg->Code, qual, 0, 0, WINDOW_BACKDROP, 0) != 0;
+
+	// Program groups run no functions from keys
+	return 0;
 }
 
 // Change the selection state of one icon and redraw it
@@ -85,11 +113,22 @@ BOOL backdrop_type_select(BackdropInfo *info, struct IntuiMessage *msg, BOOL sta
 	if (info->flags & BDIF_MAIN_DESKTOP && GUI->flags2 & GUIF2_ICONPOS)
 		return 0;
 
+	// A key assigned to a function keeps its function
+	if (backdrop_typed_function(info, msg))
+	{
+		info->type_buffer[0] = 0;
+		return 0;
+	}
+
 	// Still typing a name?
 	if (info->type_buffer[0] && msg->Seconds - info->type_sec < 3 &&
 		(long)(msg->Seconds - info->type_sec) * 1000 + ((long)msg->Micros - (long)info->type_mic) / 1000 <
 			TYPE_SELECT_MS)
 		len = strlen(info->type_buffer);
+
+	// Too long ago: what was typed then is no part of this name
+	else
+		info->type_buffer[0] = 0;
 
 	stccpy(typed, info->type_buffer, len + 1);
 
@@ -152,16 +191,23 @@ BOOL backdrop_type_select(BackdropInfo *info, struct IntuiMessage *msg, BOOL sta
 
 	// Past the last one, or a name found afresh
 	if (step)
-		match = backdrop_find_typed(info, typed, backdrop_typed_name(current));
+		match = backdrop_find_typed(info, typed, current);
 	if (!match)
 		match = backdrop_find_typed(info, typed, 0);
 
+	// A space that continues no name is left to do what Space does
+	if (!match && key == ' ')
+	{
+		unlock_listlock(&info->objects);
+		info->type_buffer[0] = 0;
+		return 0;
+	}
+
 	// A letter that matches nothing is dropped
 	if (match)
+	{
 		strcpy(info->type_buffer, typed);
 
-	if (match)
-	{
 		// In keyboard selection mode, move the cursor there
 		if (info->flags & BDIF_KEY_SELECTION)
 		{
