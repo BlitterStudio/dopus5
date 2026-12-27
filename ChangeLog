@@ -4,6 +4,8 @@ Library change; version bump deferred.
 - A drive ticked in the hidden drives list stays hidden when its handler
   restarts under the same device name, for example when an SMB share is
   remounted. Its icon used to come back on the desktop.
+- The mouse wheel scrolls icon windows and program groups. As in a list
+  of names, Shift moves a page and Control goes to an end.
 - The Polish label of "Auto snapshot icon windows" is plainer.
 
 Installer and archive:
