@@ -6,6 +6,14 @@ Library change; version bump deferred.
   remounted. Its icon used to come back on the desktop.
 - The Polish label of "Auto snapshot icon windows" is plainer.
 
+Installer and archive:
+- The default configuration is now in Defaults/DOpus5 of the release
+  archive, apart from the program files in DOpus5. Copying DOpus5 over
+  an installation by hand no longer replaces your settings.
+- A new installation by hand needs both drawers: copy DOpus5, then
+  Defaults/DOpus5 to the same place. The installer does this for you.
+- The MagicWB set in IconSets/MagicWB is split the same way.
+
 [dopus5 5.108] Release summary
 Program bumps to 5.108, library and modules to v73r12, commands to
 v65r8. This release can snapshot icon windows by itself, says which

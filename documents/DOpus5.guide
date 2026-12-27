@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.36 (26.12.2026)
+@$VER: Dopus5Guide 58.37 (27.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -94,6 +94,37 @@ Upgrade:
   All, Directories called All,_Directories; when an upgrade finds both
   names of one of them, the installer asks which one to keep.
 
+Installing by hand:
+  The archive keeps the program files and the default configuration
+  apart.  DOpus5 holds the program, Libs, Modules, C, Help, ARexx, Icons,
+  Images, Storage and WBStartup.  Defaults/DOpus5 holds the Buttons,
+  Environment, Settings, Filetypes, Commands, Desktop, Groups, Themes,
+  Sounds and System drawers and the icons of DirectoryOpus and the Help
+  drawer.  Unpack the archive to a place of its own, for example RAM:,
+  not over an installation.  The examples use Work:DOpus5.
+
+  New installation: copy both and the drawer icon.  Without the second
+  line Directory Opus lacks the default toolbars, menus and filetypes.
+
+    Copy DOpus5 Work:DOpus5 ALL CLONE
+    Copy Defaults/DOpus5 Work:DOpus5 ALL CLONE
+    Copy DOpus5.info Work: CLONE
+
+  Upgrade: quit Directory Opus and copy DOpus5 only.  Files in the
+  program drawers are replaced, your configuration is not touched.
+
+    Copy DOpus5 Work:DOpus5 ALL CLONE
+
+  New filetypes and other new default files are in Defaults/DOpus5; copy
+  the ones you want.  Copying the whole drawer over an installation
+  replaces your settings with the defaults.
+
+  For the MagicWB images and icons, copy IconSets/MagicWB/DOpus5 over the
+  installation after the lines above.  A new installation also needs
+  IconSets/MagicWB/Defaults/DOpus5, which replaces the Toolbar,
+  Toolbar.default and FTP_image banks, both environments and the two
+  icons.
+
 Images and icons:
   The installer asks which toolbar images and icons to use, and offers
   the answer you gave last time.  The standard set is made for RTG and
@@ -119,8 +150,7 @@ Images and icons:
   installer offers to replace Buttons/Toolbar and Buttons/FTP_image, and
   keeps your banks as Toolbar.old and FTP_image.old; after a change to
   MagicWB, turn off 'Remap icon images' yourself.  The archive has the
-  MagicWB files in IconSets/MagicWB, laid out like the archive itself,
-  for installing by hand.
+  MagicWB files in IconSets/MagicWB, laid out like the archive itself.
 
 Translations:
   The installer asks which translations to install: deutsch, español,

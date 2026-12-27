@@ -6,10 +6,10 @@
 MWB_DOpus8c.lha is the MagicWB toolbar and icon collection by Trevor Morris
 and Leo Davidson that came with Directory Opus 5.5 (Aminet pix/mwb).  The
 script writes OUTDIR/IconSets/MagicWB, laid out like the release archive
-root: DOpus5.info and a DOpus5 drawer holding MagicWB versions of the files
-the standard set has in DOpus5.  The standard files come from --basedata
-(archive/basedata.lha); --update replaces the IconSets/ entries of that
-archive with the new tree.
+root: DOpus5.info, and DOpus5 and Defaults/DOpus5 drawers holding MagicWB
+versions of the files the standard set has there.  The standard files come
+from --basedata (archive/basedata.lha); --update replaces the IconSets/
+entries of that archive with the new tree.
 
 - Images: every MWB_DOpus 8 brush (24x16, 8 colours, two frames with their
   own border) and its icon version in Images/Icons.  Names that exist in
@@ -67,8 +67,8 @@ ENVIRONMENTS = ("default", "workbench")
 # Standard icon -> MWB_DOpus 8 icon whose images replace its images
 ICONS = {
     "DOpus5.info": "DOpus_Icons/Storage.info",
-    "DOpus5/DirectoryOpus.info": "DOpus_Icons/Icons/Storage/DirectoryOpus.info",
-    "DOpus5/Help.info": "DOpus_Icons/Help.info",
+    "Defaults/DOpus5/DirectoryOpus.info": "DOpus_Icons/Icons/Storage/DirectoryOpus.info",
+    "Defaults/DOpus5/Help.info": "DOpus_Icons/Help.info",
     "DOpus5/Help/DOpus5.guide.info": "Help/MWB_DOpus8_Help.guide.info",
     "DOpus5/Help/DOpusM2_ARexx.guide.info": "Help/MWB_DOpus8_Help.guide.info",
     "DOpus5/WBStartup/Opus5_Startup.info": "DOpus_Icons/Icons/Storage/DirectoryOpus.info",
@@ -534,10 +534,10 @@ def build(mwb_archive, basedata, out):
 
         # Banks and environments
         for name in BORDERLESS_BANKS:
-            path = os.path.join("DOpus5", "Buttons", name)
+            path = os.path.join("Defaults", "DOpus5", "Buttons", name)
             write(path, borderless(read(base, path)))
         for name in ENVIRONMENTS:
-            path = os.path.join("DOpus5", "Environment", name)
+            path = os.path.join("Defaults", "DOpus5", "Environment", name)
             write(path, no_remap(read(base, path)))
     finally:
         shutil.rmtree(work)
