@@ -270,6 +270,11 @@ BOOL backdrop_type_select(BackdropInfo *info, struct IntuiMessage *msg, BOOL sta
 
 	if (match)
 	{
+		// Functions act on the source, so make this lister the source as a click does
+		if (info->lister && !(info->flags & BDIF_KEY_SELECTION) &&
+			!(info->lister->flags & (LISTERF_SOURCE | LISTERF_SOURCEDEST_LOCK)))
+			lister_do_function(info->lister, MENU_LISTER_SOURCE);
+
 		backdrop_fix_count(info, 1);
 		if (info->lister)
 			lister_fix_menus(info->lister, 1);
