@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.38 (27.12.2026)
+@$VER: Dopus5Guide 58.39 (27.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -2702,6 +2702,12 @@ allows use of the toolbar and all associated functions.  With the Show All
 option, which is only available in Icon Mode and Icon Action Mode, Opus 5
 will display all the files and directories using pseudo-icons for those
 which do not have real icons, using filetype icons wherever possible.
+
+In an icon view, as on the desktop and in program groups, typing the start
+of a name selects that icon, and Return then opens it.  Typing the same
+first letter again, at once or later, steps through the icons that begin
+with it, and Backspace takes a letter back.  A pause of a second and a
+half starts a new name.  Keys assigned to functions keep their functions.
 
 The modes are in the Lister menu, and also in the View sub-menu of the
 pop-up menus inside the Lister: click the @{" status display " link "Lister Status PopUp"} (SRCE, DEST,

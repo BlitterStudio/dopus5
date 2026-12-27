@@ -304,6 +304,13 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 	// Mouse buttons
 	case IDCMP_MOUSEBUTTONS:
 
+		// A click ends the typing of a name
+		if (msg->Code == SELECTDOWN)
+		{
+			info->type_buffer[0] = 0;
+			info->type_object = 0;
+		}
+
 		// Ignore if busy
 		if (busy)
 			break;
@@ -356,6 +363,18 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 		// Title-barred lister?
 		if (info->lister && info->lister->more_flags & LISTERF_TITLEBARRED)
 			break;
+
+		// A name being typed takes space, punctuation and backspace too
+		if (!busy && backdrop_type_select(info, msg, 0))
+			break;
+
+		// Return, tab, escape and the cursor keys end it
+		if ((msg->Code >= 0x42 && msg->Code <= 0x45) || (msg->Code >= CURSORUP && msg->Code <= CURSORLEFT))
+			info->type_buffer[0] = 0;
+
+		// Escape also forgets the icon that Return would open
+		if (msg->Code == 0x45)
+			info->type_object = 0;
 
 		// Not handled by default
 		handled = 0;
@@ -525,6 +544,27 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 
 		// Return opens an icon
 		case 0x44:
+
+			// Selected by typing its name, and Return has no function of its own?
+			if (!busy && !(info->flags & BDIF_KEY_SELECTION) && info->type_object &&
+				!backdrop_typed_function(info, msg))
+			{
+				BackdropObject *object;
+
+				lock_listlock(&info->objects, 0);
+
+				if ((object = find_backdrop_object(info, info->type_object)) && object->state)
+				{
+					info->last_sel_object = object;
+					backdrop_object_open(info, object, msg->Qualifier, 1, 0, 0);
+					info->last_sel_object = 0;
+					handled = 1;
+				}
+				info->type_object = 0;
+
+				unlock_listlock(&info->objects);
+				break;
+			}
 
 			// In selection mode?
 			if (!busy && info->flags & BDIF_KEY_SELECTION)

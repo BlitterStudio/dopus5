@@ -188,6 +188,26 @@ void ftp_tls_backend_release(void)
 }
 #endif
 
+// Is AES-GCM served by the ZZ9000 card? Its AmiSSL provider only offers the
+// cipher when the card can run it. The backend must be acquired.
+int ftp_tls_backend_accelerates_aes_gcm(void)
+{
+	int accelerated = 0;
+#if defined(__amigaos3__)
+	EVP_CIPHER *cipher = EVP_CIPHER_fetch(NULL, "AES-128-GCM", NULL);
+
+	if (cipher)
+	{
+		const OSSL_PROVIDER *provider = EVP_CIPHER_get0_provider(cipher);
+		const char *name = provider ? OSSL_PROVIDER_get0_name(provider) : NULL;
+
+		accelerated = name && !strcmp(name, "zz9000");
+		EVP_CIPHER_free(cipher);
+	}
+#endif
+	return accelerated;
+}
+
 static int ftp_tls_text_equals(const char *text, const char *word)
 {
 	const char *end;

@@ -227,55 +227,47 @@ static void ftp_sftp_libssh2_force_nonblocking(libssh2_socket_t socket)
 	IoctlSocket((LONG)socket, FIONBIO, (char *)&value);
 }
 
-static void ftp_sftp_libssh2_yield(void)
+// Error numbers as bsdsocket.library reports them. The C library's own values
+// can differ.
+#define FTP_SFTP_SOCKET_EINTR 4
+#define FTP_SFTP_SOCKET_EWOULDBLOCK 35
+
+// The result for libssh2 when a socket call failed. After -EAGAIN, libssh2 or
+// ftp_sftp_wait_socket() waits for the socket. Any other value ends the
+// connection.
+static ssize_t ftp_sftp_libssh2_socket_error(void)
 {
-	Delay(1);
+	LONG err = Errno();
+
+	if (err == FTP_SFTP_SOCKET_EWOULDBLOCK || err == FTP_SFTP_SOCKET_EINTR)
+		return -EAGAIN;
+
+	return err > 0 ? -(ssize_t)err : -EIO;
 }
 
 static LIBSSH2_RECV_FUNC(ftp_sftp_libssh2_recv)
 {
 	ssize_t rc;
-	int err;
 
 	(void)abstract;
 
-	ftp_sftp_libssh2_yield();
 	ftp_sftp_libssh2_force_nonblocking(socket);
-	errno = 0;
 	rc = recv(socket, buffer, length, flags);
-	if (rc > 0 || length == 0)
-		return rc;
-	if (rc == 0)
-		return -EAGAIN;
 
-	err = errno;
-	if (!err || err == EINTR || err == EAGAIN || err == EWOULDBLOCK)
-		return -EAGAIN;
-
-	return -err;
+	// 0 means that the server closed the connection
+	return rc >= 0 ? rc : ftp_sftp_libssh2_socket_error();
 }
 
 static LIBSSH2_SEND_FUNC(ftp_sftp_libssh2_send)
 {
 	ssize_t rc;
-	int err;
 
 	(void)abstract;
 
-	ftp_sftp_libssh2_yield();
 	ftp_sftp_libssh2_force_nonblocking(socket);
-	errno = 0;
 	rc = send(socket, (APTR)buffer, length, flags);
-	if (rc > 0 || length == 0)
-		return rc;
-	if (rc == 0)
-		return -EAGAIN;
 
-	err = errno;
-	if (!err || err == EINTR || err == EAGAIN || err == EWOULDBLOCK)
-		return -EAGAIN;
-
-	return -err;
+	return rc >= 0 ? rc : ftp_sftp_libssh2_socket_error();
 }
 #else
 static char *ftp_sftp_libssh2_strdup(const char *text, size_t len)
@@ -634,6 +626,25 @@ static int ftp_sftp_open_socket(const char *host, int port, const struct ftp_sft
 	ftp_sftp_connect_update(options, "SFTP: TCP connected");
 	return socket_fd;
 }
+
+#if defined(__amigaos3__)
+// libssh2 prefers ChaCha20-Poly1305, which it runs on the CPU. When the card
+// can run AES-GCM, ask for that first. The rest is libssh2's own order.
+static void ftp_sftp_prefer_accelerated_cipher(LIBSSH2_SESSION *ssh)
+{
+	static const char ciphers[] =
+		"aes128-gcm@openssh.com,aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,"
+		"aes256-ctr,aes192-ctr,aes128-ctr,"
+		"aes256-cbc,rijndael-cbc@lysator.liu.se,aes192-cbc,aes128-cbc,"
+		"blowfish-cbc,arcfour128,arcfour,cast128-cbc,3des-cbc";
+
+	if (ftp_tls_backend_accelerates_aes_gcm())
+	{
+		libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_CS, ciphers);
+		libssh2_session_method_pref(ssh, LIBSSH2_METHOD_CRYPT_SC, ciphers);
+	}
+}
+#endif
 
 static int ftp_sftp_handshake(LIBSSH2_SESSION *ssh, int socket_fd, const struct ftp_sftp_connect_options *options)
 {
@@ -1596,6 +1607,9 @@ int ftp_sftp_connect_with_options(struct ftp_sftp_session *session,
 	libssh2_session_callback_set2((LIBSSH2_SESSION *)session->ssh,
 								  LIBSSH2_CALLBACK_SEND,
 								  (libssh2_cb_generic *)ftp_sftp_libssh2_send);
+#endif
+#if defined(__amigaos3__)
+	ftp_sftp_prefer_accelerated_cipher((LIBSSH2_SESSION *)session->ssh);
 #endif
 	libssh2_session_set_blocking((LIBSSH2_SESSION *)session->ssh, 0);
 	libssh2_session_set_timeout((LIBSSH2_SESSION *)session->ssh, (long)ftp_sftp_timeout_secs(options) * 1000);

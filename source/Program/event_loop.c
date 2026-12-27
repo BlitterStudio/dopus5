@@ -851,6 +851,10 @@ void event_loop()
 							// Stop desktop timer
 							StopTimer(desktop_timer);
 						}
+
+						// Typing a name selects a desktop icon
+						else
+							backdrop_type_select(GUI->backdrop, &msg_copy, 1);
 					}
 					break;
 					}

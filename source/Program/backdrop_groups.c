@@ -600,6 +600,10 @@ IPC_EntryCode(backdrop_group_handler, static)
 						// Close?
 						else if (msg_copy.Code == 0x45 && msg_copy.Qualifier & IEQUAL_ANYSHIFT)
 							quit_flag = 1;
+
+						// Typing a name selects an icon
+						else
+							backdrop_type_select(group->info, &msg_copy, 1);
 						break;
 
 					// Button pressed

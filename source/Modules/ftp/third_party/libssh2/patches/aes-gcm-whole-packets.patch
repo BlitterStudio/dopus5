@@ -1,0 +1,178 @@
+--- a/src/crypt.c
++++ b/src/crypt.c
+@@ -88,6 +88,9 @@
+     _libssh2_cipher_type(algo);
+     _libssh2_cipher_ctx h;
+     struct chachapoly_ctx chachapoly_ctx;
++#if LIBSSH2_AES_GCM
++    unsigned char gcm_iv[12];
++#endif
+ };
+ 
+ static int
+@@ -142,6 +145,102 @@
+ }
+ 
+ #if LIBSSH2_AES_GCM
++/* AES-GCM works on whole packets, like chacha20-poly1305 below: the packet
++   goes to OpenSSL in one update, with the tag set first when decrypting, so
++   that a provider with a hardware engine can take it in one operation. The
++   nonce is set for each packet with an ordinary init, which every provider
++   supports. */
++static int
++crypt_init_aes_gcm(LIBSSH2_SESSION * session,
++                   const LIBSSH2_CRYPT_METHOD * method,
++                   unsigned char *iv, int *free_iv,
++                   unsigned char *secret, int *free_secret,
++                   int encrypt, void **abstract)
++{
++    struct crypt_ctx *ctx = LIBSSH2_ALLOC(session,
++                                          sizeof(struct crypt_ctx));
++    if(!ctx)
++        return LIBSSH2_ERROR_ALLOC;
++
++    ctx->encrypt = encrypt;
++    ctx->algo = method->algo;
++    memcpy(ctx->gcm_iv, iv, sizeof(ctx->gcm_iv));
++    ctx->h = EVP_CIPHER_CTX_new();
++    if(!ctx->h ||
++       EVP_CipherInit_ex(ctx->h, ctx->algo(), NULL, secret, NULL,
++                         encrypt) <= 0) {
++        EVP_CIPHER_CTX_free(ctx->h);
++        LIBSSH2_FREE(session, ctx);
++        return -1;
++    }
++    *abstract = ctx;
++    *free_iv = 1;
++    *free_secret = 1;
++    return 0;
++}
++
++static int
++crypt_get_length_aes_gcm(LIBSSH2_SESSION * session, unsigned int seqno,
++                         unsigned char *data, size_t data_size,
++                         unsigned int *len, void **abstract)
++{
++    (void)session;
++    (void)seqno;
++    (void)abstract;
++
++    /* the packet length is authenticated but not encrypted */
++    if(data_size < 4)
++        return LIBSSH2_ERROR_BUFFER_TOO_SMALL;
++    *len = _libssh2_ntohu32(data);
++    return LIBSSH2_ERROR_NONE;
++}
++
++/* buf starts with the packet length field and has room for the tag after the
++   packet. buf_len includes the length field when encrypting and does not when
++   decrypting. */
++static int
++crypt_encrypt_aes_gcm_packet(LIBSSH2_SESSION * session,
++                             unsigned int seqno,
++                             unsigned char *buf,
++                             size_t buf_len,
++                             void **abstract,
++                             int firstlast)
++{
++    struct crypt_ctx *ctx = *(struct crypt_ctx **) abstract;
++    int len = (int)(ctx->encrypt ? buf_len - 4 : buf_len);
++    unsigned char *data = buf + 4;
++    unsigned char *tag = data + len;
++    int outl = 0;
++    int i;
++
++    (void)session;
++    (void)seqno;
++    (void)firstlast;
++
++    if(EVP_CipherInit_ex(ctx->h, NULL, NULL, NULL, ctx->gcm_iv, -1) <= 0)
++        return 1;
++
++    /* step the invocation counter, the last 8 bytes, for the next packet */
++    for(i = 11; i >= 4 && ++ctx->gcm_iv[i] == 0; i--)
++        ;
++
++    if(!ctx->encrypt &&
++       EVP_CIPHER_CTX_ctrl(ctx->h, EVP_CTRL_GCM_SET_TAG, 16, tag) <= 0)
++        return 1;
++    if(EVP_CipherUpdate(ctx->h, NULL, &outl, buf, 4) <= 0 ||
++       EVP_CipherUpdate(ctx->h, data, &outl, data, len) <= 0 || outl != len ||
++       EVP_CipherFinal_ex(ctx->h, tag, &outl) <= 0)
++        return 1;
++
++    if(ctx->encrypt)
++        return EVP_CIPHER_CTX_ctrl(ctx->h, EVP_CTRL_GCM_GET_TAG, 16,
++                                   tag) <= 0;
++
++    /* the caller expects the packet without the length field */
++    memmove(buf, data, len);
++    return 0;
++}
++
+ static const LIBSSH2_CRYPT_METHOD libssh2_crypt_method_aes256_gcm = {
+     "aes256-gcm@openssh.com",
+     "",
+@@ -149,10 +248,10 @@
+     12,                         /* initial value length */
+     32,                         /* secret length -- 32*8 == 256bit */
+     16,                         /* length of the authentication tag */
+-    LIBSSH2_CRYPT_FLAG_INTEGRATED_MAC | LIBSSH2_CRYPT_FLAG_PKTLEN_AAD,
+-    &crypt_init,
+-    NULL,
+-    &crypt_encrypt,
++    LIBSSH2_CRYPT_FLAG_REQUIRES_FULL_PACKET,
++    &crypt_init_aes_gcm,
++    &crypt_get_length_aes_gcm,
++    &crypt_encrypt_aes_gcm_packet,
+     &crypt_dtor,
+     _libssh2_cipher_aes256gcm
+ };
+@@ -164,10 +263,10 @@
+     12,                         /* initial value length */
+     16,                         /* secret length -- 16*8 == 128bit */
+     16,                         /* length of the authentication tag */
+-    LIBSSH2_CRYPT_FLAG_INTEGRATED_MAC | LIBSSH2_CRYPT_FLAG_PKTLEN_AAD,
+-    &crypt_init,
+-    NULL,
+-    &crypt_encrypt,
++    LIBSSH2_CRYPT_FLAG_REQUIRES_FULL_PACKET,
++    &crypt_init_aes_gcm,
++    &crypt_get_length_aes_gcm,
++    &crypt_encrypt_aes_gcm_packet,
+     &crypt_dtor,
+     _libssh2_cipher_aes128gcm
+ };
+--- a/src/transport.c
++++ b/src/transport.c
+@@ -800,7 +800,11 @@
+ 
+                 if(rc != LIBSSH2_ERROR_NONE) {
+                     p->total_num = 0;   /* no packet buffer available */
+-                    return rc;
++                    LIBSSH2_FREE(session, p->payload);
++                    p->payload = NULL;
++                    /* crypt() returns 1 here, which callers would take for a
++                       packet type and read the same packet again, forever */
++                    return LIBSSH2_ERROR_DECRYPT;
+                 }
+ 
+                 memcpy(p->wptr, &p->buf[p->readidx], numbytes);
+@@ -1048,7 +1052,7 @@
+     encrypted = (session->state & LIBSSH2_STATE_NEWKEYS) ? 1 : 0;
+ 
+     if(encrypted && session->local.crypt &&
+-        CRYPT_FLAG_R(session, REQUIRES_FULL_PACKET)) {
++        CRYPT_FLAG_L(session, REQUIRES_FULL_PACKET)) {
+         auth_len = session->local.crypt->auth_len;
+     }
+     else {
+@@ -1121,7 +1125,7 @@
+     /* subtract 4 bytes of the packet_length field when padding AES-GCM
+        or with ETM */
+     crypt_offset = (etm || auth_len ||
+-                    (encrypted && CRYPT_FLAG_R(session, PKTLEN_AAD)))
++                    (encrypted && CRYPT_FLAG_L(session, PKTLEN_AAD)))
+                    ? 4 : 0;
+     etm_crypt_offset = etm ? 4 : 0;
+ 
