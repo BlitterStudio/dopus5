@@ -83,14 +83,15 @@ BOOL backdrop_typed_function(BackdropInfo *info, struct IntuiMessage *msg)
 	return 0;
 }
 
-// Change the selection state of one icon and redraw it
-static void backdrop_type_state(BackdropInfo *info, BackdropObject *object, short state)
+// Change the selection state of one icon, and redraw it if asked to
+static void backdrop_type_state(BackdropInfo *info, BackdropObject *object, short state, BOOL redraw)
 {
 	if ((object->state ? 1 : 0) != state)
 	{
 		object->state = state;
 		object->flags |= BDOF_STATE_CHANGE;
-		backdrop_render_object(info, object, BRENDERF_CLIP);
+		if (redraw)
+			backdrop_render_object(info, object, BRENDERF_CLIP);
 	}
 }
 
@@ -230,14 +231,33 @@ BOOL backdrop_type_select(BackdropInfo *info, struct IntuiMessage *msg, BOOL sta
 		// Otherwise make it the only selected icon
 		else
 		{
+			short count = 0;
+
+			// Count the others that are selected
+			for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
+				 object = (BackdropObject *)object->node.ln_Succ)
+			{
+				if (object != match && object->icon && object->state)
+					++count;
+			}
+
+			// Deselect them, redrawing each only if they are few
 			for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
 				 object = (BackdropObject *)object->node.ln_Succ)
 			{
 				if (object != match && object->icon)
-					backdrop_type_state(info, object, 0);
+					backdrop_type_state(info, object, 0, count < 4);
 			}
+
+			// Return opens this icon, not a tool that was selected before
+			info->first_sel_tool = 0;
+
 			backdrop_make_visible(info, match);
-			backdrop_type_state(info, match, 1);
+			backdrop_type_state(info, match, 1, count < 4);
+
+			// Need to redraw them all?
+			if (count >= 4)
+				backdrop_show_objects(info, 0);
 		}
 
 		info->type_object = match;
