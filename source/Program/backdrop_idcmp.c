@@ -375,6 +375,11 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 					msg->Code, msg->Qualifier, 0, lister_dual_active_side(info->lister), WINDOW_LISTER, 0))
 				break;
 
+			// The same for the desktop, which can scroll when it is in a window
+			if (info->flags & BDIF_MAIN_DESKTOP &&
+				match_function_key(msg->Code, msg->Qualifier, 0, 0, WINDOW_BACKDROP, 0))
+				break;
+
 			if (info->vert_scroller)
 			{
 				short horiz = (msg->Code == RAWKEY_WHEEL_LEFT || msg->Code == RAWKEY_WHEEL_RIGHT);

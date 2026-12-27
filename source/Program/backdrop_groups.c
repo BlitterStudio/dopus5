@@ -522,10 +522,22 @@ IPC_EntryCode(backdrop_group_handler, static)
 				while ((imsg = (struct IntuiMessage *)GetMsg(group->window->UserPort)))
 				{
 					struct IntuiMessage msg_copy;
+#ifdef IDCMP_EXTENDEDMOUSE
+					struct IntuiWheelData wheel_data;
+#endif
 					struct MenuItem *item;
 
 					// Copy message
 					msg_copy = *imsg;
+
+#ifdef IDCMP_EXTENDEDMOUSE
+					// The wheel data is only valid until the reply
+					if (msg_copy.Class == IDCMP_EXTENDEDMOUSE && msg_copy.Code == IMSGCODE_INTUIWHEELDATA)
+					{
+						wheel_data = *(struct IntuiWheelData *)msg_copy.IAddress;
+						msg_copy.IAddress = &wheel_data;
+					}
+#endif
 
 					// Menu verify?
 					if (imsg->Class == IDCMP_MENUVERIFY)
