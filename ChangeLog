@@ -10,6 +10,9 @@ FTP module:
 - SFTP uses the ZZ9000 for encryption when the accelerated AmiSSL is
   installed. Before, SFTP could not connect with it to servers that
   only offer AES-GCM.
+- SFTP transfers are up to six times faster. Opus paused before every
+  network read and write.
+- A lost SFTP connection is reported at once instead of after a minute.
 - A damaged packet from an SFTP server ends the connection. Opus used
   to hang.
 

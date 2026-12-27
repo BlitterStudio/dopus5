@@ -227,55 +227,47 @@ static void ftp_sftp_libssh2_force_nonblocking(libssh2_socket_t socket)
 	IoctlSocket((LONG)socket, FIONBIO, (char *)&value);
 }
 
-static void ftp_sftp_libssh2_yield(void)
+// Error numbers as bsdsocket.library reports them. The C library's own values
+// can differ.
+#define FTP_SFTP_SOCKET_EINTR 4
+#define FTP_SFTP_SOCKET_EWOULDBLOCK 35
+
+// The result for libssh2 when a socket call failed. After -EAGAIN, libssh2 or
+// ftp_sftp_wait_socket() waits for the socket. Any other value ends the
+// connection.
+static ssize_t ftp_sftp_libssh2_socket_error(void)
 {
-	Delay(1);
+	LONG err = Errno();
+
+	if (err == FTP_SFTP_SOCKET_EWOULDBLOCK || err == FTP_SFTP_SOCKET_EINTR)
+		return -EAGAIN;
+
+	return err > 0 ? -(ssize_t)err : -EIO;
 }
 
 static LIBSSH2_RECV_FUNC(ftp_sftp_libssh2_recv)
 {
 	ssize_t rc;
-	int err;
 
 	(void)abstract;
 
-	ftp_sftp_libssh2_yield();
 	ftp_sftp_libssh2_force_nonblocking(socket);
-	errno = 0;
 	rc = recv(socket, buffer, length, flags);
-	if (rc > 0 || length == 0)
-		return rc;
-	if (rc == 0)
-		return -EAGAIN;
 
-	err = errno;
-	if (!err || err == EINTR || err == EAGAIN || err == EWOULDBLOCK)
-		return -EAGAIN;
-
-	return -err;
+	// 0 means that the server closed the connection
+	return rc >= 0 ? rc : ftp_sftp_libssh2_socket_error();
 }
 
 static LIBSSH2_SEND_FUNC(ftp_sftp_libssh2_send)
 {
 	ssize_t rc;
-	int err;
 
 	(void)abstract;
 
-	ftp_sftp_libssh2_yield();
 	ftp_sftp_libssh2_force_nonblocking(socket);
-	errno = 0;
 	rc = send(socket, (APTR)buffer, length, flags);
-	if (rc > 0 || length == 0)
-		return rc;
-	if (rc == 0)
-		return -EAGAIN;
 
-	err = errno;
-	if (!err || err == EINTR || err == EAGAIN || err == EWOULDBLOCK)
-		return -EAGAIN;
-
-	return -err;
+	return rc >= 0 ? rc : ftp_sftp_libssh2_socket_error();
 }
 #else
 static char *ftp_sftp_libssh2_strdup(const char *text, size_t len)
