@@ -249,8 +249,11 @@ BOOL backdrop_type_select(BackdropInfo *info, struct IntuiMessage *msg, BOOL sta
 					backdrop_type_state(info, object, 0, count < 4);
 			}
 
-			// Return opens this icon, not a tool that was selected before
-			info->first_sel_tool = 0;
+			// Forget a tool that was selected before, or Return would open that; remember this one if it is a tool
+			if (match->type != BDO_APP_ICON && match->icon->do_Type == WBTOOL)
+				info->first_sel_tool = match;
+			else
+				info->first_sel_tool = 0;
 
 			backdrop_make_visible(info, match);
 			backdrop_type_state(info, match, 1, count < 4);
