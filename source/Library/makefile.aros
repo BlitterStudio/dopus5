@@ -12,7 +12,6 @@ endif
 include ../makefile.aros-common
 
 NAME     := dopus5.library
-DESTDIR  := ../bin.$(ARCH)-aros
 TARGET   := $(DESTDIR)/$(NAME)
 OBJDIR  := .objects/$(AROS_OBJECT_ARCH)
 OPTIMIZE := -O2
