@@ -10,9 +10,14 @@ file, or equivalent notices, with releases that enable those components.
 When the FTP module is built with `sftp=yes`, SFTP support is implemented with
 libssh2. The Amiga cross-build helper under `source/Modules/ftp/third_party`
 fetches libssh2 1.11.1 by default and builds it as a static library. The SFTP
-build also links zlib from the target toolchain. libssh2 may use the target
-SSL/crypto implementation configured for that build, for example AmiSSL/OpenSSL
-on Amiga targets; those components remain under their own licenses and notices.
+build on AmigaOS and MorphOS also links zlib from the target toolchain.
+The target's SSL and crypto libraries, such as AmiSSL on AmigaOS, retain
+their own licenses and notices.
+
+The AROS x86_64 ABIv1 SFTP build uses static libssh2 without zlib and
+includes software developed by the OpenSSL Project for use in the
+OpenSSL Toolkit (https://www.openssl.org/). OpenSSL is licensed under
+the Apache License 2.0. See `Help/openssl-LICENSE.txt` in the archive.
 
 ## libssh2
 
