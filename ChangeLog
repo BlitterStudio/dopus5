@@ -1,11 +1,12 @@
 [dopus5 next] Add an AROS x86_64 ABIv1 build
-Build-system and release archive change; version bump deferred.
+Build-system, ftp.module and release archive change; version bump deferred.
 
 - The new x86_64-aros-v1 target builds for mainline AROS (ABIv1) on a
   PC and packs DOpus5_<rev>_x86_64-aros-v1.lha. Use that archive on a
   native x86_64 snapshot without Eleven.
 - The x86_64-aros archive is still the one for ABIv11 systems.
-- The ABIv1 build has no SFTP: its SDK does not ship libssh2.
+- The PC ABIv1 archive includes SFTP in ftp.module. No separate SSH
+  library is needed.
 
 [dopus5 next] Scroll icon windows with the mouse wheel
 Program change; version bump deferred.

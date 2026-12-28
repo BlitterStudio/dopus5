@@ -110,6 +110,14 @@ struct main_event_data
 
 /********************************/
 
+#if defined(__AROS__) && defined(FTP_SFTP_BACKEND_LIBSSH2)
+// Supply the SDK libraries' SocketBase here instead of linking libnet,
+// which requires a running TCP/IP stack at module load. Only the main
+// FTP process owns this base. Listers use their own bases via callbacks.
+#undef SocketBase
+struct Library *SocketBase;
+#endif
+
 //
 //	Check for AmiTCP or AS225
 //
@@ -124,6 +132,10 @@ static int check_socketlib(struct opusftp_globals *og, IPCData *ipc)
 	// D(bug( "** %s requested\n", og->og_socketlib == NOSOCK ? "no specific library" : og->og_socketlib == AMITCPSOCK ?
 	// "bsdsocket.library" : og->og_socketlib == INETSOCK ? "socket.library" : "some unknown socket library" ));
 
+#if defined(__AROS__) && defined(FTP_SFTP_BACKEND_LIBSSH2)
+	if (SocketBase)
+		return 1;
+#endif
 	if ((L_SocketBase = OpenLibrary("bsdsocket.library", 3)))
 	{
 #ifdef __amigaos4__
@@ -135,7 +147,11 @@ static int check_socketlib(struct opusftp_globals *og, IPCData *ipc)
 			DropInterface((struct Interface *)L_ISocket);
 #endif
 		}
+#if defined(__AROS__) && defined(FTP_SFTP_BACKEND_LIBSSH2)
+		SocketBase = L_SocketBase;
+#else
 		CloseLibrary(L_SocketBase);
+#endif
 	}
 
 	if (!retval)
@@ -3330,6 +3346,13 @@ void dopus_ftp(void)
 				DeleteMsgPort(nfyport);
 			}
 
+#if defined(__AROS__) && defined(FTP_SFTP_BACKEND_LIBSSH2)
+			if (SocketBase)
+			{
+				CloseLibrary(SocketBase);
+				SocketBase = NULL;
+			}
+#endif
 			cleanup_config(med.med_log_fp);
 
 			IPC_Flush(mldata->mld_ftp_ipc);

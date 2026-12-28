@@ -29,7 +29,11 @@ modify it under the terms of the AROS Public License version 1.1.
 		#include <dos/dos.h>
 		#include <proto/dos.h>
 		#include <proto/exec.h>
-		#include <sys/filio.h>
+		#if defined(__AROS__)
+			#include <sys/ioctl.h>
+		#else
+			#include <sys/filio.h>
+		#endif
 		#if defined(__amigaos3__) || defined(__amigaos4__) || defined(__MORPHOS__)
 			#include "ftp_tls.h"
 		#endif

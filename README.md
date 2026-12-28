@@ -275,8 +275,11 @@ The FTP module supports SFTP via [libssh2](https://libssh2.org/).
 - On **AmigaOS 3 / AmigaOS 4 / MorphOS** SFTP is **always built in**:
   the cross-build helper at `source/Modules/ftp/third_party/libssh2/`
   fetches and statically links libssh2 1.11.1 by default.
-- On **AROS i386 / x86_64 ABIv11** SFTP is opt-in (those toolchain images
-  already provide a shared `libssh2`):
+- On **AROS x86_64 ABIv1**, `make x86_64-aros-v1` builds SFTP by default
+  with the SDK's static libssh2 and OpenSSL. With an older SDK, build
+  with `make x86_64-aros-v1 sftp=no`.
+- On **AROS i386 / x86_64 ABIv11** SFTP is opt-in and requires a
+  toolchain with libssh2:
 
   ```sh
   cd source
@@ -284,8 +287,7 @@ The FTP module supports SFTP via [libssh2](https://libssh2.org/).
   make x86_64-aros sftp=yes
   ```
 
-  The `aarch64-aros` and `x86_64-aros-v1` SDKs do not ship libssh2, so
-  `sftp=yes` is not available for those targets.
+- The `aarch64-aros` SDK does not ship libssh2.
 
 ### xadopus.module
 

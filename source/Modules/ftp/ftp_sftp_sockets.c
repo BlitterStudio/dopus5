@@ -21,6 +21,9 @@ modify it under the terms of the AROS Public License version 1.1.
 #include <sys/types.h>
 #endif
 
+// The native AROS libssh2 calls bsdsocket.library directly for send/recv.
+// Its select() still needs the calling FTP process's SocketBase.
+#if !defined(__AROS__)
 static LONG ftp_sftp_socket_send(LONG sock, const void *buf, LONG len, LONG flags)
 {
 #if defined(__MORPHOS__)
@@ -38,6 +41,7 @@ static LONG ftp_sftp_socket_recv(LONG sock, APTR buf, LONG len, LONG flags)
 	return recv(sock, buf, len, flags);
 #endif
 }
+#endif
 
 static LONG ftp_sftp_socket_select(LONG nfds,
 								   fd_set *readfds,
@@ -78,6 +82,7 @@ LONG WaitSelect(LONG nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
 	return ftp_sftp_socket_select(nfds, readfds, writefds, exceptfds, timeout, signals);
 }
 #else
+#if !defined(__AROS__)
 ssize_t send(int sock, const void *buf, size_t len, int flags)
 {
 	return (ssize_t)ftp_sftp_socket_send((LONG)sock, buf, (LONG)len, (LONG)flags);
@@ -87,6 +92,7 @@ ssize_t recv(int sock, void *buf, size_t len, int flags)
 {
 	return (ssize_t)ftp_sftp_socket_recv((LONG)sock, buf, (LONG)len, (LONG)flags);
 }
+#endif
 
 int select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout)
 {

@@ -220,6 +220,13 @@ ifdef AROS_ABI
 endif
 	@$(COPY) ../documents/*.guide $(RELEASE_ROOT)/Help
 	@$(COPY) ../THIRD_PARTY_NOTICES.md $(RELEASE_ROOT)/Help
+ifeq ($(NAME),x86_64-aros-v1)
+	@# release-package can run separately, without the original sftp setting.
+	@symbols=$$(x86_64-aros-nm $(RELEASE_ROOT)/Modules/ftp.module) || exit 1; \
+	if echo "$$symbols" | grep -qw libssh2_sftp_init; then \
+		$(COPY) "$$(x86_64-aros-gcc -print-file-name=openssl-LICENSE.txt)" $(RELEASE_ROOT)/Help; \
+	fi
+endif
 ifeq ($(log), yes)
 	@$(COPY) ../ChangeLog $(RELEASE_ROOT)
 endif
