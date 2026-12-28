@@ -185,9 +185,10 @@ The AROS aarch64 image uses Clang 18 with the large, non-PIC code model and
 links through AROS `collect-aros`; the other AROS images use GCC. The makefiles
 select the correct compiler, keep Clang objects separate from older GCC
 objects, and keep project include directories ahead of the AROS SDK headers.
-`make verify-aarch64-aros` builds the program and library, checks that both
-contain the absolute relocation sequences required by the AROS aarch64 loader,
-and rejects GOT relocations that the loader cannot apply.
+`make verify-aarch64-aros` builds the program, library and `ftp.module`, checks
+that all three contain the absolute relocation sequences required by the AROS
+aarch64 loader, and rejects GOT relocations that the loader cannot apply. If you
+built with `sftp=no`, pass it to this command too.
 
 Native builds on Amiga / MorphOS / AROS are also possible if you have a
 working compiler, libc, and the platform SDK installed.
@@ -275,9 +276,9 @@ The FTP module supports SFTP via [libssh2](https://libssh2.org/).
 - On **AmigaOS 3 / AmigaOS 4 / MorphOS** SFTP is **always built in**:
   the cross-build helper at `source/Modules/ftp/third_party/libssh2/`
   fetches and statically links libssh2 1.11.1 by default.
-- On **AROS x86_64 ABIv1**, `make x86_64-aros-v1` builds SFTP by default
-  with the SDK's static libssh2 and OpenSSL. With an older SDK, build
-  with `make x86_64-aros-v1 sftp=no`.
+- On **AROS x86_64 ABIv1** and **AROS aarch64**, `make x86_64-aros-v1` and
+  `make aarch64-aros` build SFTP by default with the SDK's static libssh2 and
+  OpenSSL. With an older SDK, add `sftp=no`.
 - On **AROS i386 / x86_64 ABIv11** SFTP is opt-in and requires a
   toolchain with libssh2:
 
@@ -286,8 +287,6 @@ The FTP module supports SFTP via [libssh2](https://libssh2.org/).
   make i386-aros sftp=yes
   make x86_64-aros sftp=yes
   ```
-
-- The `aarch64-aros` SDK does not ship libssh2.
 
 ### xadopus.module
 

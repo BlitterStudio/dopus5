@@ -14,10 +14,11 @@ build on AmigaOS and MorphOS also links zlib from the target toolchain.
 The target's SSL and crypto libraries, such as AmiSSL on AmigaOS, retain
 their own licenses and notices.
 
-The AROS x86_64 ABIv1 SFTP build uses static libssh2 without zlib and
-includes software developed by the OpenSSL Project for use in the
-OpenSSL Toolkit (https://www.openssl.org/). OpenSSL is licensed under
-the Apache License 2.0. See `Help/openssl-LICENSE.txt` in the archive.
+The AROS x86_64 ABIv1 and AROS aarch64 SFTP builds use static libssh2
+without zlib and include software developed by the OpenSSL Project for use
+in the OpenSSL Toolkit (https://www.openssl.org/). OpenSSL is licensed
+under the Apache License 2.0. See `Help/openssl-LICENSE.txt` in the
+archive.
 
 ## libssh2
 

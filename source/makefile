@@ -220,11 +220,11 @@ ifdef AROS_ABI
 endif
 	@$(COPY) ../documents/*.guide $(RELEASE_ROOT)/Help
 	@$(COPY) ../THIRD_PARTY_NOTICES.md $(RELEASE_ROOT)/Help
-ifeq ($(NAME),x86_64-aros-v1)
+ifneq ($(filter x86_64-aros-v1 aarch64-aros,$(NAME)),)
 	@# release-package can run separately, without the original sftp setting.
-	@symbols=$$(x86_64-aros-nm $(RELEASE_ROOT)/Modules/ftp.module) || exit 1; \
+	@symbols=$$($(arch)-aros-nm $(RELEASE_ROOT)/Modules/ftp.module) || exit 1; \
 	if echo "$$symbols" | grep -qw libssh2_sftp_init; then \
-		$(COPY) "$$(x86_64-aros-gcc -print-file-name=openssl-LICENSE.txt)" $(RELEASE_ROOT)/Help; \
+		$(COPY) "$$($(arch)-aros-gcc -print-file-name=openssl-LICENSE.txt)" $(RELEASE_ROOT)/Help; \
 	fi
 endif
 ifeq ($(log), yes)
@@ -249,8 +249,10 @@ endif
 
 .PHONY : verify-aarch64-aros
 verify-aarch64-aros: program library
+	@$(MAKE) -C Modules $(NAME) ftp arch=$(arch)
 	@sh check_aros_aarch64_relocations.sh \
-		bin.aarch64-aros/DirectoryOpus bin.aarch64-aros/dopus5.library
+		bin.aarch64-aros/DirectoryOpus bin.aarch64-aros/dopus5.library \
+		bin.aarch64-aros/ftp.module
 
 # Library-call stubs must load their base from data or bss; binutils
 # 2.46.0.20260504 relocated them against the code hunk.  Run after
