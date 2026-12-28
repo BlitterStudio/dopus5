@@ -1,3 +1,9 @@
+[dopus5 next] Add SFTP to the AROS aarch64 build
+Build-system, ftp.module and release archive change; version bump deferred.
+
+- The aarch64-aros archive includes SFTP in ftp.module. No separate SSH
+  library is needed.
+
 [dopus5 next] Add an AROS x86_64 ABIv1 build
 Build-system, ftp.module and release archive change; version bump deferred.
 

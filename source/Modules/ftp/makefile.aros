@@ -22,7 +22,7 @@ WARNINGS := -Wall -Wno-pointer-sign -fno-strict-aliasing -Werror-implicit-functi
 CFLAGS   := $(OPTIONS) $(DEBUG) $(DEBUGSYM) $(OPTIMIZE) $(AROS_CFLAGS)
 LIBS     := $(AROS_LIBS)
 SFTP_CFLAGS ?=
-ifeq ($(AROS_TARGET),x86_64-aros-v1)
+ifneq ($(filter x86_64-aros-v1 aarch64-aros,$(AROS_TARGET)),)
 sftp ?= yes
 SFTP_LIBS ?= -lssh2 -lcrypto
 else
@@ -31,7 +31,9 @@ endif
 
 ifeq ($(sftp), yes)
 CFLAGS   += -DFTP_SFTP_BACKEND_LIBSSH2 $(SFTP_CFLAGS)
-LIBS     += $(SFTP_LIBS)
+# The aarch64 build links with collect-aros, which scans each archive once, so
+# the SFTP libraries go before the AROS_LIBS group that resolves their symbols.
+LIBS     := $(SFTP_LIBS) $(LIBS)
 endif
 
 REMOVE = rm -f

@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.42 (28.12.2026)
+@$VER: Dopus5Guide 58.43 (28.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -963,7 +963,8 @@ and default to port 22.
 
 On AmigaOS 3 and AmigaOS 4, Explicit FTPS and SFTP need AmiSSL 6 or newer.
 With an older AmiSSL only Standard FTP connects.
-On AROS x86_64 ABIv1, SFTP is built in and does not need AmiSSL.
+On AROS x86_64 ABIv1 and AROS aarch64, SFTP is built in and does not need
+AmiSSL.
 
 Select Options to show the configuration sections:-
 
