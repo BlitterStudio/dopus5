@@ -14,8 +14,8 @@
 ; keeps the user's configuration: configuration drawers only receive the
 ; files they lack.
 ;
-; source/makefile replaces @BUILD@ with the release target (os3,
-; os3-68000, os4, mos, i386-aros, x86_64-aros or aarch64-aros).
+; source/makefile replaces @BUILD@ with the release target selected
+; in source/makefile.platform.
 
 (set @app-name "Directory Opus 5")
 (set #build "@BUILD@")

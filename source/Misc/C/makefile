@@ -29,66 +29,13 @@ export cpu
 # Compiles normal version of dopus5 components for x86_64-AROS & creates
 # release archive.
 ###########################################################
-# Read platform arguments from the "Make" command line:
-# Acceptable platform arguments are os3, os3-68000, os4, mos,
-# i386-aros, x86_64-aros or aarch64-aros.
-#
-# Order matters: check os3-68000 BEFORE os3 because `os3` is a
-# substring of `os3-68000` and findstring would otherwise match both.
-PLATFORM:= none
-NAME:=
-ifeq ($(findstring os3-68000, $(MAKECMDGOALS)),os3-68000)
-	PLATFORM:= os3
-	cpu:= 68000
-	NAME:= os3-68000 $(NAME)
-else ifeq ($(findstring os3, $(MAKECMDGOALS)),os3)
-	PLATFORM:= os3
-	NAME:= $(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring os4, $(MAKECMDGOALS)),os4)
-	PLATFORM:= os4
-	NAME:= $(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring mos, $(MAKECMDGOALS)),mos)
-	PLATFORM:= mos
-	NAME:= $(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring i386-aros, $(MAKECMDGOALS)),i386-aros)
-	PLATFORM:= aros
-	arch:= i386
-	NAME:= $(arch)-$(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring x86_64-aros, $(MAKECMDGOALS)),x86_64-aros)
-	PLATFORM:= aros
-	arch:= x86_64
-	NAME:= $(arch)-$(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring aarch64-aros, $(MAKECMDGOALS)),aarch64-aros)
-	PLATFORM:= aros
-	arch:= aarch64
-	NAME:= $(arch)-$(PLATFORM) $(NAME)
-endif
-NAME := $(strip $(NAME))
-
-# Generate error if no platform entered on "Make" command line.
-ifeq ($(PLATFORM), none)
-$(error Error: Enter a platform (os3, os3-68000, os4, mos, i386-aros, x86_64-aros or aarch64-aros).)
-endif
-
-#Generate error if multiple platforms entered on "Make" command line.
-ifneq ($(words $(NAME)), 1)
-$(error Error: Enter only 1 platform (os3, os3-68000, os4, mos, i386-aros, x86_64-aros or aarch64-aros).)
-endif
-
-# Compile all if only a platform is entered on "Make" command line.
-ifeq ($(strip $(filter-out $(NAME), $(MAKECMDGOALS))),)
-$(NAME) : all
-endif
+BUILD_TARGETS := dopusrt loaddb loaddopuslib viewfont
+include ../../makefile.platform
 ###########################################################
 
 
 .PHONY : all
-all: dopusrt loaddb loaddopuslib viewfont
+all: $(BUILD_TARGETS)
 	@echo " "
 
 .PHONY : dopusrt
@@ -149,18 +96,4 @@ clean-viewfont:
 
 ###########################################################
 
-# Dummy targets to quietly dispose of platform
-# commands when entered as a goal for "make"
-# on the command line (like: make os3).
-
-.PHONY : os3 os3-68000 os4 mos aros i386-aros x86_64-aros aarch64-aros
-i386-aros: mos
-x86_64-aros: mos
-aarch64-aros: mos
-os3: mos
-os3-68000: mos
-os4: mos
-aros: mos
-mos:
-	-@sh -c "echo -n"
 

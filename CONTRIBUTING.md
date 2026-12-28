@@ -35,7 +35,8 @@ digest its job logged in the "Pull toolchain images" step of
 | MorphOS (PPC)       | `amigadev/crosstools:ppc-morphos`             |
 | AROS i386 (ABIv0)   | `midwan/aros-compiler:i386-aros`             |
 | AROS x86_64 (ABIv11)| `midwan/aros-compiler:x86_64-aros`           |
-| AROS aarch64 (ABIv11)| `midwan/aros-compiler:aarch64-aros`          |
+| AROS x86_64 (ABIv1) | `midwan/aros-compiler:x86_64-aros-v1`        |
+| AROS aarch64 (ABIv1)| `midwan/aros-compiler:aarch64-aros`          |
 
 A typical build looks like:
 
@@ -45,9 +46,10 @@ docker run --rm -v "$PWD":/work amigadev/crosstools:m68k-amigaos \
 ```
 
 Available platform targets are `os3`, `os3-68000`, `os4`, `mos`,
-`i386-aros`, `x86_64-aros`, and `aarch64-aros`. Add `debug=no` for an
-optimised release build, or `release` to also produce the `.lha` archive in
-`releases/`.
+`i386-aros`, `x86_64-aros`, `x86_64-aros-v1`, and `aarch64-aros`. Add
+`debug=no` for an optimised release build, or `release` to also produce the
+`.lha` archive in `releases/`. The two x86_64 AROS targets use the same
+compiler name with incompatible SDKs, so build each in its own image.
 
 The full reference (including `release-package`, the SFTP build flow and
 native-Amiga builds) is in [`README.md`](README.md).
