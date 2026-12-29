@@ -42,6 +42,7 @@ typedef struct
 	ConfigWindow req_dims;
 	NewConfigWindow new_win;
 	short gadget_count;
+	short button_rows;
 	short max_gadget_width;
 	short max_text_width;
 	short text_lines;

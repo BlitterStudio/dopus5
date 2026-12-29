@@ -297,99 +297,161 @@ BOOL _simplereq_open(simplereq_data *data, void *parent)
 		if (!(data->window = L_OpenConfigWindow(&data->new_win, data->libbase)))
 			return 0;
 
-		// Are gadgets smaller than text?
-		if (data->max_gadget_width < data->max_text_width - 4)
+		// Initialise button layout metrics
 		{
-			short max;
+			short avail_w, btn_w, row_w, rows, r, max_w = 0;
 
-			// Go through gadgets, get widest one
-			for (gad = 0, max = 0; data->gadgets[gad]; gad++)
+			avail_w = (data->window->Width - data->window->BorderLeft - data->window->BorderRight) - 6;
+			if (avail_w < 1)
+				avail_w = 1;
+
+			// Measure total single-row width with the actual window font
+			if (data->gadget_count < 3)
+			{
+				rows = 1;
+				if (data->gadget_count == 2)
+				{
+					short w0 = TextLength(data->window->RPort, data->gadgets[0], strlen(data->gadgets[0])) + GAD_X_EXTRA;
+					short w1 = TextLength(data->window->RPort, data->gadgets[1], strlen(data->gadgets[1])) + GAD_X_EXTRA;
+					if (w0 + GAD_X_SPACE + w1 > avail_w)
+						rows = 2;
+				}
+			}
+			else
+			{
+				for (gad = 0, row_w = 0; data->gadgets[gad]; gad++)
+				{
+					btn_w = TextLength(data->window->RPort, data->gadgets[gad], strlen(data->gadgets[gad])) + GAD_X_EXTRA;
+					row_w += (gad > 0 ? GAD_X_SPACE : 0) + btn_w;
+				}
+
+				if (row_w <= avail_w)
+					rows = 1;
+				else
+				{
+					// Reflow greedily across rows so buttons never overlap
+					for (gad = 0, row_w = 0, rows = 1; data->gadgets[gad]; gad++)
+					{
+						btn_w = TextLength(data->window->RPort, data->gadgets[gad], strlen(data->gadgets[gad])) + GAD_X_EXTRA;
+						if (btn_w > avail_w)
+							btn_w = avail_w;
+						if (row_w > 0 && row_w + GAD_X_SPACE + btn_w > avail_w)
+						{
+							rows++;
+							row_w = btn_w;
+						}
+						else
+							row_w += (row_w > 0 ? GAD_X_SPACE : 0) + btn_w;
+					}
+				}
+			}
+
+			// Fail cleanly if wrapped rows exceed the height reserved in simple_build()
+			if (rows > data->button_rows)
+			{
+				L_CloseConfigWindow(data->window, data->libbase);
+				data->window = 0;
+				return 0;
+			}
+
+			// Are all gadgets on one row and smaller than text?
+			if (rows == 1 && data->max_gadget_width < data->max_text_width - 4)
+			{
+				// Go through gadgets, get widest one
+				for (gad = 0, max_w = 0; data->gadgets[gad]; gad++)
+				{
+					short width = TextLength(data->window->RPort, data->gadgets[gad], strlen(data->gadgets[gad]));
+					if (width > max_w)
+						max_w = width;
+				}
+
+				// Is there room for all gadgets to be the same size?
+				if ((((max_w + GAD_X_EXTRA + GAD_X_SPACE) * data->gadget_count) - GAD_X_SPACE) <= data->max_text_width)
+				{
+					// Use standard size
+					gadsize = max_w;
+					data->max_gadget_width = (gadsize + GAD_X_EXTRA) * data->gadget_count;
+				}
+			}
+
+			// Initialise coordinates
+			x = 3;
+			r = 0;
+			row_w = 0;
+
+			// Spacing for single-row layout
+			if (rows > 1 || data->gadget_count < 3)
+				space = GAD_X_SPACE;
+			else if (data->max_gadget_width < data->max_text_width - 4)
+				space = (data->max_text_width - data->max_gadget_width + 4) / (data->gadget_count - 1);
+			else
+				space = GAD_X_SPACE;
+
+			// Go through gadgets
+			for (gad = 0, object = data->first_object; data->gadgets[gad]; gad++, object++)
 			{
 				short width;
 
 				// Get gadget width
-				width = TextLength(data->window->RPort, data->gadgets[gad], strlen(data->gadgets[gad]));
-
-				// Widest so far?
-				if (width > max)
-					max = width;
-			}
-
-			// Is there room for all gadgets to be the same size?
-			if ((((max + GAD_X_EXTRA + GAD_X_SPACE) * data->gadget_count) - GAD_X_SPACE) <= data->max_text_width)
-			{
-				// Use standard size
-				gadsize = max;
-				data->max_gadget_width = (gadsize + GAD_X_EXTRA) * data->gadget_count;
-			}
-		}
-
-		// Initialise x coordinate
-		x = 3;
-
-		// Less than 3 gadgets?
-		if (data->gadget_count < 3)
-			space = 0;
-
-		// Gadgets are smaller than text?
-		else if (data->max_gadget_width < data->max_text_width - 4)
-			space = (data->max_text_width - data->max_gadget_width + 4) / (data->gadget_count - 1);
-
-		// Fixed spacing
-		else
-			space = GAD_X_SPACE;
-
-		// Go through gadgets
-		for (gad = 0, object = data->first_object; data->gadgets[gad]; gad++, object++)
-		{
-			short width;
-
-			// Get gadget width
-			if (gadsize > 0)
-				width = gadsize;
-			else
-				width = TextLength(data->window->RPort, data->gadgets[gad], strlen(data->gadgets[gad]));
-
-			// Fill out gadget position
-			data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY;
-			data->objects[object].char_dims.Height = 1;
-			data->objects[object].fine_dims.Top = -3;
-			data->objects[object].fine_dims.Width = width + GAD_X_EXTRA;
-			data->objects[object].fine_dims.Height = 6;
-
-			// Special positioning?
-			if (data->gadget_count < 3)
-			{
-				// Center?
-				if (data->gadget_count == 1)
-					data->objects[object].char_dims.Left = POS_CENTER;
-
-				// Left?
-				else if (gad == 0)
-					data->objects[object].fine_dims.Left = x;
-
-				// Right
+				if (rows == 1 && gadsize > 0)
+					width = gadsize;
 				else
+					width = TextLength(data->window->RPort, data->gadgets[gad], strlen(data->gadgets[gad]));
+
+				btn_w = width + GAD_X_EXTRA;
+				if (btn_w > avail_w)
+					btn_w = avail_w;
+
+				// Advance to the next row when reflowing
+				if (rows > 1 && row_w > 0 && row_w + GAD_X_SPACE + btn_w > avail_w)
 				{
+					r++;
+					x = 3;
+					row_w = 0;
+				}
+
+				// Fill out gadget position
+				data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - (rows - 1 - r);
+				data->objects[object].char_dims.Height = 1;
+				data->objects[object].fine_dims.Top = -3 - ((rows - 1 - r) * 8);
+				data->objects[object].fine_dims.Width = btn_w;
+				data->objects[object].fine_dims.Height = 6;
+
+				// Special positioning?
+				if (data->gadget_count < 3)
+				{
+					// Center?
+					if (data->gadget_count == 1)
+						data->objects[object].char_dims.Left = POS_CENTER;
+
+					// Left?
+					else if (gad == 0)
+						data->objects[object].fine_dims.Left = x;
+
+					// Right
+					else
+					{
+						data->objects[object].char_dims.Left = POS_RIGHT_JUSTIFY;
+						data->objects[object].fine_dims.Left = -3;
+					}
+				}
+
+				// Final gadget on bottom row?
+				else if (gad == data->gadget_count - 1)
+				{
+					// Right-justify
 					data->objects[object].char_dims.Left = POS_RIGHT_JUSTIFY;
 					data->objects[object].fine_dims.Left = -3;
 				}
+
+				// Normal positioning
+				else
+					data->objects[object].fine_dims.Left = x;
+
+				// Increment position
+				row_w += (row_w > 0 ? GAD_X_SPACE : 0) + btn_w;
+				x += btn_w + space;
 			}
-
-			// Final gadget?
-			else if (gad == data->gadget_count - 1)
-			{
-				// Right-justify
-				data->objects[object].char_dims.Left = POS_RIGHT_JUSTIFY;
-				data->objects[object].fine_dims.Left = -3;
-			}
-
-			// Normal positioning
-			else
-				data->objects[object].fine_dims.Left = x;
-
-			// Increment position
-			x += width + GAD_X_EXTRA + space;
 		}
 
 		// Add objects
@@ -652,16 +714,44 @@ BOOL simple_build(simplereq_data *data)
 		// Save font to use
 		simple->font = font;
 
-		// Unlock public screen
-		if (pub)
-			UnlockPubScreen(0, pub);
+		// Default to a single button row
+		data->button_rows = 1;
 
-		// Are gadgets bigger than text?
-		if (count > 1 && data->max_gadget_width + ((count - 1) * GAD_X_SPACE) > data->max_text_width)
+		// Reflow gadgets across multiple rows if even the smallest fallback font is too wide
+		if (count > 1 && data->max_gadget_width + ((count - 1) * GAD_X_SPACE) > max_inner_w)
+		{
+			short row_w = 0, max_row_w = 0, rows = 1, i;
+
+			for (i = 0; i < count; i++)
+			{
+				short btn_w = TextLength(&rp, simple->gadgets[i], strlen(simple->gadgets[i])) + GAD_X_EXTRA;
+				if (btn_w > max_inner_w)
+					btn_w = max_inner_w;
+				if (row_w > 0 && row_w + GAD_X_SPACE + btn_w > max_inner_w)
+				{
+					if (row_w > max_row_w)
+						max_row_w = row_w;
+					rows++;
+					row_w = btn_w;
+				}
+				else
+					row_w += (row_w > 0 ? GAD_X_SPACE : 0) + btn_w;
+			}
+			if (row_w > max_row_w)
+				max_row_w = row_w;
+
+			data->button_rows = rows;
+			data->max_gadget_width = max_row_w;
+		}
+		else if (count > 1 && data->max_gadget_width + ((count - 1) * GAD_X_SPACE) > data->max_text_width)
 		{
 			// Add spacing between gadgets
 			data->max_gadget_width += ((count - 1) * GAD_X_SPACE);
 		}
+
+		// Unlock public screen
+		if (pub)
+			UnlockPubScreen(0, pub);
 
 		// Calculate window width, clamped so CalcWindowDims cannot reject it
 		data->req_dims.fine_dim.Width =
@@ -670,9 +760,9 @@ BOOL simple_build(simplereq_data *data)
 			data->req_dims.fine_dim.Width = max_inner_w + 10;
 	}
 
-	// Height is number of text lines plus one line for gadgets
-	data->req_dims.char_dim.Height = data->text_lines + 1;
-	data->req_dims.fine_dim.Height = 39 + ((data->text_lines - 1) * 3);
+	// Height is number of text lines plus button rows
+	data->req_dims.char_dim.Height = data->text_lines + data->button_rows;
+	data->req_dims.fine_dim.Height = 39 + ((data->text_lines - 1) * 3) + ((data->button_rows - 1) * 8);
 
 	// String gadget?
 	if (simple->string_buffer)
@@ -804,16 +894,18 @@ BOOL simple_build(simplereq_data *data)
 	// String gadget?
 	if (simple->string_buffer)
 	{
+		short extra_rows = (data->button_rows > 1) ? (data->button_rows - 1) : 0;
+
 		// Second string gadget?
 		if (data->string_buffer_2)
 		{
 			data->objects[object].type = OD_GADGET;
 			data->objects[object].object_kind = (simple->flags & SRF_LONGINT) ? INTEGER_KIND : STRING_KIND;
-			data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - 2;
+			data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - 2 - extra_rows;
 			data->objects[object].char_dims.Width = SIZE_MAXIMUM;
 			data->objects[object].char_dims.Height = 1;
 			data->objects[object].fine_dims.Left = 3;
-			data->objects[object].fine_dims.Top = -16;
+			data->objects[object].fine_dims.Top = -16 - (extra_rows * 8);
 			data->objects[object].fine_dims.Width = -3;
 			data->objects[object].fine_dims.Height = 4;
 			data->objects[object].gadgetid = GAD_STRING2_ID;
@@ -846,11 +938,11 @@ BOOL simple_build(simplereq_data *data)
 			// Popup button
 			data->objects[object].type = OD_GADGET;
 			data->objects[object].object_kind = POPUP_BUTTON_KIND;
-			data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - 1;
+			data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - 1 - extra_rows;
 			data->objects[object].char_dims.Width = 0;
 			data->objects[object].char_dims.Height = 1;
 			data->objects[object].fine_dims.Left = 3;
-			data->objects[object].fine_dims.Top = -11;
+			data->objects[object].fine_dims.Top = -11 - (extra_rows * 8);
 			data->objects[object].fine_dims.Width = 28;
 			data->objects[object].fine_dims.Height = 4;
 			data->objects[object].gadgetid = GAD_POPUP_ID;
@@ -863,11 +955,11 @@ BOOL simple_build(simplereq_data *data)
 		// String gadget
 		data->objects[object].type = OD_GADGET;
 		data->objects[object].object_kind = (simple->flags & SRF_LONGINT) ? INTEGER_KIND : STRING_KIND;
-		data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - 1;
+		data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - 1 - extra_rows;
 		data->objects[object].char_dims.Width = SIZE_MAXIMUM;
 		data->objects[object].char_dims.Height = 1;
 		data->objects[object].fine_dims.Left = (simple->flags & SRF_FILEREQ && simple->filereq) ? 31 : 3;
-		data->objects[object].fine_dims.Top = -11;
+		data->objects[object].fine_dims.Top = -11 - (extra_rows * 8);
 		data->objects[object].fine_dims.Width = -3;
 		data->objects[object].fine_dims.Height = 4;
 		data->objects[object].gadgetid = GAD_STRING_ID;
@@ -901,14 +993,16 @@ BOOL simple_build(simplereq_data *data)
 	// Checkmark?
 	if (simple->flags & SRF_CHECKMARK)
 	{
+		short extra_rows = (data->button_rows > 1) ? (data->button_rows - 1) : 0;
+
 		// Fill out gadget
 		data->objects[object].type = OD_GADGET;
 		data->objects[object].object_kind = CHECKBOX_KIND;
-		data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY;
+		data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - extra_rows;
 		data->objects[object].char_dims.Left = POS_CENTER;
 		data->objects[object].char_dims.Height = 1;
 		data->objects[object].fine_dims.Left = FPOS_TEXT_OFFSET + (strlen(simple->check_text) >> 1);
-		data->objects[object].fine_dims.Top = -4;
+		data->objects[object].fine_dims.Top = -4 - (extra_rows * 8);
 		data->objects[object].fine_dims.Width = 28;
 		data->objects[object].fine_dims.Height = 6;
 		data->objects[object].gadget_text = (IPTR)simple->check_text;

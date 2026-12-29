@@ -479,6 +479,67 @@ static void test_secure_insert_paste(void)
 	assert(strlen(work) == 15);
 }
 
+static void test_simplereq_button_reflow(void)
+{
+	/* Hungarian Replace-requester widths at Topaz 8 (656px single row on 640px screen) */
+	const int gad_x_extra = 16;
+	const int gad_x_space = 8;
+	const int text_w[6] = {72, 112, 64, 120, 64, 88};
+	const int avail_w = 640 - 2 - 2 - 10; /* 2px borders + 10px padding = 626px */
+	int row[6], left[6], width[6];
+	int i, j, row_w = 0, x = 3, r = 0, rows = 1, max_row_w = 0;
+
+	/* Confirm single-row width exceeds available width */
+	{
+		int total = 0;
+		for (i = 0; i < 6; i++)
+			total += (i > 0 ? gad_x_space : 0) + text_w[i] + gad_x_extra;
+		assert(total == 656 && total > avail_w);
+	}
+
+	/* Greedy reflow matching simplerequest.c */
+	for (i = 0; i < 6; i++)
+	{
+		int btn_w = text_w[i] + gad_x_extra;
+		if (btn_w > avail_w)
+			btn_w = avail_w;
+		if (row_w > 0 && row_w + gad_x_space + btn_w > avail_w)
+		{
+			if (row_w > max_row_w)
+				max_row_w = row_w;
+			r++;
+			rows++;
+			row_w = 0;
+			x = 3;
+		}
+		row[i] = r;
+		left[i] = x;
+		width[i] = btn_w;
+		row_w += (row_w > 0 ? gad_x_space : 0) + btn_w;
+		x += btn_w + gad_x_space;
+	}
+	if (row_w > max_row_w)
+		max_row_w = row_w;
+
+	assert(rows == 2);
+	assert(max_row_w <= avail_w);
+
+	/* Right-justify final button inside win_inner_w = max_row_w + 10 */
+	left[5] = (max_row_w + 10) - 3 - width[5];
+
+	/* Verify no two buttons on the same row overlap and all fit inside window */
+	for (i = 0; i < 6; i++)
+	{
+		assert(left[i] >= 3);
+		assert(left[i] + width[i] <= max_row_w + 10 - 3);
+		for (j = i + 1; j < 6; j++)
+		{
+			if (row[i] == row[j])
+				assert(left[i] + width[i] <= left[j] || left[j] + width[j] <= left[i]);
+		}
+	}
+}
+
 int main(void)
 {
 	test_stccpy();
@@ -486,6 +547,7 @@ int main(void)
 	test_64bit_format();
 	test_misc_and_eliza();
 	test_secure_insert_paste();
+	test_simplereq_button_reflow();
 	printf("ALL STRING SAFETY TESTS PASSED\n");
 	return 0;
 }

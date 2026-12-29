@@ -96,12 +96,18 @@ class LibraryStringAndMemoryTests(unittest.TestCase):
     def test_simplerequest_fits_gadgets_across_fallback_fonts(self):
         source = read_source("simplerequest.c")
         build = slice_between(source, "BOOL simple_build", "data->req_dims.char_dim.Height")
+        open_fn = slice_between(source, "BOOL _simplereq_open", "void _simplereq_close")
 
         self.assertIn("for (font_try = 0; font_try < 3; font_try++)", build)
         loop = slice_between(build, "for (font_try = 0; font_try < 3; font_try++)", "// Save font to use")
         self.assertIn("data->max_gadget_width = 0;", loop)
         self.assertIn("if (data->max_text_width <= text_limit && gad_total <= max_inner_w)", loop)
+        self.assertIn("data->button_rows = rows;", build)
         self.assertIn("if (data->req_dims.fine_dim.Width > max_inner_w + 10)", build)
+        self.assertIn("if (rows > data->button_rows)", open_fn)
+        self.assertIn("data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - (rows - 1 - r);", open_fn)
+        self.assertIn("data->objects[object].fine_dims.Top = -3 - ((rows - 1 - r) * 8);", open_fn)
+        self.assertIn("short extra_rows = (data->button_rows > 1) ? (data->button_rows - 1) : 0;", source)
 
     def test_memory_and_list_management_guards(self):
         mem = read_source("memory.c")
