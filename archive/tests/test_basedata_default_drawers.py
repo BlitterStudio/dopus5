@@ -17,13 +17,15 @@ ROOT = Path(__file__).resolve().parents[2]
 BASEDATA = ROOT / "archive" / "basedata.lha"
 INSTALLER = ROOT / "archive" / "installer" / "Install DOpus5"
 MAGICWB = "IconSets/MagicWB/"
+# DOpus5/ holds the program files, DEFAULTS the default configuration
+DEFAULTS = "Defaults/DOpus5/"
 
 REQUIRED_PLACEHOLDERS = (
-    "DOpus5/Commands/.dummy",
-    "DOpus5/Desktop/.dummy",
-    "DOpus5/Groups/.dummy",
-    "DOpus5/Themes/.dummy",
-    "DOpus5/Sounds/.dummy",
+    DEFAULTS + "Commands/.dummy",
+    DEFAULTS + "Desktop/.dummy",
+    DEFAULTS + "Groups/.dummy",
+    DEFAULTS + "Themes/.dummy",
+    DEFAULTS + "Sounds/.dummy",
 )
 
 
@@ -68,7 +70,7 @@ def archive_member(member):
 
 def drawer_files(drawer):
     # Names follow a space in the listing; the anchor keeps "DOpus5/" from
-    # matching inside "IconSets/MagicWB/DOpus5/".
+    # matching inside "Defaults/DOpus5/" or "IconSets/MagicWB/DOpus5/".
     members = []
     for line in archive_listing().splitlines():
         index = line.find(" " + drawer)
@@ -99,7 +101,7 @@ class BasedataDefaultDrawerTests(unittest.TestCase):
 
 class BasedataDefaultScriptTests(unittest.TestCase):
     def test_disk_inserted_leftover_sound_command_is_removed(self):
-        scripts = archive_member("DOpus5/Buttons/Scripts")
+        scripts = archive_member(DEFAULTS + "Buttons/Scripts")
 
         self.assertNotIn(b"REM Play QUIET work2:32dohs!.SND", scripts)
         self.assertNotIn(b"32dohs", scripts)
@@ -107,8 +109,8 @@ class BasedataDefaultScriptTests(unittest.TestCase):
 
 class BasedataDefaultEnvironmentTests(unittest.TestCase):
     def test_workbench_environment_matches_default_environment(self):
-        default = archive_member("DOpus5/Environment/default")
-        workbench = archive_member("DOpus5/Environment/workbench")
+        default = archive_member(DEFAULTS + "Environment/default")
+        workbench = archive_member(DEFAULTS + "Environment/workbench")
 
         self.assertEqual(default, workbench)
 
@@ -117,7 +119,7 @@ class BasedataFiletypeTests(unittest.TestCase):
     def test_tool_round_trips_every_shipped_filetype(self):
         # archive/tools/filetype_tool.py is used to review and edit filetype
         # files; it must reproduce every shipped file byte for byte.
-        members = drawer_files("DOpus5/Filetypes/") + drawer_files("DOpus5/Storage/Filetypes/")
+        members = drawer_files(DEFAULTS + "Filetypes/") + drawer_files("DOpus5/Storage/Filetypes/")
         self.assertTrue(members)
 
         for member in members:
@@ -128,7 +130,7 @@ class BasedataFiletypeTests(unittest.TestCase):
     def test_filetypes_are_named_after_the_filetype(self):
         # The filetype finder installs a stored filetype under its name, the
         # editor installs it under its file name; they must agree.
-        members = drawer_files("DOpus5/Filetypes/") + drawer_files("DOpus5/Storage/Filetypes/")
+        members = drawer_files(DEFAULTS + "Filetypes/") + drawer_files("DOpus5/Storage/Filetypes/")
         self.assertTrue(members)
 
         for member in members:
@@ -136,7 +138,7 @@ class BasedataFiletypeTests(unittest.TestCase):
                 self.assertEqual(member.rsplit("/", 1)[1], filetype_name(archive_member(member)))
 
     def test_installed_filetypes_are_not_also_stored(self):
-        installed = {filetype_name(archive_member(m)).lower() for m in drawer_files("DOpus5/Filetypes/")}
+        installed = {filetype_name(archive_member(m)).lower() for m in drawer_files(DEFAULTS + "Filetypes/")}
         stored = {filetype_name(archive_member(m)).lower() for m in drawer_files("DOpus5/Storage/Filetypes/")}
 
         self.assertLessEqual({"ascii", "amigaguide"}, installed)
@@ -148,7 +150,7 @@ class BasedataFiletypeTests(unittest.TestCase):
         # system's ENVARC:Sys deficons) replaces the icon icon.library would
         # have chosen with a failed load.
         shipped = {m.lower() for m in drawer_files("DOpus5/")}
-        members = drawer_files("DOpus5/Filetypes/") + drawer_files("DOpus5/Storage/Filetypes/")
+        members = drawer_files(DEFAULTS + "Filetypes/") + drawer_files("DOpus5/Storage/Filetypes/")
 
         for member in members:
             icon = filetype_tool.parse(archive_member(member))[0].icon.decode("latin-1")
@@ -169,28 +171,41 @@ class InstallerTests(unittest.TestCase):
             with self.subTest(line=self.script.count("\n", 0, match.start()) + 1):
                 self.assertLessEqual(len(match.group(1)), 400)
 
-    def test_upgrade_handles_every_drawer_and_file_in_basedata(self):
-        # An upgrade copies drawer by drawer; a new top-level entry in
-        # basedata that the script does not name would never reach users.
-        handled = set(re.findall(r'\(set #pdir "([^"/]+)"\)', self.script))
-        handled |= set(re.findall(r'\(set #pfile "([^"]+)"\)', self.script))
+    def test_program_drawer_only_holds_files_an_upgrade_replaces(self):
+        # Users copy DOpus5/ over their installation by hand, so a file they
+        # may have changed must not be in it.  A drawer the script does not
+        # replace would also never reach installer upgrades.
+        replaced = set(re.findall(r'\(set #pdir "([^"]+)"\)\s+\(P_REPLACE\)', self.script))
+        members = drawer_files("DOpus5/")
 
-        top_level = set()
-        for line in archive_listing().splitlines():
-            index = line.find(" DOpus5/")
-            if index >= 0:
-                parts = line[index + 1:].rstrip().split("/")
-                if len(parts) > 1 and parts[1]:
-                    top_level.add(parts[1])
+        self.assertTrue(members)
+        for member in members:
+            with self.subTest(member=member):
+                self.assertIn("/", member[len("DOpus5/"):])
+                self.assertIn(member.split("/")[1], replaced)
 
-        self.assertTrue(top_level)
-        self.assertEqual(set(), top_level - handled)
+    def test_upgrade_adds_every_missing_default(self):
+        # P_ADD_MISSING does not enter drawers, so each one that holds
+        # files needs its own line.
+        added = set(re.findall(r'\(set #pdir "([^"]+)"\)\s+\(P_ADD_MISSING\)', self.script))
+        files = set(re.findall(r'\(set #pfile "([^"]+)"\)\s+\(P_ADD_FILE\)', self.script))
+        members = drawer_files(DEFAULTS)
+
+        self.assertIn('(set #defaults "%s")' % DEFAULTS.rstrip("/"), self.script)
+        self.assertTrue(members)
+        for member in members:
+            drawer, _slash, name = member[len(DEFAULTS):].rpartition("/")
+            with self.subTest(member=member):
+                if drawer:
+                    self.assertIn(drawer, added)
+                else:
+                    self.assertIn(name, files)
 
     def test_old_stored_filetype_replacements_exist(self):
         # The cleanup only removes an old file when its replacement is
         # present, so a stale replacement name silently disables it.
         stored = {m.rsplit("/", 1)[1] for m in drawer_files("DOpus5/Storage/Filetypes/")}
-        installed = {m.rsplit("/", 1)[1] for m in drawer_files("DOpus5/Filetypes/")}
+        installed = {m.rsplit("/", 1)[1] for m in drawer_files(DEFAULTS + "Filetypes/")}
 
         replacements = re.findall(r'#new \(tackon #olds "([^"]+)"\)', self.script)
         self.assertTrue(replacements)
@@ -204,7 +219,7 @@ class InstallerTests(unittest.TestCase):
         # An upgrade adds the file under its current name next to the old
         # one; the script keeps one of them, which only works while the
         # names match basedata.
-        installed = {m.rsplit("/", 1)[1] for m in drawer_files("DOpus5/Filetypes/")}
+        installed = {m.rsplit("/", 1)[1] for m in drawer_files(DEFAULTS + "Filetypes/")}
         pairs = re.findall(r'\(set #oldft-name "([^"]+)"\)\s*\(set #newft-name "([^"]+)"\)\s*'
                            r'\(P_RENAMED_FILETYPE\)', self.script)
 
@@ -224,30 +239,35 @@ class InstallerTests(unittest.TestCase):
         files = set(re.findall(r'\(set #pfile "([^"]+)"\)', self.script))
 
         self.assertIn('(set #mwb "%s")' % MAGICWB.rstrip("/"), self.script)
-        for member in drawer_files(MAGICWB + "DOpus5/"):
-            path = member[len(MAGICWB + "DOpus5/"):]
+        program = drawer_files(MAGICWB + "DOpus5/")
+        defaults = drawer_files(MAGICWB + DEFAULTS)
+        self.assertTrue(program)
+        self.assertTrue(defaults)
+
+        for member in program:
             with self.subTest(member=member):
-                top = path.split("/")[0]
-                if top == "Buttons":
-                    self.assertIn(path.split("/")[1], banks)
-                elif top == "Environment":
-                    continue
-                elif "/" in path:
-                    self.assertIn(top, replaced)
-                else:
-                    self.assertIn(path, files)
+                self.assertIn(member[len(MAGICWB + "DOpus5/"):].split("/")[0], replaced)
+
+        for member in defaults:
+            drawer, _slash, name = member[len(MAGICWB + DEFAULTS):].rpartition("/")
+            with self.subTest(member=member):
+                if drawer == "Buttons":
+                    self.assertIn(name, banks)
+                elif drawer != "Environment":
+                    self.assertEqual("", drawer)
+                    self.assertIn(name, files)
 
     def test_replaced_banks_exist_in_both_sets(self):
         # P_BANK skips a bank it cannot find, so a misspelt name would leave
         # the old images' bank in place without a word.
         banks = re.findall(r'\(set #bank "([^"]+)"\)', self.script)
         self.assertTrue(banks)
-        standard = set(drawer_files("DOpus5/Buttons/"))
-        magicwb = set(drawer_files(MAGICWB + "DOpus5/Buttons/"))
+        standard = set(drawer_files(DEFAULTS + "Buttons/"))
+        magicwb = set(drawer_files(MAGICWB + DEFAULTS + "Buttons/"))
         for bank in banks:
             with self.subTest(bank=bank):
-                self.assertIn("DOpus5/Buttons/" + bank, standard)
-                self.assertIn(MAGICWB + "DOpus5/Buttons/" + bank, magicwb)
+                self.assertIn(DEFAULTS + "Buttons/" + bank, standard)
+                self.assertIn(MAGICWB + DEFAULTS + "Buttons/" + bank, magicwb)
 
     def test_translation_choices_are_the_shipped_languages(self):
         # The release archive has Catalogs/<language> for the "## language"
@@ -285,10 +305,10 @@ class MagicWBIconSetTests(unittest.TestCase):
         # ones where the set has them, the standard ones elsewhere; none
         # may load a standard (256 colour) image.
         images = {m[len(MAGICWB + "DOpus5/"):].lower() for m in drawer_files(MAGICWB + "DOpus5/Images/")}
-        overridden = {m.rsplit("/", 1)[1] for m in drawer_files(MAGICWB + "DOpus5/Buttons/")}
+        overridden = {m.rsplit("/", 1)[1] for m in drawer_files(MAGICWB + DEFAULTS + "Buttons/")}
 
         checked = 0
-        for member in drawer_files("DOpus5/Buttons/"):
+        for member in drawer_files(DEFAULTS + "Buttons/"):
             name = member.rsplit("/", 1)[1]
             if name in overridden:
                 member = MAGICWB + member
@@ -302,7 +322,7 @@ class MagicWBIconSetTests(unittest.TestCase):
         # The MagicWB images draw their own border.  Apart from that the
         # banks must follow the standard ones, or an edit of the default
         # toolbar would not reach MagicWB users.
-        members = drawer_files(MAGICWB + "DOpus5/Buttons/")
+        members = drawer_files(MAGICWB + DEFAULTS + "Buttons/")
         self.assertTrue(members)
 
         for member in members:
@@ -313,7 +333,7 @@ class MagicWBIconSetTests(unittest.TestCase):
     def test_magicwb_environments_are_the_standard_ones_without_icon_remapping(self):
         # Remapping draws colours 4-7 of the MagicWB icons in the last four
         # pens; on the Workbench screen the MagicWB colours are in pens 4-7.
-        members = drawer_files(MAGICWB + "DOpus5/Environment/")
+        members = drawer_files(MAGICWB + DEFAULTS + "Environment/")
         self.assertEqual({"default", "workbench"}, {m.rsplit("/", 1)[1] for m in members})
 
         for member in members:

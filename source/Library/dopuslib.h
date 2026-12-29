@@ -94,7 +94,7 @@ typedef struct FileInfoBlock64_s
 #define CATCOMP_NUMBERS
 #include "string_data.h"
 
-#ifndef __amigaos3__
+#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
 	#pragma pack(2)
 #endif
 

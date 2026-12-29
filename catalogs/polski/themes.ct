@@ -1,0 +1,64 @@
+## version $VER: themes.catalog 1.0 (25.12.2026)
+## codeset 0
+## language polski
+;
+MSG_SAVE_THEME_DESC
+Zapisz plik motywu
+; Save Theme File
+;
+MSG_LOAD_THEME_DESC
+Wczytaj plik motywu
+; Load Theme File
+;
+MSG_BUILD_THEME_DESC
+Zbuduj motyw do rozpowszechniania
+; Build Theme For Distribution
+;
+MSG_SAVE_THEME_MSG
+Podaj nazwë pliku motywu do zapisania
+; Enter Name of Theme File To Save
+;
+MSG_BUILD_THEME_MSG
+Podaj nazwë pliku motywu do zbudowania
+; Enter Name of Theme File To Build
+;
+MSG_SAVE_ERROR
+Bîâd zapisu motywu: %ld
+; Error Saving Theme : %ld
+;
+MSG_CANCEL
+Anuluj
+; Cancel
+;
+MSG_LOAD_THEME_MSG
+Wybierz motyw do wczytania
+; Select Theme To Load
+;
+MSG_THEME_APPLY_PALETTE
+Zastosuj _paletë i ustawienia pisaków
+; Apply _palette and pen settings
+;
+MSG_THEME_APPLY_FONTS
+Zastosuj ustawienia _czcionek
+; Apply _font settings
+;
+MSG_THEME_APPLY_PICTURES
+Zastosuj ustawienia o_brazków tîa
+; Apply _background picture settings
+;
+MSG_THEME_APPLY_SOUNDS
+Zastosuj ustawienia _dúwiëków
+; Apply _sound settings
+;
+MSG_BUILDING_THEME
+Budujë motyw...
+; Building Theme...
+;
+MSG_CONVERT_THEME_DESC
+Konwertuj motyw Windows 95
+; Convert Windows95 Theme File
+;
+MSG_CONVERT_THEME_MSG
+Wybierz motyw do konwersji
+; Select Theme To Convert
+;

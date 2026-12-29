@@ -98,11 +98,11 @@ MSG_DEFAULTS
 _Valeurs par défaut
 ; Reset to _Defaults
 ;
-MSG_FTP_DEFAULTS
-_Jauge occupation
-; Reset FTP Defaults
-;
 MSG_LISTER_FUEL_GAUGE
-_Hériter
+_Jauge occupation
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+_Hériter
+; I_nherit
 ;

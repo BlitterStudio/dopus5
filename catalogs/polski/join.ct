@@ -142,3 +142,23 @@ MSG_ENTER_DISK
 Wîóû kolejnâ dyskietkë do %s
 ; Insert next floppy into %s
 ;
+MSG_CHUNK_CUSTOM
+Wîasny rozmiar
+; Custom Size
+;
+MSG_CHUNK_FLOPPY_FFS
+865K (dyskietka DD - FFS)
+; 865K (DD Floppy - FFS)
+;
+MSG_CHUNK_HD_FLOPPY_FFS
+1733K (dyskietka HD - FFS)
+; 1733K (HD Floppy - FFS)
+;
+MSG_CHUNK_FLOPPY_OFS
+824K (dyskietka DD - OFS)
+; 824K (DD Floppy - OFS)
+;
+MSG_CHUNK_HD_FLOPPY_OFS
+1651K (dyskietka HD - OFS)
+; 1651K (HD Floppy - OFS)
+;

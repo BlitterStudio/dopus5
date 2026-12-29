@@ -23,7 +23,7 @@ Dod_aj
 ; _Add
 ;
 MSG_PATHFORMAT_REMOVE
-S_kasuj
+Skas_uj
 ; _Remove
 ;
 MSG_PATHFORMAT_EDIT
@@ -49,4 +49,8 @@ Lista plików
 MSG_MODE_ICON
 Ikonki
 ; Icon
+;
+MSG_MODE_ICON_ACTION
+Akcja ikon
+; Icon Action
 ;

@@ -106,11 +106,11 @@ MSG_DEFAULTS
 Alap_értelmezés
 ; Reset to _Defaults
 ;
-MSG_FTP_DEFAULTS
-Szabad hely kijelzõ
-; Reset FTP Defaults
-;
 MSG_LISTER_FUEL_GAUGE
-_Örököl
+Szabad hely kijelzõ
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+_Örököl
+; I_nherit
 ;

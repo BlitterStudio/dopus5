@@ -66,6 +66,48 @@ language()
 	sed -n '/^## language/{s/^## language[[:space:]]*//;s/[[:space:]]*$//;p;q;}' "$1"
 }
 
+# The Polish translations are written in AmigaPL.  Systems with ISO-8859-2
+# fonts need the same letters at other codes, so a second set is made.
+latin2_suffix=.iso-8859-2
+
+# ISO-8859-2 copy of AmigaPL translation $1, written to $2.  The letters are
+# listed as A C E L N O S Z' Z. , capitals first.  The copyright sign and the
+# middle dot are other characters in ISO-8859-2.
+amigapl_to_latin2()
+{
+	sed -e 's/^## codeset .*/## codeset 5/' -e "s/$(printf '\251')/(C)/g" \
+		-e "s/$(printf '\267')/-/g" "$1" |
+		tr '\302\312\313\316\317\323\324\332\333\342\352\353\356\357\363\364\372\373' \
+		   '\241\306\312\243\321\323\246\254\257\261\346\352\263\361\363\266\274\277' >"$2"
+}
+
+# Compile translation $1 with descriptor $2 into catalog $3
+compile()
+{
+	if ! command -v "$flexcat" >/dev/null 2>&1; then
+		echo "catalogs.sh: $flexcat not found; build the catalogs where FlexCat is installed (make <platform> catalogs)." >&2
+		exit 1
+	fi
+	mkdir -p "$(dirname "$3")"
+	# FlexCat returns 5 for warnings (untranslated strings fall back to
+	# the built-in English ones); anything higher is an error.  Write
+	# to a temporary name, so a failed run is not taken as up to date.
+	rc=0
+	"$flexcat" "$2" "$1" CATALOG "$3.tmp" QUIET || rc=$?
+	if [ "$rc" -gt 5 ] || [ ! -s "$3.tmp" ]; then
+		rm -f "$3.tmp"
+		echo "catalogs.sh: $flexcat failed ($rc) on $1" >&2
+		exit 1
+	fi
+	mv -f "$3.tmp" "$3"
+}
+
+# True if catalog $1 is missing or older than $2 or $3
+stale()
+{
+	[ ! -f "$1" ] || [ "$2" -nt "$1" ] || [ "$3" -nt "$1" ]
+}
+
 build()
 {
 	out=$1
@@ -73,27 +115,19 @@ build()
 	for ct in "$here"/*/*.ct; do
 		dir=$(basename "$(dirname "$ct")")
 		cd_file=$(descriptor "$(basename "$ct" .ct)")
-		catalog="$out/$dir/$(catalog_name "$cd_file")"
-		if [ -f "$catalog" ] && [ ! "$ct" -nt "$catalog" ] && [ ! "$cd_file" -nt "$catalog" ]; then
-			continue
+		name=$(catalog_name "$cd_file")
+		if stale "$out/$dir/$name" "$ct" "$cd_file"; then
+			compile "$ct" "$cd_file" "$out/$dir/$name"
+			built=$((built + 1))
 		fi
-		if ! command -v "$flexcat" >/dev/null 2>&1; then
-			echo "catalogs.sh: $flexcat not found; build the catalogs where FlexCat is installed (make <platform> catalogs)." >&2
-			exit 1
+		variant="$out/$dir$latin2_suffix/$name"
+		if [ "$(language "$ct")" = polski ] && stale "$variant" "$ct" "$cd_file"; then
+			mkdir -p "$out/$dir$latin2_suffix"
+			amigapl_to_latin2 "$ct" "$variant.ct"
+			compile "$variant.ct" "$cd_file" "$variant"
+			rm -f "$variant.ct"
+			built=$((built + 1))
 		fi
-		mkdir -p "$out/$dir"
-		# FlexCat returns 5 for warnings (untranslated strings fall back to
-		# the built-in English ones); anything higher is an error.  Write
-		# to a temporary name, so a failed run is not taken as up to date.
-		rc=0
-		"$flexcat" "$cd_file" "$ct" CATALOG "$catalog.tmp" QUIET || rc=$?
-		if [ "$rc" -gt 5 ] || [ ! -s "$catalog.tmp" ]; then
-			rm -f "$catalog.tmp"
-			echo "catalogs.sh: $flexcat failed ($rc) on $ct" >&2
-			exit 1
-		fi
-		mv -f "$catalog.tmp" "$catalog"
-		built=$((built + 1))
 	done
 	echo "Catalogs: $built compiled into $out"
 }
@@ -125,6 +159,11 @@ stage()
 			fi
 			mkdir -p "$stage_dir/Catalogs/$lang"
 			cp -p "$catalog" "$stage_dir/Catalogs/$lang/"
+			variant="$out/$dir$latin2_suffix/$(basename "$catalog")"
+			if [ -f "$variant" ]; then
+				mkdir -p "$stage_dir/Catalogs/$lang$latin2_suffix"
+				cp -p "$variant" "$stage_dir/Catalogs/$lang$latin2_suffix/"
+			fi
 		done
 	done
 }

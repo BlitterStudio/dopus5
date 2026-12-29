@@ -12,7 +12,6 @@ endif
 include ../../makefile.aros-common
 
 # NAME is assigned in makefile.objs
-DESTDIR  := ../../bin.$(ARCH)-aros
 TARGET   := $(DESTDIR)/$(NAME)
 OBJDIR  := .objects/$(AROS_OBJECT_ARCH)
 OPTIMIZE := -O2
@@ -23,11 +22,18 @@ WARNINGS := -Wall -Wno-pointer-sign -fno-strict-aliasing -Werror-implicit-functi
 CFLAGS   := $(OPTIONS) $(DEBUG) $(DEBUGSYM) $(OPTIMIZE) $(AROS_CFLAGS)
 LIBS     := $(AROS_LIBS)
 SFTP_CFLAGS ?=
-SFTP_LIBS   ?= -lssh2
+ifneq ($(filter x86_64-aros-v1 aarch64-aros,$(AROS_TARGET)),)
+sftp ?= yes
+SFTP_LIBS ?= -lssh2 -lcrypto
+else
+SFTP_LIBS ?= -lssh2
+endif
 
 ifeq ($(sftp), yes)
 CFLAGS   += -DFTP_SFTP_BACKEND_LIBSSH2 $(SFTP_CFLAGS)
-LIBS     += $(SFTP_LIBS)
+# The aarch64 build links with collect-aros, which scans each archive once, so
+# the SFTP libraries go before the AROS_LIBS group that resolves their symbols.
+LIBS     := $(SFTP_LIBS) $(LIBS)
 endif
 
 REMOVE = rm -f
@@ -38,6 +44,15 @@ SRC_OBJS := $(OBJS)
 OBJS := $(addprefix $(OBJDIR)/,$(SRC_OBJS))
 
 all : $(TARGET)
+
+# Switching the backend in an existing tree must also relink ftp.module.
+SFTP_CONFIG := $(OBJDIR)/.sftp-$(if $(filter yes,$(sftp)),yes,no)
+$(OBJDIR)/ftp_main.o $(OBJDIR)/ftp_sftp.o $(OBJDIR)/ftp_sftp_sockets.o: $(SFTP_CONFIG)
+
+$(SFTP_CONFIG):
+	@$(MAKEDIR) $(OBJDIR)
+	@$(REMOVE) $(OBJDIR)/.sftp-yes $(OBJDIR)/.sftp-no
+	@touch $@
 
 $(TARGET): $(OBJS)
 	$(MAKEDIR) $(DESTDIR)

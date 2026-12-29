@@ -67,6 +67,9 @@ typedef struct _BackdropObject
 #endif
 } BackdropObject;
 
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 typedef struct _BackdropInfo
 {
 	struct Window *window;				 // Window pointer
@@ -135,6 +138,11 @@ typedef struct _BackdropInfo
 	ULONG drag_mic;	 // Drag start micros
 
 	struct Region *temp_region;
+
+	char type_buffer[32];		 // Start of a name typed so far
+	ULONG type_sec;				 // Time of the last key typed
+	ULONG type_mic;
+	BackdropObject *type_object;  // Icon selected by typing its name
 } BackdropInfo;
 
 #ifndef __amigaos3__
@@ -295,7 +303,10 @@ void backdrop_show_drag(BackdropInfo *, BackdropObject *, short, short);
 void backdrop_check_pos(BackdropInfo *);
 void backdrop_info(BackdropInfo *, BOOL, BackdropObject *);
 void backdrop_snapshot(BackdropInfo *, BOOL, BOOL, BackdropObject *);
+void backdrop_auto_snapshot(BackdropInfo *);
 void backdrop_select_all(BackdropInfo *, short);
+BOOL backdrop_type_select(BackdropInfo *, struct IntuiMessage *, BOOL);
+BOOL backdrop_typed_function(BackdropInfo *, struct IntuiMessage *);
 BOOL backdrop_cleanup(BackdropInfo *, short, UWORD);
 BOOL backdrop_resize_to_fit(BackdropInfo *);
 void backdrop_check_change(BackdropInfo *, BackdropObject *);

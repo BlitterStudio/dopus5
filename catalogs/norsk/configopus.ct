@@ -1874,3 +1874,7 @@ MSG_START_DEF_TITLE
 Startmeny
 ; Start Menu
 ;
+MSG_ENVIRONMENT_AUTO_SNAPSHOT
+Lagre _ikonvinduer automatisk
+; _Auto snapshot icon windows
+;

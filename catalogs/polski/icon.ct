@@ -115,7 +115,7 @@ Kasowalny
 ; Deletable
 ;
 MSG_VALIDATING
-Aktualizowany
+Sprawdzany
 ; Validating
 ;
 MSG_WRITE_PROTECTED
@@ -143,7 +143,7 @@ PFS
 ; PFS(1)
 ;
 MSG_SPECIAL_MENU
-Specialne
+Specjalne
 ; Special
 ;
 MSG_AUTHOR
@@ -155,7 +155,7 @@ Usuï ikonkë NewIcons
 ; Strip NewIcons Image
 ;
 MSG_STRIP_WARNING
-Ta funkcja usunie rysunek ikonki w formacie NewIcons\nNa pewno chcesz kontynuowaê?
+Ta funkcja usunie rysunek ikonki w formacie NewIcons.\nNa pewno chcesz kontynuowaê?
 ; This will permanently remove the NewIcon image\nfrom this icon. Are you sure?
 ;
 MSG_OK_CANCEL
@@ -163,7 +163,7 @@ Ok|Ponie_chaj
 ; Ok|Cancel
 ;
 MSG_LOCATION
-Lokacja:
+Poîoûenie:
 ; Location:
 ;
 MSG_ICON_GARBAGE
@@ -201,4 +201,60 @@ Ramka ikonki
 MSG_LABEL_MENU
 Nazwa ikonki
 ; Icon Label
+;
+MSG_EDIT
+Edytuj
+; Edit
+;
+MSG_PICK_EDITOR
+Wybierz edytor...
+; Pick Editor...
+;
+MSG_COPY_OLDICON
+Kopiuj oryginalny obrazek
+; Copy Original Image
+;
+MSG_COPY_NEWICON
+Kopiuj obrazek NewIcons
+; Copy NewIcons Image
+;
+MSG_COPY_BOTHICONS
+Kopiuj oba obrazki
+; Copy Both Images
+;
+MSG_COPY_TOOLTYPES
+Kopiuj ToolTypes
+; Copy Tooltypes
+;
+MSG_ICON_NEWICON
+NewIcon
+; NewIcon
+;
+MSG_ICON_OLDICON
+Zwykîa ikona
+; Standard Icon
+;
+MSG_ENTER_FUNCTION
+Podaj funkcjë wywoîujâcâ edytor ikon\n(Dla IconEdit trzeba\nzaznaczyê pole AppMessage)
+; Enter function to call icon editor\n(To use IconEdit you must\ntick the AppMessage box)
+;
+MSG_USE_ICONEDIT
+Wyôlij AppMessage
+; Send AppMessage
+;
+MSG_USE
+Uûyj
+; Use
+;
+MSG_ICON_DONT_SAVE
+Nie zapisuj
+; Don't Save
+;
+MSG_ICON_MODIFIED
+Ikona zostaîa zmieniona.\nCzy chcesz jâ najpierw zapisaê?
+; Icon has been modified.\nDo you wish to save it first?
+;
+MSG_SORT
+S_ortuj
+; S_ort
 ;

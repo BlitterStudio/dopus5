@@ -25,6 +25,8 @@ RANLIB ?= $(TARGET)-ranlib
 TARGET_CFLAGS ?= --std=gnu99 -O2
 TARGET_CPPFLAGS ?=
 
+PATCHES := $(sort $(wildcard patches/*.patch))
+
 LIBSSH2_CPPFLAGS := \
 	-I$(SRC_DIR)/include \
 	-I$(SRC_DIR)/src \
@@ -85,11 +87,12 @@ $(OBJ_DIR)/%.o: $(SRC_STAMP)
 	@mkdir -p $(OBJ_DIR)
 	$(CC) $(TARGET_CFLAGS) $(LIBSSH2_CPPFLAGS) $(TARGET_CPPFLAGS) -c $(SRC_DIR)/src/$*.c -o $@
 
-$(SRC_DIR)/.unpacked: $(DOWNLOAD_DIR)/libssh2-$(LIBSSH2_VERSION).tar.gz
+$(SRC_DIR)/.unpacked: $(DOWNLOAD_DIR)/libssh2-$(LIBSSH2_VERSION).tar.gz $(PATCHES)
+	rm -rf $(SRC_DIR)
 	@mkdir -p $(SRC_ROOT)
 	tar -xzf $< -C $(SRC_ROOT)
 	sed -i 's/elapsed_ms = (long)(1000[ *]*difftime(now, start_time));/elapsed_ms = (long)((now - start_time) * 1000);/' $(SRC_DIR)/src/session.c
-	patch -d $(SRC_DIR) -p1 < patches/amiga-nonblocking.patch
+	set -e; for p in $(PATCHES); do patch -d $(SRC_DIR) -p1 < $$p; done
 	touch $@
 
 $(DOWNLOAD_DIR)/libssh2-$(LIBSSH2_VERSION).tar.gz:

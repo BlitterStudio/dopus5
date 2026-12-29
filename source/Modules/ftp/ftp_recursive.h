@@ -94,7 +94,7 @@ enum {
 //
 //	Structure used by all recursive hook functions
 //
-#ifndef __amigaos3__
+#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
 	#pragma pack(2)
 #endif
 struct hook_rec_data

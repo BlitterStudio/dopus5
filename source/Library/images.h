@@ -25,7 +25,7 @@ For more information on Directory Opus for Windows please see:
 
 #include <libraries/newicon.h>
 
-#ifndef __amigaos3__
+#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
 	#pragma pack(2)
 #endif
 

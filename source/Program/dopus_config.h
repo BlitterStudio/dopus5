@@ -563,6 +563,7 @@ typedef struct
 #define ENVF_BENIFY (1 << 5)		  // Drop on Desktop saves position permanently (was dopus/ReturnOfBenify)
 #define ENVF_ENABLE_SHORTCUTS (1 << 6) // Extra desktop popup keyboard shortcuts (was dopus/EnableShortcuts)
 #define ENVF_STRIPED_ROWS (1 << 7)	   // Alternate lister rows use the stripe colour
+#define ENVF_AUTO_SNAPSHOT (1 << 8)	   // Save icon window layout without Snapshot
 
 #define ENVNIF_ENABLE (1 << 0)
 #define ENVNIF_DISCOURAGE (1 << 1)
@@ -784,6 +785,9 @@ typedef struct
 } Cfg_Button;
 
 // Button bank definition
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 typedef struct
 {
 	struct Node node;
@@ -795,6 +799,9 @@ typedef struct
 	CFG_STRT *startmenu;		  // Start menu data
 	char backpic[256];			  // Background picture
 } Cfg_ButtonBank;
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 // Lister definition
 typedef struct
@@ -855,6 +862,9 @@ typedef struct
 } Cfg_Desktop;
 
 // Environment configuration
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 typedef struct
 {
 	APTR memory;				  // Memory handle
@@ -890,6 +900,9 @@ typedef struct
 	struct MinList sound_list;	// Sounds
 	struct SignalSemaphore sound_lock;
 } Cfg_Environment;
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 #define CFGSEF_CHANGED (1 << 15)
 

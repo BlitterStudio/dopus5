@@ -341,12 +341,14 @@ static int mod_connect(IPCData *function_ipc, char *args, int arglen)
 				// Remove hostname copied above and start afresh
 				stccpy(cm->cm_site.se_host, "", HOSTNAMELEN + 1);
 
+				// An FTP path is relative to the login directory, an SFTP path is absolute
 				split_url(host_arg,
 						  cm->cm_site.se_user,
 						  cm->cm_site.se_pass,
 						  cm->cm_site.se_host,
 						  &cm->cm_site.se_port,
-						  cm->cm_site.se_path);
+						  cm->cm_site.se_path,
+						  cm->cm_protocol == FTP_PROTOCOL_SFTP);
 			}
 
 			if (valid)

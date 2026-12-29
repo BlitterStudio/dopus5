@@ -1,4 +1,4 @@
-#ifndef __amigaos3__
+#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
 	#pragma pack(2)
 #endif
 typedef struct _bank_node

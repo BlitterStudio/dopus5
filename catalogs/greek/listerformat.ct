@@ -106,11 +106,11 @@ MSG_DEFAULTS
 Αρχικέ_ς Ρυθμίσεις
 ; Reset to _Defaults
 ;
-MSG_FTP_DEFAULTS
-Στήλη Ελευθ. Χώρ_ου
-; Reset FTP Defaults
-;
 MSG_LISTER_FUEL_GAUGE
-Δια_τήρηση
+Στήλη Ελευθ. Χώρ_ου
 ; Free Space _Gauge
+;
+MSG_LISTER_INHERIT
+Δια_τήρηση
+; I_nherit
 ;

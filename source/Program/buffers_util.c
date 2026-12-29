@@ -236,6 +236,9 @@ int check_special_buffer(Lister *lister, BOOL active)
 			// Fix file area
 			lister_init_filelist(lister);
 		}
+
+		// Moving or resizing the list does not count for the directory under it
+		PositionAutoRebase(lister);
 		return 1;
 	}
 
@@ -264,6 +267,9 @@ void buffer_show_special(Lister *lister, char *title)
 	// If not already on the special window, save current window and move to it
 	if (lister->cur_buffer != lister->special_buffer)
 	{
+		// Save the window of the directory being left, if wanted
+		PositionAutoLeave(lister);
+
 		// Save buffer pointer
 		lister->old_buffer = lister->cur_buffer;
 

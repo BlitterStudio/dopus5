@@ -171,7 +171,7 @@ struct msg_loop_data
 //	Used when updating the display during a file transfer and directory listing
 //	NOTE: when self-aborted because of a Write error, ui_abort == 2
 //
-#ifndef __amigaos3__
+#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
 	#pragma pack(2)
 #endif
 struct update_info

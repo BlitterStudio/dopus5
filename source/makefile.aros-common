@@ -1,5 +1,9 @@
 # Shared AROS compiler and linker configuration.
 
+# The compiler triple is shared by the two x86_64 ABIs, not their output.
+AROS_TARGET ?= $(ARCH)-aros
+DESTDIR := $(dir $(lastword $(MAKEFILE_LIST)))bin.$(AROS_TARGET)
+
 # Enter debug=no on the make command line to disable debug output.
 ifeq ($(debug), no)
 DEBUG :=
@@ -42,7 +46,7 @@ AROS_LIBS := --start-group -lgcc -lmui -larossupport -lamiga -lposixc \
 else
 CC := $(ARCH)-aros-gcc
 LINK := $(CC)
-AROS_OBJECT_ARCH := $(if $(arch),$(arch)-aros,aros)
+AROS_OBJECT_ARCH := $(if $(arch),$(AROS_TARGET),aros)
 AROS_CFLAGS :=
 AROS_INCLUDES :=
 AROS_LDFLAGS :=

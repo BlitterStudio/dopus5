@@ -985,11 +985,17 @@ typedef struct _Att_Node
 	IPTR data;		   // User data
 } Att_Node;
 
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 struct ListLock
 {
 	struct List list;
 	struct SignalSemaphore lock;
 };
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 // Timer handle
 typedef struct TimerHandle
@@ -1225,12 +1231,18 @@ struct BackFillInfo
 	LONG offsety;
 };
 
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 struct DOpusSemaphore
 {
 	struct SignalSemaphore sem;
 	APTR main_ipc;
 	struct ListLock modules;
 };
+#ifdef __aarch64__
+	#pragma pack(2)
+#endif
 
 typedef struct
 {

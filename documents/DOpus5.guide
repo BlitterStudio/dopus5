@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.34 (16.12.2026)
+@$VER: Dopus5Guide 58.43 (28.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -94,6 +94,37 @@ Upgrade:
   All, Directories called All,_Directories; when an upgrade finds both
   names of one of them, the installer asks which one to keep.
 
+Installing by hand:
+  The archive keeps the program files and the default configuration
+  apart.  DOpus5 holds the program, Libs, Modules, C, Help, ARexx, Icons,
+  Images, Storage and WBStartup.  Defaults/DOpus5 holds the Buttons,
+  Environment, Settings, Filetypes, Commands, Desktop, Groups, Themes,
+  Sounds and System drawers and the icons of DirectoryOpus and the Help
+  drawer.  Unpack the archive to a place of its own, for example RAM:,
+  not over an installation.  The examples use Work:DOpus5.
+
+  New installation: copy both and the drawer icon.  Without the second
+  line Directory Opus lacks the default toolbars, menus and filetypes.
+
+    Copy DOpus5 Work:DOpus5 ALL CLONE
+    Copy Defaults/DOpus5 Work:DOpus5 ALL CLONE
+    Copy DOpus5.info Work: CLONE
+
+  Upgrade: quit Directory Opus and copy DOpus5 only.  Files in the
+  program drawers are replaced, your configuration is not touched.
+
+    Copy DOpus5 Work:DOpus5 ALL CLONE
+
+  New filetypes and other new default files are in Defaults/DOpus5; copy
+  the ones you want.  Copying the whole drawer over an installation
+  replaces your settings with the defaults.
+
+  For the MagicWB images and icons, copy IconSets/MagicWB/DOpus5 over the
+  installation after the lines above.  A new installation also needs
+  IconSets/MagicWB/Defaults/DOpus5, which replaces the Toolbar,
+  Toolbar.default and FTP_image banks, both environments and the two
+  icons.
+
 Images and icons:
   The installer asks which toolbar images and icons to use, and offers
   the answer you gave last time.  The standard set is made for RTG and
@@ -119,8 +150,7 @@ Images and icons:
   installer offers to replace Buttons/Toolbar and Buttons/FTP_image, and
   keeps your banks as Toolbar.old and FTP_image.old; after a change to
   MagicWB, turn off 'Remap icon images' yourself.  The archive has the
-  MagicWB files in IconSets/MagicWB, laid out like the archive itself,
-  for installing by hand.
+  MagicWB files in IconSets/MagicWB, laid out like the archive itself.
 
 Translations:
   The installer asks which translations to install: deutsch, español,
@@ -132,6 +162,10 @@ Translations:
   the Locale preferences it has a translation for; texts a translation
   lacks are shown in English.  The archive has the catalogs in Catalogs,
   one drawer per language, for installing by hand.
+  The Polish catalogs come in two encodings and the installer asks which
+  one to install: ISO-8859-2 (Catalogs/polski.iso-8859-2) or AmigaPL
+  (Catalogs/polski).  It suggests AmigaPL if Polish Opus catalogs are
+  already installed, ISO-8859-2 otherwise, and remembers your answer.
 
 How Directory Opus starts:
   The installer asks how Directory Opus should start, and offers the
@@ -929,6 +963,8 @@ and default to port 22.
 
 On AmigaOS 3 and AmigaOS 4, Explicit FTPS and SFTP need AmiSSL 6 or newer.
 With an older AmiSSL only Standard FTP connects.
+On AROS x86_64 ABIv1 and AROS aarch64, SFTP is built in and does not need
+AmiSSL.
 
 Select Options to show the configuration sections:-
 
@@ -989,7 +1025,10 @@ Select Options to show the configuration sections:-
     display truncated comments.
 
 The FTP module offers many extras such as site-to-site FTP and instant access
-by typing paths starting with "FTP://", "FTPS://", or "SFTP://" into listers.
+by typing paths starting with "FTP://", "FTPS://", or "SFTP://" into listers,
+for example SFTP://user:pass\@host.example.com/home/user.  The path is read as
+in @{"FTPConnect" link "FTPConnect"}.  A last part with a dot in it is taken for a file, and the
+directory it is in opens.  End the path with a slash if it is a directory.
 See your manual for further information.
 
 @endnode
@@ -1069,6 +1108,10 @@ example:
 @{bg fill}@{fg shine} FTPConnect ftp://ftp.example.com/pub @{fg text}@{bg back}
 @{bg fill}@{fg shine} FTPConnect ftps://user:pass\@ftp.example.com/path @{fg text}@{bg back}
 @{bg fill}@{fg shine} FTPConnect sftp://user:pass\@host.example.com/home/user @{fg text}@{bg back}
+
+The path in an "sftp://" address starts at the root of the server.  Without a
+path, the connection opens in your home directory; use DIR for a directory in
+it.  In an "ftp://" or "ftps://" address the path starts at the login directory.
 
 SFTP connections use a known-hosts file at DOpus5:System/ftp_known_hosts.
 The first connection to a host asks you to approve the displayed fingerprint
@@ -2669,6 +2712,12 @@ option, which is only available in Icon Mode and Icon Action Mode, Opus 5
 will display all the files and directories using pseudo-icons for those
 which do not have real icons, using filetype icons wherever possible.
 
+In an icon view, as on the desktop and in program groups, typing the start
+of a name selects that icon, and Return then opens it.  Typing the same
+first letter again, at once or later, steps through the icons that begin
+with it, and Backspace takes a letter back.  A pause of a second and a
+half starts a new name.  Keys assigned to functions keep their functions.
+
 The modes are in the Lister menu, and also in the View sub-menu of the
 pop-up menus inside the Lister: click the @{" status display " link "Lister Status PopUp"} (SRCE, DEST,
 OFF), or press the right mouse button on the window's title bar, on its
@@ -2799,6 +2848,9 @@ Snapshot can be performed with the Icon option where only highlighted Icons
 are Snapshotted or with the Window option where only the active window is
 Snapshotted or with the All option where both the active window and all the
 icons it contains are snapshotted.
+
+Opus can also do this by itself, see @{" Auto snapshot icon windows " link "Environment - Icon Layout"} in
+the Environment editor.
 
 @endnode
 
@@ -3817,6 +3869,32 @@ Variables appendix).
     desktop is rebuilt.  Replaces the legacy dopus/ReturnOfBenify env
     variable.
 
+  Auto snapshot icon windows:
+    Off by default.  When enabled, you no longer need to @{" Snapshot " link "Icons - Snapshot"}
+    icon windows by hand:
+
+    - When an icon mode Lister that you have moved or resized is closed,
+      its position and size are saved, as with @{" Lister - Snapshot " link "Lister - Snapshot"}.
+      This also applies when Opus is hidden or quits, and when the Lister
+      is iconified.  Windows that are still open when you reboot are not
+      saved.
+
+    - The same happens when the Lister goes to another directory or back
+      to Name mode, for the window you are leaving.  Only moving and
+      sizing a window yourself, or with a command such as Tile, counts:
+      not the change between Icon and Icon Action.  A zoomed window is
+      not saved.
+
+    - When you drag icons to a new place in an icon window, a group or on
+      the desktop, their new positions are saved at once.
+
+    Nothing is written when nothing has changed, and nothing is written to
+    a write-protected disk.  No new .info file is created for a file that
+    has none (a window of a drawer without an icon is remembered by Opus
+    itself, as with Snapshot).  Listers showing an archive, FTP site or
+    other custom handler are left alone.  Icons moved by Clean Up are not
+    saved until you drag or Snapshot them.
+
 @endnode
 
 @node "Environment - Icon Settings" "Environment - Icon Settings"
@@ -4182,7 +4260,9 @@ This enables you to set a few miscellaneous options.
 
   Mouse Wheel Scroll Lines:
     Sets how many lines a single notch of the mouse wheel scrolls a
-    lister.  Replaces the legacy dopus/WheelScrollLines env variable.
+    lister.  Icon windows and program groups scroll with the wheel too,
+    where a line is 16 pixels.  Replaces the legacy
+    dopus/WheelScrollLines env variable.
     Minimum value is 1.
 
   Custom Screen Title:

@@ -36,12 +36,12 @@ work.
 
 ## Supported platforms
 
-| Platform   | Architectures                              | Notes                                              |
-| ---------- | ------------------------------------------ | -------------------------------------------------- |
-| AmigaOS 3  | m68k 68020-60 (default) and plain m68k 68000 | Tested on OS 3.1, 3.1.4, 3.2 and 3.9               |
-| AmigaOS 4  | PPC                                        |                                                    |
-| MorphOS    | PPC                                        |                                                    |
-| AROS       | i386 (ABIv0), x86_64 / aarch64 (ABIv11)  | All three architectures have CI debug + release parity |
+| Platform   | Architectures                                            | Notes                                           |
+| ---------- | -------------------------------------------------------- | ----------------------------------------------- |
+| AmigaOS 3  | m68k 68020-60 (default) and plain m68k 68000             | Tested on OS 3.1, 3.1.4, 3.2 and 3.9            |
+| AmigaOS 4  | PPC                                                      |                                                 |
+| MorphOS    | PPC                                                      |                                                 |
+| AROS       | i386 (ABIv0), x86_64 (ABIv1 and ABIv11), aarch64 (ABIv1) | All AROS targets have CI debug + release parity |
 
 The 68000 OS3 variant ships in its own archive (`DOpus5_<rev>_os3-68000.lha`)
 so users on stock 68000-based hardware (A500, A600, A1000, A2000, CDTV) can
@@ -53,6 +53,12 @@ should use the regular `os3` archive, which targets `-m68020-60 -mtune=68030`.
 Pre-built binaries for every supported platform are published under
 [Releases](https://github.com/BlitterStudio/dopus5/releases). Each tagged
 release ships one `DOpus5_<rev>_<platform>.lha` per target.
+
+AROS on x86_64 has two incompatible ABIs. Choose the archive by system:
+
+- `DOpus5_<rev>_x86_64-aros-v1.lha`: native build for [mainline PC snapshots](https://github.com/tomaszstaniak/aros-snapshots/releases)
+  (ABIv1). It does not need the Eleven compatibility layer.
+- `DOpus5_<rev>_x86_64-aros.lha`: ABIv11 systems.
 
 ### Installing
 
@@ -93,8 +99,46 @@ each supported system.
   it started; the library stays in memory until the next reboot.
   Remembered in `ENVARC:DOpus5Preload`.
 
-Directory Opus assigns `DOpus5:` to its own drawer when it starts, so
-copying the `DOpus5` drawer by hand also works for a new installation.
+#### Installing by hand
+
+The archive keeps the program files and the default configuration apart:
+
+- `DOpus5`: the program, `Libs`, `Modules`, `C`, `Help`, `ARexx`, `Icons`,
+  `Images`, `Storage` and `WBStartup`.
+- `Defaults/DOpus5`: `Buttons`, `Environment`, `Settings`, `Filetypes`,
+  `Commands`, `Desktop`, `Groups`, `Themes`, `Sounds`, `System` and the
+  icons of `DirectoryOpus` and the `Help` drawer.
+
+Unpack the archive to a place of its own, not over an installation. The
+examples use `Work:DOpus5`.
+
+**New installation:** copy both and the drawer icon. Without the second line
+Directory Opus lacks the default toolbars, menus and filetypes.
+
+```
+Copy DOpus5 Work:DOpus5 ALL CLONE
+Copy Defaults/DOpus5 Work:DOpus5 ALL CLONE
+Copy DOpus5.info Work: CLONE
+```
+
+**Upgrade:** quit Directory Opus and copy `DOpus5` only. Files in the program
+drawers are replaced, your configuration is not touched.
+
+```
+Copy DOpus5 Work:DOpus5 ALL CLONE
+```
+
+New filetypes and other new default files are in `Defaults/DOpus5`; copy the
+ones you want. Copying the whole drawer over an installation replaces your
+settings with the defaults.
+
+For the MagicWB images and icons, copy `IconSets/MagicWB/DOpus5` over the
+installation after the lines above. A new installation also needs
+`IconSets/MagicWB/Defaults/DOpus5`, which replaces the lister toolbar, the
+FTP bank, both environments and the two icons.
+
+Directory Opus assigns `DOpus5:` to its own drawer when it starts, so no
+assign is needed to run it.
 
 FTPS and SFTP on AmigaOS 3 and AmigaOS 4 need
 [AmiSSL](https://github.com/jens-maus/amissl/releases) 6 or newer
@@ -114,7 +158,13 @@ via the prebuilt Docker images used by CI:
 | MorphOS (PPC)       | `amigadev/crosstools:ppc-morphos`             |
 | AROS i386 (ABIv0)   | `midwan/aros-compiler:i386-aros`             |
 | AROS x86_64 (ABIv11)| `midwan/aros-compiler:x86_64-aros`           |
-| AROS aarch64 (ABIv11)| `midwan/aros-compiler:aarch64-aros`          |
+| AROS x86_64 (ABIv1) | `midwan/aros-compiler:x86_64-aros-v1`        |
+| AROS aarch64 (ABIv1)| `midwan/aros-compiler:aarch64-aros`          |
+
+The two x86_64 AROS images both provide `x86_64-aros-gcc`, but their SDKs are
+not compatible. Build `x86_64-aros` and `x86_64-aros-v1` each in its own
+image; their output goes to separate `bin.<target>` and `.objects/<target>`
+directories.
 
 CI builds with the latest image of each tag. Each build job logs the digest
 of the image it used under "Pull toolchain images"; run that digest instead of
@@ -135,9 +185,10 @@ The AROS aarch64 image uses Clang 18 with the large, non-PIC code model and
 links through AROS `collect-aros`; the other AROS images use GCC. The makefiles
 select the correct compiler, keep Clang objects separate from older GCC
 objects, and keep project include directories ahead of the AROS SDK headers.
-`make verify-aarch64-aros` builds the program and library, checks that both
-contain the absolute relocation sequences required by the AROS aarch64 loader,
-and rejects GOT relocations that the loader cannot apply.
+`make verify-aarch64-aros` builds the program, library and `ftp.module`, checks
+that all three contain the absolute relocation sequences required by the AROS
+aarch64 loader, and rejects GOT relocations that the loader cannot apply. If you
+built with `sftp=no`, pass it to this command too.
 
 Native builds on Amiga / MorphOS / AROS are also possible if you have a
 working compiler, libc, and the platform SDK installed.
@@ -176,7 +227,8 @@ make os4            # AmigaOS 4 (PPC)
 make mos            # MorphOS (PPC)
 make i386-aros      # AROS i386 (ABIv0)
 make x86_64-aros    # AROS x86_64 (ABIv11)
-make aarch64-aros   # AROS aarch64 (ABIv11, Raspberry Pi 3/4/5 64-bit)
+make x86_64-aros-v1 # AROS x86_64 (ABIv1, mainline on a PC)
+make aarch64-aros   # AROS aarch64 (ABIv1, Raspberry Pi 3/4/5 64-bit)
 ```
 
 By default the build is a debug build. Add `debug=no` for the optimised
@@ -196,10 +248,18 @@ make os3 release debug=no
 ```
 
 The release archive ends up under `releases/` as
-`DOpus5_<rev>_<platform>.lha` (or `..._dev_<platform>.lha` for the debug
-variant). It holds the `DOpus5` drawer, the `Install DOpus5` script, the
+`DOpus5_<rev>_<platform>.lha` (or `..._dev_<platform>_debug.lha` for the debug
+variant). It holds the `DOpus5` drawer with the program files, the default
+configuration in `Defaults/DOpus5`, the `Install DOpus5` script, the
 `IconSets/MagicWB` drawer and `Catalogs/<language>` with the translated
-catalogs. `make <platform> release-package` packs an existing build
+catalogs. Files that users change belong in `Defaults/DOpus5` of
+`basedata.lha`, because `DOpus5` is copied over existing installations.
+The Polish translations are written in the AmigaPL encoding; the
+build also makes an ISO-8859-2 copy of them, packed as
+`Catalogs/polski.iso-8859-2`, and the installer asks which one to install.
+It suggests AmigaPL where Polish Opus catalogs are already installed and
+ISO-8859-2 otherwise, and remembers the choice in `ENVARC:DOpus5Polish`.
+`make <platform> release-package` packs an existing build
 without compiling again.
 
 The catalogs are compiled from `catalogs/<language>/*.ct` with
@@ -216,17 +276,17 @@ The FTP module supports SFTP via [libssh2](https://libssh2.org/).
 - On **AmigaOS 3 / AmigaOS 4 / MorphOS** SFTP is **always built in**:
   the cross-build helper at `source/Modules/ftp/third_party/libssh2/`
   fetches and statically links libssh2 1.11.1 by default.
-- On **AROS i386 / x86_64** SFTP is opt-in (those toolchain images already
-  provide a shared `libssh2`):
+- On **AROS x86_64 ABIv1** and **AROS aarch64**, `make x86_64-aros-v1` and
+  `make aarch64-aros` build SFTP by default with the SDK's static libssh2 and
+  OpenSSL. With an older SDK, add `sftp=no`.
+- On **AROS i386 / x86_64 ABIv11** SFTP is opt-in and requires a
+  toolchain with libssh2:
 
   ```sh
   cd source
   make i386-aros sftp=yes
   make x86_64-aros sftp=yes
   ```
-
-  The current `aarch64-aros` SDK does not ship libssh2, so `sftp=yes` is not
-  yet available for that target.
 
 ### xadopus.module
 

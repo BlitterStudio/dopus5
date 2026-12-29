@@ -1,0 +1,40 @@
+PLATFORMS := os3 os3-68000 os4 mos i386-aros x86_64-aros x86_64-aros-v1 aarch64-aros
+NAME := $(filter $(PLATFORMS),$(MAKECMDGOALS))
+ifneq ($(filter verify-aarch64-aros,$(MAKECMDGOALS)),)
+NAME := $(sort $(NAME) aarch64-aros)
+else ifeq ($(MAKECMDGOALS),verify-os3-stubs)
+NAME := os3
+endif
+
+ifeq ($(NAME),)
+$(error Error: Enter a platform ($(PLATFORMS)).)
+else ifneq ($(words $(NAME)),1)
+$(error Error: Enter only 1 platform ($(PLATFORMS)).)
+endif
+
+PLATFORM := $(NAME)
+ifeq ($(NAME),os3-68000)
+PLATFORM := os3
+export cpu := 68000
+else ifneq ($(filter %-aros x86_64-aros-v1,$(NAME)),)
+PLATFORM := aros
+override arch := $(firstword $(subst -, ,$(NAME)))
+export AROS_TARGET := $(NAME)
+endif
+
+.PHONY: $(PLATFORMS)
+$(PLATFORMS): ; @:
+ifeq ($(MAKECMDGOALS),$(NAME))
+$(NAME): all
+endif
+
+# Both PC SDKs use x86_64-aros-gcc. Check the linked ABI before compiling
+# any objects, but leave clean and catalog builds independent of the SDK.
+ifeq ($(PLATFORM)-$(arch),aros-x86_64)
+AROS_ABI := $(if $(filter x86_64-aros-v1,$(NAME)),1,11)
+ABI_CHECK := sh $(dir $(lastword $(MAKEFILE_LIST)))check_aros_x86_64_abi.sh $(AROS_ABI)
+$(BUILD_TARGETS): | check-aros-compiler
+.PHONY: check-aros-compiler
+check-aros-compiler:
+	@$(ABI_CHECK)
+endif

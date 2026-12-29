@@ -131,7 +131,7 @@ Powtórz|Poniechaj
 ; Retry|Cancel
 ;
 MSG_ABORT_RESUME
-Przerwij|Poniechaj
+Przerwij|Kontynuuj
 ; Abort|Continue
 ;
 MSG_PRINT_PAGENUM
@@ -157,4 +157,8 @@ Plik
 MSG_SELECT_OUTPUT_FILE
 Wybierz plik wyjôciowy
 ; Select Output File
+;
+MSG_PRINT_QUALITY_DRAFT
+Robocza
+; Draft
 ;

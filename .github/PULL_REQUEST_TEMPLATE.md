@@ -25,7 +25,8 @@ the rest, but please be honest about what you exercised locally. -->
 - [ ] AmigaOS 4 (`os4`)
 - [ ] MorphOS (`mos`)
 - [ ] AROS i386 (`i386-aros`)
-- [ ] AROS x86_64 (`x86_64-aros`)
+- [ ] AROS x86_64 ABIv11 (`x86_64-aros`)
+- [ ] AROS x86_64 ABIv1 (`x86_64-aros-v1`)
 - [ ] AROS aarch64 (`aarch64-aros`)
 
 ## Verification

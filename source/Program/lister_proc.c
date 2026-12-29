@@ -308,10 +308,22 @@ IPC_EntryCode(lister_code)
 			while ((imsg = (struct IntuiMessage *)GetMsg(lister->window->UserPort)))
 			{
 				struct IntuiMessage msg_copy;
+#ifdef IDCMP_EXTENDEDMOUSE
+				struct IntuiWheelData wheel_data;
+#endif
 				BOOL drag_flag = 0;
 
 				// Copy message
 				msg_copy = *imsg;
+
+#ifdef IDCMP_EXTENDEDMOUSE
+				// The wheel data is only valid until the reply
+				if (msg_copy.Class == IDCMP_EXTENDEDMOUSE && msg_copy.Code == IMSGCODE_INTUIWHEELDATA)
+				{
+					wheel_data = *(struct IntuiWheelData *)msg_copy.IAddress;
+					msg_copy.IAddress = &wheel_data;
+				}
+#endif
 
 				// Menu verify?
 				if (imsg->Class == IDCMP_MENUVERIFY)
@@ -735,6 +747,9 @@ IPC_EntryCode(lister_code)
 					// Is window open?
 					if (lister->window)
 					{
+						// Save window position and size, if wanted
+						PositionAutoSave(lister);
+
 						// Close window
 						lister_close(lister, 0);
 					}
@@ -928,6 +943,9 @@ IPC_EntryCode(lister_code)
 				case LISTER_CHECK_SPECIAL_BUFFER:
 					lister_proc_view_side(lister, flags);
 					lmsg->command = check_special_buffer(lister, 1);
+
+					// A directory is about to be read; save the window of this one
+					PositionAutoLeave(lister);
 					lister_dual_active_side(lister);
 					break;
 
@@ -1786,6 +1804,9 @@ IPC_EntryCode(lister_code)
 
 	// Set flag to indicate closing
 	lister->flags |= LISTERF_CLOSING;
+
+	// Save window position and size, if wanted
+	PositionAutoSave(lister);
 
 	// Close display
 	lister_close(lister, 1);

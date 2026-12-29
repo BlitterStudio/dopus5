@@ -522,10 +522,22 @@ IPC_EntryCode(backdrop_group_handler, static)
 				while ((imsg = (struct IntuiMessage *)GetMsg(group->window->UserPort)))
 				{
 					struct IntuiMessage msg_copy;
+#ifdef IDCMP_EXTENDEDMOUSE
+					struct IntuiWheelData wheel_data;
+#endif
 					struct MenuItem *item;
 
 					// Copy message
 					msg_copy = *imsg;
+
+#ifdef IDCMP_EXTENDEDMOUSE
+					// The wheel data is only valid until the reply
+					if (msg_copy.Class == IDCMP_EXTENDEDMOUSE && msg_copy.Code == IMSGCODE_INTUIWHEELDATA)
+					{
+						wheel_data = *(struct IntuiWheelData *)msg_copy.IAddress;
+						msg_copy.IAddress = &wheel_data;
+					}
+#endif
 
 					// Menu verify?
 					if (imsg->Class == IDCMP_MENUVERIFY)
@@ -588,6 +600,10 @@ IPC_EntryCode(backdrop_group_handler, static)
 						// Close?
 						else if (msg_copy.Code == 0x45 && msg_copy.Qualifier & IEQUAL_ANYSHIFT)
 							quit_flag = 1;
+
+						// Typing a name selects an icon
+						else
+							backdrop_type_select(group->info, &msg_copy, 1);
 						break;
 
 					// Button pressed
@@ -735,6 +751,9 @@ BOOL backdrop_show_group(GroupData *group)
 										 IDCMP_ACTIVEWINDOW | IDCMP_CLOSEWINDOW | IDCMP_GADGETDOWN | IDCMP_GADGETUP |
 											 IDCMP_INACTIVEWINDOW | IDCMP_MENUHELP | IDCMP_MENUPICK | IDCMP_MENUVERIFY |
 											 IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_NEWSIZE | IDCMP_RAWKEY |
+#ifdef IDCMP_EXTENDEDMOUSE
+											 (DOPUS_NATIVE_WHEEL_SUPPORTED() ? IDCMP_EXTENDEDMOUSE : 0) |
+#endif
 											 IDCMP_REFRESHWINDOW,
 										 WA_Activate,
 										 TRUE,

@@ -36,61 +36,8 @@ PYTHON ?= python3
 # Compiles normal version of dopus5 components for x86_64-AROS & creates
 # release archive.
 ###########################################################
-# Read platform arguments from the "Make" command line:
-# Acceptable platform arguments are os3, os3-68000, os4, mos,
-# i386-aros, x86_64-aros or aarch64-aros.
-#
-# Order matters: check os3-68000 BEFORE os3 because `os3` is a
-# substring of `os3-68000` and findstring would otherwise match both.
-PLATFORM:= none
-NAME:=
-ifeq ($(findstring os3-68000, $(MAKECMDGOALS)),os3-68000)
-	PLATFORM:= os3
-	cpu:= 68000
-	NAME:= os3-68000 $(NAME)
-else ifeq ($(findstring os3, $(MAKECMDGOALS)),os3)
-	PLATFORM:= os3
-	NAME:= $(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring os4, $(MAKECMDGOALS)),os4)
-	PLATFORM:= os4
-	NAME:= $(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring mos, $(MAKECMDGOALS)),mos)
-	PLATFORM:= mos
-	NAME:= $(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring i386-aros, $(MAKECMDGOALS)),i386-aros)
-	PLATFORM:= aros
-	arch:= i386
-	NAME:= $(arch)-$(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring x86_64-aros, $(MAKECMDGOALS)),x86_64-aros)
-	PLATFORM:= aros
-	arch:= x86_64
-	NAME:= $(arch)-$(PLATFORM) $(NAME)
-endif
-ifeq ($(findstring aarch64-aros, $(MAKECMDGOALS)),aarch64-aros)
-	PLATFORM:= aros
-override arch := aarch64
-	NAME:= $(arch)-$(PLATFORM) $(NAME)
-endif
-NAME := $(strip $(NAME))
-
-# Generate error if no platform entered on "Make" command line.
-ifeq ($(PLATFORM), none)
-$(error Error: Enter a platform (os3, os3-68000, os4, mos, i386-aros, x86_64-aros or aarch64-aros).)
-endif
-
-#Generate error if multiple platforms entered on "Make" command line.
-ifneq ($(words $(NAME)), 1)
-$(error Error: Enter only 1 platform (os3, os3-68000, os4, mos, i386-aros, x86_64-aros or aarch64-aros).)
-endif
-
-# Compile all if only a platform is entered on "Make" command line.
-ifeq ($(strip $(filter-out $(NAME), $(MAKECMDGOALS))),)
-$(NAME) : all
-endif
+BUILD_TARGETS := program library
+include makefile.platform
 ###########################################################
 # Sets archive type & version.
 # REVISION is derived from PROG_REVISION in Include/dopus/version.h so the
@@ -230,7 +177,10 @@ catalogs:
 ###########################################################
 
 .PHONY : release
-release: all release-package
+release: release-package
+ifneq ($(filter release,$(MAKECMDGOALS)),)
+release-package: all
+endif
 
 .PHONY : release-package
 release-package:
@@ -264,8 +214,19 @@ endif
 	@$(COPY) bin.$(NAME)/LoadDB $(RELEASE_ROOT)/C
 	@$(COPY) bin.$(NAME)/LoadDOpusLib $(RELEASE_ROOT)/C
 	@$(COPY) bin.$(NAME)/viewfont $(RELEASE_ROOT)/C
+ifdef AROS_ABI
+	@$(ABI_CHECK) $(RELEASE_ROOT)/DirectoryOpus $(RELEASE_ROOT)/Libs/dopus5.library \
+		$(RELEASE_ROOT)/Modules/*.module $(RELEASE_ROOT)/C/*
+endif
 	@$(COPY) ../documents/*.guide $(RELEASE_ROOT)/Help
 	@$(COPY) ../THIRD_PARTY_NOTICES.md $(RELEASE_ROOT)/Help
+ifneq ($(filter x86_64-aros-v1 aarch64-aros,$(NAME)),)
+	@# release-package can run separately, without the original sftp setting.
+	@symbols=$$($(arch)-aros-nm $(RELEASE_ROOT)/Modules/ftp.module) || exit 1; \
+	if echo "$$symbols" | grep -qw libssh2_sftp_init; then \
+		$(COPY) "$$($(arch)-aros-gcc -print-file-name=openssl-LICENSE.txt)" $(RELEASE_ROOT)/Help; \
+	fi
+endif
 ifeq ($(log), yes)
 	@$(COPY) ../ChangeLog $(RELEASE_ROOT)
 endif
@@ -288,8 +249,10 @@ endif
 
 .PHONY : verify-aarch64-aros
 verify-aarch64-aros: program library
+	@$(MAKE) -C Modules $(NAME) ftp arch=$(arch)
 	@sh check_aros_aarch64_relocations.sh \
-		bin.aarch64-aros/DirectoryOpus bin.aarch64-aros/dopus5.library
+		bin.aarch64-aros/DirectoryOpus bin.aarch64-aros/dopus5.library \
+		bin.aarch64-aros/ftp.module
 
 # Library-call stubs must load their base from data or bss; binutils
 # 2.46.0.20260504 relocated them against the code hunk.  Run after
@@ -310,20 +273,6 @@ clean-release: cleanall
 
 ###########################################################
 
-# Dummy targets to quietly dispose of platform
-# commands when entered as a goal for "make"
-# on the command line (like: make os3).
-
-.PHONY : os3 os3-68000 os4 mos aros i386-aros x86_64-aros aarch64-aros
-i386-aros: mos
-x86_64-aros: mos
-aarch64-aros: mos
-os3: mos
-os3-68000: mos
-os4: mos
-aros: mos
-mos:
-	-@sh -c "echo -n"
 
 .PHONY: aros-void-headers
 aros-void-headers:

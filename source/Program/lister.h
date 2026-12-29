@@ -238,6 +238,9 @@ typedef struct
 #define COLRF_SHARED(num) (1 << ((num) + 2))  // Closest shared pen from ObtainBestPen()
 
 // Defines a directory lister
+#ifdef __aarch64__	// See ListLock in libraries/dopus5.h
+	#pragma pack()
+#endif
 typedef struct ListerWindow
 {
 	IPCData *ipc;  // IPC data
@@ -479,6 +482,10 @@ typedef struct ListerWindow
 	short pad;
 
 	struct Region *refresh_extra;  // Refresh region
+
+	struct IBox autosave_dims;	  // Window as opened or last saved
+	struct IBox autosave_expect;  // Where the program has since resized it to
+	char autosave_home[512];	  // Directory the lister was opened for
 
 	struct IBox restore_dims;  // Dimensions when restored from zoom
 
