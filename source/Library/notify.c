@@ -23,6 +23,10 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopuslib.h"
 
+/* Exec PutMsg() overwrites mn_Node.ln_Type with NT_MESSAGE, so tag
+ * DOpusNotify messages via mn_Node.ln_Name (same pattern as rexx.c). */
+static const char notify_msg_tag[] = "DOpusNotify";
+
 // Add a notify request
 APTR LIBFUNC L_AddNotifyRequest(REG(d0, ULONG type),
 								REG(d1, ULONG userdata),
@@ -86,8 +90,14 @@ void LIBFUNC L_RemoveNotifyRequest(REG(a0, NotifyNode *node), REG(a6, struct MyL
 	{
 		DOpusNotify *next = (DOpusNotify *)msg->dn_Msg.mn_Node.ln_Succ;
 
-		// Notify message?
-		if (msg->dn_Msg.mn_Node.ln_Type == NT_DOPUS_NOTIFY && (node->type & msg->dn_Type))
+		// Notify message belonging to this request?
+		// Exec PutMsg() overwrites mn_Node.ln_Type with NT_MESSAGE, so check
+		// our ln_Name tag as well as NT_DOPUS_NOTIFY.
+		if ((msg->dn_Msg.mn_Node.ln_Type == NT_DOPUS_NOTIFY ||
+			 msg->dn_Msg.mn_Node.ln_Name == (char *)notify_msg_tag) &&
+			msg->dn_Msg.mn_Length >= sizeof(DOpusNotify) &&
+			msg->dn_UserData == node->userdata &&
+			(node->type & msg->dn_Type))
 		{
 			// Remove this message
 			Remove((struct Node *)msg);
@@ -180,6 +190,7 @@ void LIBFUNC L_SendNotifyMsg(REG(d0, ULONG type),
 			{
 				// Initialise message
 				msg->dn_Msg.mn_Node.ln_Type = NT_DOPUS_NOTIFY;
+				msg->dn_Msg.mn_Node.ln_Name = (char *)notify_msg_tag;
 				msg->dn_Msg.mn_Length = size;
 				msg->dn_Type = type;
 				msg->dn_Data = data;

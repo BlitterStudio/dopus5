@@ -41,9 +41,12 @@ class LibraryConcurrencyGuardTests(unittest.TestCase):
         source = read_source("notify.c")
 
         remove_fn = slice_between(source, "void LIBFUNC L_RemoveNotifyRequest", "void LIBFUNC L_SendNotifyMsg")
+        self.assertIn("msg->dn_Msg.mn_Node.ln_Name == (char *)notify_msg_tag", remove_fn)
+        self.assertIn("msg->dn_UserData == node->userdata", remove_fn)
         self.assertIn("if (msg->dn_Msg.mn_ReplyPort)\n\t\t\t\tReplyMsg((struct Message *)msg);", remove_fn)
 
         send_fn = slice_between(source, "void LIBFUNC L_SendNotifyMsg", "void LIBFUNC L_SetNotifyRequest")
+        self.assertIn("msg->dn_Msg.mn_Node.ln_Name = (char *)notify_msg_tag;", send_fn)
         self.assertNotIn("SIGB_INTUITION", strip_comments(send_fn))
         self.assertIn("AllocSignal(-1)", send_fn)
         self.assertIn("reply_port.mp_Node.ln_Type = NT_MSGPORT;", send_fn)
