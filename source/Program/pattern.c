@@ -847,7 +847,7 @@ BOOL pattern_check_random(PatternData *data, char *name)
 	lsprintf(buf, "DOpus5:System/rnd.%ld", data->prefs.wbp_Which);
 	if ((file = OpenBuf(buf, MODE_OLDFILE, 512)))
 	{
-		ReadBufLine(file, buf + 64, 256);
+		ReadBufLine(file, buf + 64, sizeof(buf) - 64 - 1);
 		CloseBuf(file);
 	}
 	else

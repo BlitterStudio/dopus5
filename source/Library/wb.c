@@ -1715,6 +1715,17 @@ struct DiskObject *LIBFUNC L_CopyDiskObject(REG(a0, struct DiskObject *icon),
 			// Failed
 			else
 			{
+				short count;
+
+				L_FreeMemH(copy->doc_DiskObject.do_DefaultTool);
+				L_FreeMemH(copy->doc_DiskObject.do_DrawerData);
+				L_FreeMemH(copy->doc_DiskObject.do_ToolWindow);
+				if (copy->doc_DiskObject.do_ToolTypes)
+				{
+					for (count = 0; copy->doc_DiskObject.do_ToolTypes[count]; count++)
+						L_FreeMemH(copy->doc_DiskObject.do_ToolTypes[count]);
+					L_FreeMemH(copy->doc_DiskObject.do_ToolTypes);
+				}
 				L_FreeMemH(copy);
 				return 0;
 			}

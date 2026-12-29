@@ -43,7 +43,8 @@ Att_List *LIBFUNC L_Att_NewList(REG(d0, ULONG flags))
 	// Want pooling?
 	if (flags & LISTF_POOL)
 	{
-		if (!(list->memory = L_NewMemHandle(1024, 256, MEMF_CLEAR)))
+		ULONG mem_flags = (flags & LISTF_LOCK) ? (MEMF_CLEAR | MEMF_PUBLIC) : MEMF_CLEAR;
+		if (!(list->memory = L_NewMemHandle(1024, 256, mem_flags)))
 			flags &= ~LISTF_POOL;
 	}
 
@@ -102,7 +103,7 @@ Att_Node *LIBFUNC L_Att_NewNode(REG(a0, Att_List *list), REG(a1, const char *nam
 		while (posnode->node.ln_Succ)
 		{
 			// Compare new node name against existing name
-			if ((match = stricmp(name, posnode->node.ln_Name)) <= 0)
+			if (posnode->node.ln_Name && (match = stricmp(name, posnode->node.ln_Name)) <= 0)
 			{
 				// If exclusive flag is set and we matched exactly, reject this node
 				if ((flags & ADDNODE_EXCLUSIVE) && match == 0)
@@ -132,27 +133,30 @@ Att_Node *LIBFUNC L_Att_NewNode(REG(a0, Att_List *list), REG(a1, const char *nam
 		posnode = (Att_Node *)list->list.lh_Head;
 		while (posnode->node.ln_Succ)
 		{
-			long one, two;
-
-			// Get numerical values of names
-			one = atoi(name);
-			two = atoi(posnode->node.ln_Name);
-
-			// If exclusive flag is set and we match exactly, reject this node
-			if ((flags & ADDNODE_EXCLUSIVE) && one == two)
+			if (posnode->node.ln_Name)
 			{
-				L_FreeMemH(node->node.ln_Name);
-				L_FreeMemH(node);
-				L_UnlockAttList(list);
-				return 0;
-			}
+				long one, two;
 
-			// Insert into list
-			if (one < two)
-			{
-				Insert((struct List *)list, (struct Node *)node, (struct Node *)lastnode);
-				added = 1;
-				break;
+				// Get numerical values of names
+				one = atoi(name);
+				two = atoi(posnode->node.ln_Name);
+
+				// If exclusive flag is set and we match exactly, reject this node
+				if ((flags & ADDNODE_EXCLUSIVE) && one == two)
+				{
+					L_FreeMemH(node->node.ln_Name);
+					L_FreeMemH(node);
+					L_UnlockAttList(list);
+					return 0;
+				}
+
+				// Insert into list
+				if (one < two)
+				{
+					Insert((struct List *)list, (struct Node *)node, (struct Node *)lastnode);
+					added = 1;
+					break;
+				}
 			}
 			lastnode = posnode;
 			posnode = (Att_Node *)posnode->node.ln_Succ;
@@ -168,7 +172,7 @@ Att_Node *LIBFUNC L_Att_NewNode(REG(a0, Att_List *list), REG(a1, const char *nam
 	}
 
 	// No sorting, exclusive?
-	else if (flags & ADDNODE_EXCLUSIVE)
+	else if ((flags & ADDNODE_EXCLUSIVE) && name)
 	{
 		Att_Node *old;
 
@@ -257,6 +261,10 @@ void LIBFUNC L_Att_RemList(REG(a0, Att_List *list), REG(d0, long flags))
 	if (!list)
 		return;
 
+	// Lock when clearing in place (caller owns list exclusively when freeing it)
+	if (flags & REMLIST_SAVELIST)
+		L_LockAttList(list, TRUE);
+
 	// Only need to go through list if freeing data, or not using pools
 	if (flags & REMLIST_FREEDATA || !list->memory)
 	{
@@ -305,6 +313,9 @@ void LIBFUNC L_Att_RemList(REG(a0, Att_List *list), REG(d0, long flags))
 
 		// Reinitialise list
 		NewList(&list->list);
+
+		// Unlock list
+		L_UnlockAttList(list);
 	}
 }
 
@@ -348,7 +359,7 @@ long LIBFUNC L_Att_NodeNumber(REG(a0, Att_List *list), REG(a1, char *name))
 	for (a = 0; node->node.ln_Succ; a++, node = (Att_Node *)node->node.ln_Succ)
 
 		// If names match, return number
-		if (stricmp(name, node->node.ln_Name) == 0)
+		if (node->node.ln_Name && stricmp(name, node->node.ln_Name) == 0)
 			return a;
 
 	return -1;
@@ -367,7 +378,7 @@ Att_Node *LIBFUNC L_Att_FindNodeData(REG(a0, Att_List *list), REG(d0, IPTR data)
 		return 0;
 
 	// Scan list
-	for (node = (Att_Node *)list->list.lh_Head; node->data != data && node->node.ln_Succ;
+	for (node = (Att_Node *)list->list.lh_Head; node->node.ln_Succ && node->data != data;
 		 node = (Att_Node *)node->node.ln_Succ)
 		;
 
@@ -389,7 +400,7 @@ long LIBFUNC L_Att_NodeDataNumber(REG(a0, Att_List *list), REG(d0, IPTR data))
 		return -1;
 
 	// Scan list
-	for (a = 0, node = (Att_Node *)list->list.lh_Head; node->data != data && node->node.ln_Succ;
+	for (a = 0, node = (Att_Node *)list->list.lh_Head; node->node.ln_Succ && node->data != data;
 		 node = (Att_Node *)node->node.ln_Succ, a++)
 		;
 
@@ -441,9 +452,15 @@ long LIBFUNC L_Att_NodeCount(REG(a0, Att_List *list))
 
 void LIBFUNC L_Att_ChangeNodeName(REG(a0, Att_Node *node), REG(a1, char *name))
 {
+	Att_List *list;
+
 	// Valid node?
 	if (!node)
 		return;
+
+	// Cache and lock list
+	list = node->list;
+	L_LockAttList(list, TRUE);
 
 	// Free existing name
 	if (node->node.ln_Name)
@@ -455,9 +472,12 @@ void LIBFUNC L_Att_ChangeNodeName(REG(a0, Att_Node *node), REG(a1, char *name))
 	// Copy new name
 	if (name)
 	{
-		if ((node->node.ln_Name = L_AllocMemH((node->list) ? node->list->memory : 0, strlen(name) + 1)))
+		if ((node->node.ln_Name = L_AllocMemH((list) ? list->memory : 0, strlen(name) + 1)))
 			strcpy(node->node.ln_Name, name);
 	}
+
+	// Unlock list
+	L_UnlockAttList(list);
 }
 
 /****************************************************************************

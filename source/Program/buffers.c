@@ -989,10 +989,14 @@ void free_file_memory(DirEntry *entry)
 				// Otherwise
 				else
 				{
-					// NetworkInfo?
-					if (tags->ti_Tag == DE_NetworkInfo)
+					// NetworkInfo / VersionInfo / strings?
+					if (tags->ti_Tag == DE_NetworkInfo ||
+						tags->ti_Tag == DE_Comment ||
+						tags->ti_Tag == DE_DisplayString ||
+						tags->ti_Tag == DE_Filetype ||
+						tags->ti_Tag == DE_VersionInfo)
 					{
-						// Free info
+						// Free entry tag data
 						FreeMemH((void *)tags->ti_Data);
 					}
 
@@ -1243,22 +1247,27 @@ void direntry_add_network(DirBuffer *buffer, DirEntry *entry, NetworkInfo *netwo
 	struct TagItem *tags;
 
 	// Allocate tags and NetworkInfo copy
-	if ((tags = AllocMemH(buffer->memory, sizeof(struct TagItem) * 2)) &&
-		(tags[0].ti_Data = (IPTR)AllocMemH(buffer->memory, sizeof(NetworkInfo))))
+	if (!(tags = AllocMemH(buffer->memory, sizeof(struct TagItem) * 2)))
+		return;
+
+	if (!(tags[0].ti_Data = (IPTR)AllocMemH(buffer->memory, sizeof(NetworkInfo))))
 	{
-		// Fill out tags
-		tags[0].ti_Tag = DE_NetworkInfo;
-		tags[1].ti_Tag = TAG_END;
-
-		// Copy NetworkInfo
-		CopyMem((char *)network_info, (char *)tags[0].ti_Data, sizeof(NetworkInfo));
-
-		// Chain tags
-		ChainTagItems(&entry->de_Tags, tags);
-
-		// Set flag
-		entry->de_Flags |= ENTF_NETWORK;
+		FreeMemH(tags);
+		return;
 	}
+
+	// Fill out tags
+	tags[0].ti_Tag = DE_NetworkInfo;
+	tags[1].ti_Tag = TAG_END;
+
+	// Copy NetworkInfo
+	CopyMem((char *)network_info, (char *)tags[0].ti_Data, sizeof(NetworkInfo));
+
+	// Chain tags
+	ChainTagItems(&entry->de_Tags, tags);
+
+	// Set flag
+	entry->de_Flags |= ENTF_NETWORK;
 }
 
 // Add a string
