@@ -110,6 +110,11 @@ IPC_EntryCode(rexx_proc)
 				Permit();
 				DeleteMsgPort(rexx_port);
 			}
+			// Withdraw the published pointer stored by IPC_Launch() before freeing ipc
+			Forbid();
+			if (GUI->rexx_proc == ipc)
+				GUI->rexx_proc = 0;
+			Permit();
 			IPC_Free(ipc);
 		}
 		return;

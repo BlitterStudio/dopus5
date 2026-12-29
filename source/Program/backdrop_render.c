@@ -276,14 +276,11 @@ static void backdrop_draw_over(BackdropInfo *info, BackdropObject *object, UWORD
 		DisposeRegion(region);
 }
 
-static BOOL backdrop_show_objects_locked(BackdropInfo *info, UWORD flags);
-
-// Scroll the icons
-void backdrop_scroll_objects(BackdropInfo *info, short off_x, short off_y)
+// Scroll the icons (caller must hold info->objects.lock and info->window_lock).
+// Returns the window if a simple-refresh damage pass must run AFTER releasing both locks.
+struct Window *backdrop_scroll_objects_locked(BackdropInfo *info, short off_x, short off_y)
 {
-	// Lock backdrop list, then window (canonical order across all drawing paths)
-	lock_listlock(&info->objects, 0);
-	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
+	struct Window *damage_window = NULL;
 
 	// Window open?
 	if (info->window)
@@ -423,24 +420,13 @@ void backdrop_scroll_objects(BackdropInfo *info, short off_x, short off_y)
 			InstallClipRegion(info->window->WLayer, 0);
 		}
 
-		// Automatic refresh
+		// Automatic refresh: release LockScreenLayer/Forbid here and defer the
+		// refresh call until after window_lock and objects.lock are released so
+		// backdrop_show_objects() never reacquires objects.lock shared under an
+		// outer shared lock (which deadlocks against a queued exclusive writer).
 		else
 		{
-			// Lister?
-			if (info->lister)
-				lister_refresh_callback(IDCMP_REFRESHWINDOW, info->window, info->lister);
-
-			// Other type
-			else
-			{
-				struct IntuiMessage msg;
-
-				// Fake IntuiMessage
-				msg.Class = IDCMP_REFRESHWINDOW;
-
-				// Handle refresh
-				backdrop_idcmp(info, &msg, 0);
-			}
+			damage_window = info->window;
 
 			// Enable multi-tasking
 #ifdef LOCKLAYER_OK
@@ -451,13 +437,53 @@ void backdrop_scroll_objects(BackdropInfo *info, short off_x, short off_y)
 		}
 	}
 
+	return damage_window;
+}
+
+// Complete a deferred simple-refresh damage pass after backdrop locks are released.
+void backdrop_finish_scroll_damage(BackdropInfo *info, struct Window *window)
+{
+	if (!window)
+		return;
+
+	// Lister?
+	if (info->lister)
+		lister_refresh_callback(IDCMP_REFRESHWINDOW, window, info->lister);
+
+	// Other type
+	else
+	{
+		struct IntuiMessage msg;
+
+		// Fake IntuiMessage
+		msg.Class = IDCMP_REFRESHWINDOW;
+
+		// Handle refresh
+		backdrop_idcmp(info, &msg, 0);
+	}
+}
+
+// Scroll the icons
+void backdrop_scroll_objects(BackdropInfo *info, short off_x, short off_y)
+{
+	struct Window *damage_window;
+
+	// Lock backdrop list, then window (canonical order across all drawing paths)
+	lock_listlock(&info->objects, 0);
+	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
+
+	damage_window = backdrop_scroll_objects_locked(info, off_x, off_y);
+
 	// Unlock window and backdrop list
 	FreeSemaphore(&info->window_lock);
 	unlock_listlock(&info->objects);
+
+	if (damage_window)
+		backdrop_finish_scroll_damage(info, damage_window);
 }
 
 // Show the backdrop objects (caller must hold info->objects.lock and info->window_lock)
-static BOOL backdrop_show_objects_locked(BackdropInfo *info, UWORD flags)
+BOOL backdrop_show_objects_locked(BackdropInfo *info, UWORD flags)
 {
 	BackdropObject *object;
 	BOOL was_open = FALSE;

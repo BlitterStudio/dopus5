@@ -666,12 +666,14 @@ void SAVEDS launcher_proc(void)
 					BPTR launch_in = packet->in;
 					BPTR launch_out = packet->out;
 
-					// Register wait accounting and detach in/out handles BEFORE
-					// SystemTags() spawns the async child so launch_exit_code()
-					// cannot run first with exit_reply==0, double-close handles,
-					// free packet early, or underflow launch_count.
+					// Set the success result, detach in/out handles, and register
+					// wait accounting BEFORE SystemTags() spawns the async child
+					// so launch_exit_code() cannot run first with exit_reply==0,
+					// double-close handles, free packet early, let the caller free
+					// msg before we finish, or underflow launch_count.
 					if (packet->wait)
 					{
+						msg->command = 1;
 						packet->in = 0;
 						packet->out = 0;
 						packet->exit_reply = msg;
@@ -720,13 +722,14 @@ void SAVEDS launcher_proc(void)
 								   packet,
 								   TAG_DONE) != -1)
 					{
-						// Set success (do not touch packet when waiting: child owns it now)
-						msg->command = 1;
-
+						// When waiting, neither packet nor msg may be touched after
+						// SystemTags() succeeds: the child owns both now.
 						if (packet->wait)
 							msg = 0;
 						else
 						{
+							msg->command = 1;
+
 							// Clear input/output pointers
 							packet->in = 0;
 							packet->out = 0;

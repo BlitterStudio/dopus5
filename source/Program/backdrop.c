@@ -955,11 +955,14 @@ void backdrop_scroll(BackdropInfo *info, short dx, short dy)
 // Position from sliders
 void backdrop_pos_slider(BackdropInfo *info, short which)
 {
-	short old_x, old_y, dx = 0, dy = 0;
-	BOOL need_update = FALSE, realtime = FALSE;
+	short old_x, old_y;
+	struct Window *damage_window = NULL;
 	IPTR pos;
 
-	// Lock window
+	// Keep the offset update and raster scroll/redraw in one critical section
+	// using the canonical objects.lock -> window_lock order so a concurrent
+	// renderer cannot draw at the new offsets before ScrollRasterBF() shifts pixels.
+	lock_listlock(&info->objects, 0);
 	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
 
 	// Non-backdrop window open?
@@ -991,26 +994,22 @@ void backdrop_pos_slider(BackdropInfo *info, short which)
 		// Has position changed?
 		if (old_x != info->offset_x || old_y != info->offset_y)
 		{
-			dx = info->offset_x - old_x;
-			dy = info->offset_y - old_y;
-			realtime = (environment->env->display_options & DISPOPTF_REALTIME_SCROLL) != 0;
-			need_update = TRUE;
+			// Real-time icon scrolling?
+			if (environment->env->display_options & DISPOPTF_REALTIME_SCROLL)
+				damage_window = backdrop_scroll_objects_locked(info, info->offset_x - old_x, info->offset_y - old_y);
+
+			// Normal
+			else
+				backdrop_show_objects_locked(info, BDSF_CLEAR);
 		}
 	}
 
-	// Unlock window before acquiring objects.lock inside scroll/show helpers
+	// Unlock window and backdrop list
 	FreeSemaphore(&info->window_lock);
+	unlock_listlock(&info->objects);
 
-	if (need_update)
-	{
-		// Real-time icon scrolling?
-		if (realtime)
-			backdrop_scroll_objects(info, dx, dy);
-
-		// Normal
-		else
-			backdrop_show_objects(info, BDSF_CLEAR);
-	}
+	if (damage_window)
+		backdrop_finish_scroll_damage(info, damage_window);
 }
 
 // Return a lock on an icon

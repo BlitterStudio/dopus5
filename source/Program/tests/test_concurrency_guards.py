@@ -28,33 +28,56 @@ def slice_between(source, start, end=None):
 
 
 class ProgramConcurrencyGuardTests(unittest.TestCase):
-    def test_backdrop_scroll_and_slider_release_window_lock_before_nested_calls(self):
+    def test_backdrop_scroll_and_slider_keep_canonical_order_and_atomic_update(self):
         backdrop = read_source("backdrop.c")
 
         scroll = strip_comments(slice_between(backdrop, "void backdrop_scroll(", "void backdrop_pos_slider("))
         self.assertLess(scroll.index("FreeSemaphore(&info->window_lock);"), scroll.index("backdrop_pos_slider("))
 
         pos_slider = strip_comments(slice_between(backdrop, "void backdrop_pos_slider(", "BPTR backdrop_icon_lock("))
-        unlock_at = pos_slider.index("FreeSemaphore(&info->window_lock);")
-        self.assertLess(unlock_at, pos_slider.index("backdrop_scroll_objects("))
-        self.assertLess(unlock_at, pos_slider.index("backdrop_show_objects("))
+        self.assertLess(
+            pos_slider.index("lock_listlock(&info->objects, 0);"),
+            pos_slider.index("GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);"),
+        )
+        self.assertIn("backdrop_scroll_objects_locked(info,", pos_slider)
+        self.assertIn("backdrop_show_objects_locked(info, BDSF_CLEAR);", pos_slider)
+        self.assertLess(
+            pos_slider.index("FreeSemaphore(&info->window_lock);"),
+            pos_slider.index("unlock_listlock(&info->objects);"),
+        )
+        self.assertLess(
+            pos_slider.index("unlock_listlock(&info->objects);"),
+            pos_slider.index("backdrop_finish_scroll_damage(info, damage_window);"),
+        )
 
     def test_backdrop_render_uses_canonical_lock_order_and_recalcs_unlocked(self):
         render = read_source("backdrop_render.c")
 
-        scroll_obj = slice_between(render, "void backdrop_scroll_objects(", "static BOOL backdrop_show_objects_locked(")
+        scroll_locked = strip_comments(
+            slice_between(render, "struct Window *backdrop_scroll_objects_locked(", "void backdrop_finish_scroll_damage(")
+        )
+        self.assertIn("backdrop_show_objects_locked(info, BDSF_NO_CLIP);", scroll_locked)
+        self.assertNotIn("backdrop_show_objects(info, BDSF_NO_CLIP);", scroll_locked)
+        self.assertNotIn("lister_refresh_callback(", scroll_locked)
+        self.assertNotIn("backdrop_idcmp(", scroll_locked)
+
+        scroll_obj = strip_comments(
+            slice_between(render, "void backdrop_scroll_objects(", "BOOL backdrop_show_objects_locked(")
+        )
         self.assertLess(
             scroll_obj.index("lock_listlock(&info->objects, 0);"),
             scroll_obj.index("GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);"),
         )
-        self.assertIn("backdrop_show_objects_locked(info, BDSF_NO_CLIP);", scroll_obj)
-        self.assertNotIn("backdrop_show_objects(info, BDSF_NO_CLIP);", scroll_obj)
         self.assertLess(
             scroll_obj.index("FreeSemaphore(&info->window_lock);"),
             scroll_obj.index("unlock_listlock(&info->objects);"),
         )
+        self.assertLess(
+            scroll_obj.index("unlock_listlock(&info->objects);"),
+            scroll_obj.index("backdrop_finish_scroll_damage(info, damage_window);"),
+        )
 
-        show_locked = slice_between(render, "static BOOL backdrop_show_objects_locked(", "void backdrop_show_objects(")
+        show_locked = slice_between(render, "BOOL backdrop_show_objects_locked(", "void backdrop_show_objects(")
         self.assertNotIn("backdrop_calc_virtual(info);", show_locked)
 
         show_obj = slice_between(render, "void backdrop_show_objects(", "void backdrop_render_object(")
@@ -71,6 +94,8 @@ class ProgramConcurrencyGuardTests(unittest.TestCase):
         entry = slice_between(source, "IPC_EntryCode(rexx_proc)", "BOOL rexx_process_msg(")
         startup_fail = slice_between(entry, "// Do startup", "#if 0")
         self.assertIn("RemPort(rexx_port);", startup_fail)
+        self.assertIn("if (GUI->rexx_proc == ipc)\n\t\t\t\tGUI->rexx_proc = 0;", startup_fail)
+        self.assertLess(startup_fail.index("GUI->rexx_proc = 0;"), startup_fail.index("IPC_Free(ipc);"))
         self.assertIn("IPC_Free(ipc);", startup_fail)
 
         cleanup = slice_between(entry, "flush_port(notify_port);", "IPC_Goodbye(ipc")

@@ -121,6 +121,7 @@ static void run_fixed_dos_launch(MockLaunchState *st, int fail_systemtags, int w
 
 	if (pkt->wait)
 	{
+		msg->command = 1;
 		pkt->in = 0;
 		pkt->out = 0;
 		pkt->exit_reply = msg;
@@ -141,8 +142,7 @@ static void run_fixed_dos_launch(MockLaunchState *st, int fail_systemtags, int w
 		{
 			/* Spawn child that immediately exits (even before this function returns). */
 			assert(pthread_create(&tid, NULL, fast_exit_child, &ctx) == 0);
-			msg->command = 1;
-			msg = NULL; /* Caller waits for launch_exit_code() reply; pkt must not be touched. */
+			msg = NULL; /* Neither pkt nor msg may be touched after launch succeeds. */
 			assert(pthread_join(tid, NULL) == 0);
 		}
 		else
@@ -199,6 +199,7 @@ static void test_launcher_dos_race_and_rollback(void)
 
 		BPTR launch_in = pkt->in;
 		BPTR launch_out = pkt->out;
+		msg.command = 1;
 		pkt->in = 0;
 		pkt->out = 0;
 		pkt->exit_reply = &msg;
@@ -396,38 +397,37 @@ static void sim_backdrop_show_objects(int recalc)
 		sim_backdrop_calc_virtual();
 }
 
-static void sim_backdrop_scroll_objects(void)
+static void sim_backdrop_pos_slider(int realtime, int damaged)
 {
+	int run_damage = 0;
 	lock_objects();
 	lock_window();
-	/* backdrop_show_objects_locked() does not re-acquire either lock */
+	/* offset update and scroll/redraw happen in one critical section */
+	if (realtime && damaged)
+		run_damage = 1;
 	unlock_window();
 	unlock_objects();
-}
-
-static void sim_backdrop_pos_slider(int realtime)
-{
-	lock_window();
-	/* read scrollers and update offset_x/offset_y */
-	unlock_window();
-	if (realtime)
-		sim_backdrop_scroll_objects();
-	else
+	if (run_damage)
+	{
+		/* deferred damage refresh acquires objects.lock without nesting */
+		assert(held_objects == 0 && held_window == 0);
 		sim_backdrop_show_objects(0);
+	}
 }
 
-static void sim_backdrop_scroll(int realtime)
+static void sim_backdrop_scroll(int realtime, int damaged)
 {
 	lock_window();
 	/* update scroller attrs */
 	unlock_window();
-	sim_backdrop_pos_slider(realtime);
+	sim_backdrop_pos_slider(realtime, damaged);
 }
 
 static void test_backdrop_lock_order(void)
 {
-	sim_backdrop_scroll(0);
-	sim_backdrop_scroll(1);
+	sim_backdrop_scroll(0, 0);
+	sim_backdrop_scroll(1, 0);
+	sim_backdrop_scroll(1, 1);
 	sim_backdrop_show_objects(1);
 	assert(held_objects == 0);
 	assert(held_window == 0);

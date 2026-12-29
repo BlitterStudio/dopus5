@@ -61,14 +61,17 @@ class LibraryConcurrencyGuardTests(unittest.TestCase):
         source = read_source("launcher.c")
 
         dos_branch = slice_between(source, "// DOS launch?", "// Workbench launch")
+        cmd_ok_pos = dos_branch.index("msg->command = 1;")
         reg_pos = dos_branch.index("packet->exit_reply = msg;")
         in_clear_pos = dos_branch.index("packet->in = 0;")
         count_pos = dos_branch.index("++data->launch_count;")
         syscmd_pos = dos_branch.index("if (SystemTags(")
 
+        self.assertLess(cmd_ok_pos, reg_pos)
         self.assertLess(reg_pos, syscmd_pos)
         self.assertLess(in_clear_pos, syscmd_pos)
         self.assertLess(count_pos, syscmd_pos)
+        self.assertIn("if (packet->wait)\n\t\t\t\t\t\t\tmsg = 0;", dos_branch)
         self.assertIn("packet->in = launch_in;", dos_branch)
         self.assertIn("packet->out = launch_out;", dos_branch)
         self.assertIn("if (--data->launch_count == 0)\n\t\t\t\t\t\t\t\t--DOpusBase->libBase.lib_OpenCnt;", dos_branch)
