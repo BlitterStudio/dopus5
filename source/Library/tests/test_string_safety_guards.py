@@ -105,6 +105,8 @@ class LibraryStringAndMemoryTests(unittest.TestCase):
         self.assertIn("data->button_rows = rows;", build)
         self.assertIn("if (data->req_dims.fine_dim.Width > max_inner_w + 10)", build)
         self.assertIn("if (rows > data->button_rows)", open_fn)
+        self.assertIn("total_gad_w + ((data->gadget_count - 1) * GAD_X_SPACE) <= data->max_text_width + 4", open_fn)
+        self.assertIn("space = (data->max_text_width + 4 - total_gad_w) / (data->gadget_count - 1);", open_fn)
         self.assertIn("data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - (rows - 1 - r);", open_fn)
         self.assertIn("data->objects[object].fine_dims.Top = -3 - ((rows - 1 - r) * 8);", open_fn)
         self.assertIn("short extra_rows = (data->button_rows > 1) ? (data->button_rows - 1) : 0;", source)

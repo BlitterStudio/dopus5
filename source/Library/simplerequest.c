@@ -299,7 +299,7 @@ BOOL _simplereq_open(simplereq_data *data, void *parent)
 
 		// Initialise button layout metrics
 		{
-			short avail_w, btn_w, row_w, rows, r, max_w = 0;
+			short avail_w, btn_w, row_w, rows, r, max_w = 0, total_gad_w = 0;
 
 			avail_w = (data->window->Width - data->window->BorderLeft - data->window->BorderRight) - 6;
 			if (avail_w < 1)
@@ -313,7 +313,8 @@ BOOL _simplereq_open(simplereq_data *data, void *parent)
 				{
 					short w0 = TextLength(data->window->RPort, data->gadgets[0], strlen(data->gadgets[0])) + GAD_X_EXTRA;
 					short w1 = TextLength(data->window->RPort, data->gadgets[1], strlen(data->gadgets[1])) + GAD_X_EXTRA;
-					if (w0 + GAD_X_SPACE + w1 > avail_w)
+					total_gad_w = w0 + w1;
+					if (total_gad_w + GAD_X_SPACE > avail_w)
 						rows = 2;
 				}
 			}
@@ -322,6 +323,7 @@ BOOL _simplereq_open(simplereq_data *data, void *parent)
 				for (gad = 0, row_w = 0; data->gadgets[gad]; gad++)
 				{
 					btn_w = TextLength(data->window->RPort, data->gadgets[gad], strlen(data->gadgets[gad])) + GAD_X_EXTRA;
+					total_gad_w += btn_w;
 					row_w += (gad > 0 ? GAD_X_SPACE : 0) + btn_w;
 				}
 
@@ -355,7 +357,7 @@ BOOL _simplereq_open(simplereq_data *data, void *parent)
 			}
 
 			// Are all gadgets on one row and smaller than text?
-			if (rows == 1 && data->max_gadget_width < data->max_text_width - 4)
+			if (rows == 1 && total_gad_w < data->max_text_width - 4)
 			{
 				// Go through gadgets, get widest one
 				for (gad = 0, max_w = 0; data->gadgets[gad]; gad++)
@@ -370,7 +372,8 @@ BOOL _simplereq_open(simplereq_data *data, void *parent)
 				{
 					// Use standard size
 					gadsize = max_w;
-					data->max_gadget_width = (gadsize + GAD_X_EXTRA) * data->gadget_count;
+					total_gad_w = (gadsize + GAD_X_EXTRA) * data->gadget_count;
+					data->max_gadget_width = total_gad_w;
 				}
 			}
 
@@ -379,11 +382,11 @@ BOOL _simplereq_open(simplereq_data *data, void *parent)
 			r = 0;
 			row_w = 0;
 
-			// Spacing for single-row layout
+			// Spacing for single-row layout (uses freshly measured total_gad_w)
 			if (rows > 1 || data->gadget_count < 3)
 				space = GAD_X_SPACE;
-			else if (data->max_gadget_width < data->max_text_width - 4)
-				space = (data->max_text_width - data->max_gadget_width + 4) / (data->gadget_count - 1);
+			else if (total_gad_w + ((data->gadget_count - 1) * GAD_X_SPACE) <= data->max_text_width + 4)
+				space = (data->max_text_width + 4 - total_gad_w) / (data->gadget_count - 1);
 			else
 				space = GAD_X_SPACE;
 

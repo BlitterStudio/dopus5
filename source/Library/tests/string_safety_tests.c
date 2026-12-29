@@ -538,6 +538,29 @@ static void test_simplereq_button_reflow(void)
 				assert(left[i] + width[i] <= left[j] || left[j] + width[j] <= left[i]);
 		}
 	}
+
+	/* Case where simple_build plans 2 rows (624 > 622) but _simplereq_open fits 1 row (624 <= 626) */
+	{
+		const int w3[3] = {48 * 8 + gad_x_extra, 12 * 8 + gad_x_extra, 10 * 8 + gad_x_extra};
+		const int build_budget = 640 - 4 - 4 - 10; /* 622px */
+		const int max_text_width = build_budget;   /* wide 76-char message clamped to 622px */
+		const int win_inner_w = build_budget + 10; /* 632px */
+		const int open_avail_w = win_inner_w - 6;  /* 626px */
+		int total_gad_w = w3[0] + w3[1] + w3[2];
+		int single_row_w = total_gad_w + 2 * gad_x_space;
+		int space, l0, l1, l2;
+
+		assert(single_row_w > build_budget && single_row_w <= open_avail_w);
+		assert(total_gad_w + 2 * gad_x_space <= max_text_width + 4);
+		space = (max_text_width + 4 - total_gad_w) / 2;
+		assert(space >= gad_x_space);
+		l0 = 3;
+		l1 = l0 + w3[0] + space;
+		l2 = win_inner_w - 3 - w3[2];
+		assert(l0 + w3[0] + gad_x_space <= l1);
+		assert(l1 + w3[1] + gad_x_space <= l2);
+		assert(l2 + w3[2] <= win_inner_w - 3);
+	}
 }
 
 int main(void)
