@@ -570,98 +570,105 @@ BOOL simple_build(simplereq_data *data)
 	// Initialise dummy rastport
 	InitRastPort(&rp);
 
-	// Try 3 fonts (screen font, default font, topaz)
-	for (font_try = 0; font_try < 3; font_try++)
+	// Compute maximum usable inner width for requester window
 	{
-		short width, len, pos;
-		char *ptr;
+		short max_inner_w = scr->Width - scr->WBorLeft - scr->WBorRight - 10;
+		short text_limit = (max_inner_w > TEXT_X_SPACE) ? (max_inner_w - TEXT_X_SPACE) : max_inner_w;
 
-		// Get font
-		if (font_try == 0)
-			font = scr->RastPort.Font;
-		else if (font_try == 1)
-			font = ((struct GfxBase *)GfxBase)->DefaultFont;
-		else
-			font = topaz_font;
+		if (max_inner_w < 1)
+			max_inner_w = scr->Width;
 
-		// Set font in dummy rastport
-		SetFont(&rp, font);
-
-		// Initialise counts
-		data->text_lines = 0;
-		data->max_text_width = 0;
-
-		// Get max text width and number of lines
-		for (pos = 0, len = 0, ptr = simple->message;; pos++)
+		// Try 3 fonts (screen font, default font, topaz)
+		for (font_try = 0; font_try < 3; font_try++)
 		{
-			// End of a line?
-			if (simple->message[pos] == '\0' || simple->message[pos] == '\n')
+			short width, len, pos, gad_total, gad_spacing;
+			char *ptr;
+
+			// Get font
+			if (font_try == 0)
+				font = scr->RastPort.Font;
+			else if (font_try == 1)
+				font = ((struct GfxBase *)GfxBase)->DefaultFont;
+			else
+				font = topaz_font;
+
+			// Set font in dummy rastport
+			SetFont(&rp, font);
+
+			// Initialise counts
+			data->text_lines = 0;
+			data->max_text_width = 0;
+			data->max_gadget_width = 0;
+
+			// Get max text width and number of lines
+			for (pos = 0, len = 0, ptr = simple->message;; pos++)
 			{
-				// Get text width
-				width = TextLength(&rp, ptr, len);
+				// End of a line?
+				if (simple->message[pos] == '\0' || simple->message[pos] == '\n')
+				{
+					// Get text width
+					width = TextLength(&rp, ptr, len);
 
-				// See if this is the longest line
-				if (width > data->max_text_width)
-					data->max_text_width = width;
+					// See if this is the longest line
+					if (width > data->max_text_width)
+						data->max_text_width = width;
 
-				// Reset length, increment line count
-				len = 0;
-				ptr = simple->message + pos + 1;
-				++data->text_lines;
+					// Reset length, increment line count
+					len = 0;
+					ptr = simple->message + pos + 1;
+					++data->text_lines;
 
-				// End of text?
-				if (simple->message[pos] == '\0')
-					break;
+					// End of text?
+					if (simple->message[pos] == '\0')
+						break;
+				}
+
+				// Otherwise, increment length
+				else
+					len++;
 			}
 
-			// Otherwise, increment length
-			else
-				len++;
+			// Measure gadgets with the same candidate font
+			for (count = 0; simple->gadgets[count]; count++)
+			{
+				width = TextLength(&rp, simple->gadgets[count], strlen(simple->gadgets[count]));
+				data->max_gadget_width += width + GAD_X_EXTRA;
+			}
+			data->gadget_count = count;
+			gad_spacing = (count > 1) ? ((count - 1) * GAD_X_SPACE) : 0;
+			gad_total = data->max_gadget_width + gad_spacing;
+
+			// Will both text and gadgets fit on screen?
+			if (data->max_text_width <= text_limit && gad_total <= max_inner_w)
+				break;
 		}
 
-		// Will fit in screen?
-		if (data->max_text_width < scr->Width - TEXT_X_SPACE)
-			break;
+		// Add space to text
+		if (data->max_text_width > text_limit)
+			data->max_text_width = max_inner_w;
+		else
+			data->max_text_width += TEXT_X_SPACE;
+
+		// Save font to use
+		simple->font = font;
+
+		// Unlock public screen
+		if (pub)
+			UnlockPubScreen(0, pub);
+
+		// Are gadgets bigger than text?
+		if (count > 1 && data->max_gadget_width + ((count - 1) * GAD_X_SPACE) > data->max_text_width)
+		{
+			// Add spacing between gadgets
+			data->max_gadget_width += ((count - 1) * GAD_X_SPACE);
+		}
+
+		// Calculate window width, clamped so CalcWindowDims cannot reject it
+		data->req_dims.fine_dim.Width =
+			10 + ((data->max_text_width > data->max_gadget_width) ? data->max_text_width : data->max_gadget_width);
+		if (data->req_dims.fine_dim.Width > max_inner_w + 10)
+			data->req_dims.fine_dim.Width = max_inner_w + 10;
 	}
-
-	// Add space to text
-	if (data->max_text_width >= scr->Width - TEXT_X_SPACE)
-		data->max_text_width = scr->Width;
-	else
-		data->max_text_width += TEXT_X_SPACE;
-
-	// Save font to use
-	simple->font = font;
-
-	// Unlock public screen
-	if (pub)
-		UnlockPubScreen(0, pub);
-
-	// Count gadgets
-	for (count = 0; simple->gadgets[count]; count++)
-	{
-		short width;
-
-		// Get width of gadget text
-		width = TextLength(&rp, simple->gadgets[count], strlen(simple->gadgets[count]));
-
-		// Add to total gadget width
-		data->max_gadget_width += width + GAD_X_EXTRA;
-	}
-
-	// Save count
-	data->gadget_count = count;
-
-	// Are gadgets bigger than text?
-	if (data->max_gadget_width + ((count - 1) * GAD_X_SPACE) > data->max_text_width)
-	{
-		// Add spacing between gadgets
-		data->max_gadget_width += ((count - 1) * GAD_X_SPACE);
-	}
-
-	// Calculate window width
-	data->req_dims.fine_dim.Width =
-		10 + ((data->max_text_width > data->max_gadget_width) ? data->max_text_width : data->max_gadget_width);
 
 	// Height is number of text lines plus one line for gadgets
 	data->req_dims.char_dim.Height = data->text_lines + 1;
