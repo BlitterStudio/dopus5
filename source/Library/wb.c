@@ -985,8 +985,10 @@ APTR LIBFUNC L_LockAppList(REG(a6, struct MyLibrary *libbase))
 	// Get a lock on the list
 	L_GetSemaphore(&wb_data->patch_lock, SEMF_SHARED, 0);
 
-	// Increment lock count
+	// Increment lock count atomically (held under shared lock)
+	Forbid();
 	++wb_data->lock_count;
+	Permit();
 
 	// Return indicates start of list
 	return wb_data;
@@ -1044,14 +1046,20 @@ void LIBFUNC L_UnlockAppList(REG(a6, struct MyLibrary *libbase))
 	// Get Workbench data pointer
 	wb_data = &((struct LibData *)libbase->ml_UserData)->wb_data;
 
-	// Check it's locked
-	if (wb_data->lock_count > 0)
+	// Check and decrement lock count atomically before releasing
 	{
-		// Unlock the list
-		L_FreeSemaphore(&wb_data->patch_lock);
+		BOOL unlock = FALSE;
 
-		// Decrement lock count
-		--wb_data->lock_count;
+		Forbid();
+		if (wb_data->lock_count > 0)
+		{
+			--wb_data->lock_count;
+			unlock = TRUE;
+		}
+		Permit();
+
+		if (unlock)
+			L_FreeSemaphore(&wb_data->patch_lock);
 	}
 }
 

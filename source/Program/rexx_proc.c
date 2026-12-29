@@ -98,7 +98,20 @@ IPC_EntryCode(rexx_proc)
 		FreeTimer(timer);
 		DeleteMsgPort(notify_port);
 		DeleteMsgPort(GUI->rexx_app_port);
+		GUI->rexx_app_port = 0;
 		DeleteMsgPort(reply_port);
+		if (ipc)
+		{
+			if ((rexx_port = (struct MsgPort *)IPCDATA(ipc)))
+			{
+				Forbid();
+				RemPort(rexx_port);
+				flush_port(rexx_port);
+				Permit();
+				DeleteMsgPort(rexx_port);
+			}
+			IPC_Free(ipc);
+		}
 		return;
 	}
 
@@ -362,7 +375,17 @@ IPC_EntryCode(rexx_proc)
 	DeleteMsgPort(reply_port);
 	flush_port(notify_port);
 	DeleteMsgPort(notify_port);
+	// Drain any pending app messages before deleting the port
+	while ((amsg = (struct AppMessage *)GetMsg(GUI->rexx_app_port)))
+	{
+		if (amsg->am_Message.mn_Node.ln_Type == NT_REPLYMSG &&
+			amsg->am_Message.mn_Length == sizeof(struct IntuiMessage))
+			FreeVec(amsg);
+		else
+			ReplyAppMessage((DOpusAppMessage *)amsg);
+	}
 	DeleteMsgPort(GUI->rexx_app_port);
+	GUI->rexx_app_port = 0;
 
 	// Send goodbye message
 	IPC_Goodbye(ipc, &main_ipc, 0);
@@ -785,7 +808,10 @@ BOOL rexx_send_msg(struct MinList *list, IPCMessage **imsg, struct MsgPort *port
 
 	// Need to free message if not sent
 	if (!rexx)
+	{
 		FreeRexxMsgEx(msg);
+		return 0;
+	}
 
 	// Wait for reply?
 	if ((*imsg)->flags)

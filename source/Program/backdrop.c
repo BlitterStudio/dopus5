@@ -876,6 +876,7 @@ void backdrop_calc_virtual_size(BackdropInfo *info, struct Rectangle *rect)
 void backdrop_scroll(BackdropInfo *info, short dx, short dy)
 {
 	short old_x, old_y;
+	BOOL need_pos = FALSE;
 
 	// Lock window
 	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
@@ -940,20 +941,22 @@ void backdrop_scroll(BackdropInfo *info, short dx, short dy)
 
 			// Need to scroll?
 			if (old_x != info->offset_x || old_y != info->offset_y)
-			{
-				backdrop_pos_slider(info, SLIDER_HORZ | SLIDER_VERT);
-			}
+				need_pos = TRUE;
 		}
 	}
 
-	// Unlock window
+	// Unlock window before calling backdrop_pos_slider() to preserve lock ordering
 	FreeSemaphore(&info->window_lock);
+
+	if (need_pos)
+		backdrop_pos_slider(info, SLIDER_HORZ | SLIDER_VERT);
 }
 
 // Position from sliders
 void backdrop_pos_slider(BackdropInfo *info, short which)
 {
-	short old_x, old_y;
+	short old_x, old_y, dx = 0, dy = 0;
+	BOOL need_update = FALSE, realtime = FALSE;
 	IPTR pos;
 
 	// Lock window
@@ -988,24 +991,26 @@ void backdrop_pos_slider(BackdropInfo *info, short which)
 		// Has position changed?
 		if (old_x != info->offset_x || old_y != info->offset_y)
 		{
-			// Real-time icon scrolling?
-			if (environment->env->display_options & DISPOPTF_REALTIME_SCROLL)
-			{
-				// Scroll
-				backdrop_scroll_objects(info, info->offset_x - old_x, info->offset_y - old_y);
-			}
-
-			// Normal
-			else
-			{
-				// Refresh
-				backdrop_show_objects(info, BDSF_CLEAR);
-			}
+			dx = info->offset_x - old_x;
+			dy = info->offset_y - old_y;
+			realtime = (environment->env->display_options & DISPOPTF_REALTIME_SCROLL) != 0;
+			need_update = TRUE;
 		}
 	}
 
-	// Unlock window
+	// Unlock window before acquiring objects.lock inside scroll/show helpers
 	FreeSemaphore(&info->window_lock);
+
+	if (need_update)
+	{
+		// Real-time icon scrolling?
+		if (realtime)
+			backdrop_scroll_objects(info, dx, dy);
+
+		// Normal
+		else
+			backdrop_show_objects(info, BDSF_CLEAR);
+	}
 }
 
 // Return a lock on an icon

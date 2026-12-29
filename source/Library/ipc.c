@@ -146,8 +146,8 @@ int LIBFUNC L_IPC_Startup(REG(a0, IPCData *ipc), REG(a1, APTR data), REG(a2, str
 	IPCMessage startup;
 
 	// If no message port supplied, create one
-	if (!reply)
-		port = reply = CreateMsgPort();
+	if (!reply && !(port = reply = CreateMsgPort()))
+		return 0;
 
 	// Fill out startup message
 	startup.msg.mn_ReplyPort = reply;
@@ -347,7 +347,11 @@ IPTR LIBFUNC L_IPC_Command(REG(a0, IPCData *ipc),
 	if (reply == REPLY_NO_PORT_IPC)
 	{
 		// Create message port
-		port = CreateMsgPort();
+		if (!(port = CreateMsgPort()))
+		{
+			L_FreeMemH(msg);
+			return 0;
+		}
 
 		// Use as reply port
 		msg->msg.mn_ReplyPort = port;

@@ -151,6 +151,7 @@ PATCHED_1(long, LIBFUNC L_PatchedDeleteFile, d1, char *, name)
 		// Failed?
 		if (!res)
 		{
+			FreeVec(buf);
 			atomic_dec(&usecount[WB_PATCH_DELETEFILE]);
 			return 0;
 		}
@@ -841,9 +842,12 @@ PATCHED_1(BOOL, LIBFUNC L_PatchedClose, d1, BPTR, file)
 		// Get data pointer
 		data = (struct LibData *)libbase->ml_UserData;
 
-		// If this is the 'last' file, clear pointer
+		// If this is the 'last' file, clear pointer under file_list.lock
+		// so a concurrent L_PatchedWrite() cannot overwrite it after close
+		ObtainSemaphore(&data->file_list.lock);
 		if (data->last_file == file)
 			data->last_file = 0;
+		ReleaseSemaphore(&data->file_list.lock);
 
 		// Is file not interactive (ie a filesystem)?
 		if (!IsInteractive(file))
@@ -978,12 +982,13 @@ PATCHED_3(LONG, LIBFUNC L_PatchedWrite, d1, BPTR, file, d2, void *, wdata, d3, L
 				// Set 'written' flag
 				handle->fhw_Flags |= FHWF_WRITTEN;
 
+				// Remember this file while still holding file_list.lock so
+				// L_PatchedClose() cannot leave a stale closed BPTR cached
+				data->last_file = file;
+
 				// Unlock the list
 				ReleaseSemaphore(&data->file_list.lock);
 			}
-
-			// Remember this file
-			data->last_file = file;
 		}
 
 		// Write data

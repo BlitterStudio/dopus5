@@ -276,10 +276,13 @@ static void backdrop_draw_over(BackdropInfo *info, BackdropObject *object, UWORD
 		DisposeRegion(region);
 }
 
+static BOOL backdrop_show_objects_locked(BackdropInfo *info, UWORD flags);
+
 // Scroll the icons
 void backdrop_scroll_objects(BackdropInfo *info, short off_x, short off_y)
 {
-	// Lock window
+	// Lock backdrop list, then window (canonical order across all drawing paths)
+	lock_listlock(&info->objects, 0);
 	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
 
 	// Window open?
@@ -413,8 +416,8 @@ void backdrop_scroll_objects(BackdropInfo *info, short off_x, short off_y)
 		// Manual refresh?
 		if (!damage)
 		{
-			// Refresh
-			backdrop_show_objects(info, BDSF_NO_CLIP);
+			// Refresh (objects.lock and window_lock are already held)
+			backdrop_show_objects_locked(info, BDSF_NO_CLIP);
 
 			// Remove clip region
 			InstallClipRegion(info->window->WLayer, 0);
@@ -448,24 +451,21 @@ void backdrop_scroll_objects(BackdropInfo *info, short off_x, short off_y)
 		}
 	}
 
-	// Unlock window
+	// Unlock window and backdrop list
 	FreeSemaphore(&info->window_lock);
+	unlock_listlock(&info->objects);
 }
 
-// Show the backdrop objects
-void backdrop_show_objects(BackdropInfo *info, UWORD flags)
+// Show the backdrop objects (caller must hold info->objects.lock and info->window_lock)
+static BOOL backdrop_show_objects_locked(BackdropInfo *info, UWORD flags)
 {
 	BackdropObject *object;
-
-	// Lock backdrop list
-	lock_listlock(&info->objects, 0);
-
-	// Lock window
-	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
+	BOOL was_open = FALSE;
 
 	// Window open?
 	if (info->window)
 	{
+		was_open = TRUE;
 		// Are we in a refresh?
 		if (flags & BDSF_IN_REFRESH)
 		{
@@ -605,17 +605,30 @@ void backdrop_show_objects(BackdropInfo *info, UWORD flags)
 		// Remove clip region
 		else if (!(flags & BDSF_NO_CLIP) && info->clip_region)
 			InstallClipRegion(info->window->WLayer, 0);
-
-		// Update virtual size
-		if (flags & BDSF_RECALC)
-			backdrop_calc_virtual(info);
 	}
 
-	// Unlock window
-	FreeSemaphore(&info->window_lock);
+	return was_open;
+}
 
-	// Unlock backdrop list
+// Show the backdrop objects
+void backdrop_show_objects(BackdropInfo *info, UWORD flags)
+{
+	BOOL was_open;
+
+	// Lock backdrop list, then window
+	lock_listlock(&info->objects, 0);
+	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
+
+	was_open = backdrop_show_objects_locked(info, flags);
+
+	// Unlock window and backdrop list before recalculating virtual size
+	// so backdrop_calc_virtual() does not nest locks or trigger slider
+	// scrolling while objects.lock is still held
+	FreeSemaphore(&info->window_lock);
 	unlock_listlock(&info->objects);
+
+	if (was_open && (flags & BDSF_RECALC))
+		backdrop_calc_virtual(info);
 }
 
 // Render an object to the main window
