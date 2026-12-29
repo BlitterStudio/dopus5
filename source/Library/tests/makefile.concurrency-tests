@@ -1,0 +1,22 @@
+# Directory Opus 5
+# Host unit tests for concurrency, deadlock, and race condition fixes
+
+CC ?= cc
+CFLAGS ?= -Wall -Wextra -Werror -pthread -fsanitize=address,undefined
+TEST_BUILD_DIR ?= /tmp/dopus5-concurrency-tests
+
+CONCURRENCY_TEST := $(TEST_BUILD_DIR)/concurrency_tests
+
+.PHONY: test clean
+
+test: $(CONCURRENCY_TEST)
+	$(CONCURRENCY_TEST)
+
+$(CONCURRENCY_TEST): tests/concurrency_tests.c | $(TEST_BUILD_DIR)
+	$(CC) $(CFLAGS) tests/concurrency_tests.c -o $@
+
+$(TEST_BUILD_DIR):
+	mkdir -p $@
+
+clean:
+	$(RM) $(CONCURRENCY_TEST)
