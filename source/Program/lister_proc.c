@@ -90,7 +90,10 @@ IPC_StartupCode(lister_init, Lister *, lister, static)
 
 	// Allocate initial buffer
 	if (!(lister->cur_buffer = lister_get_empty_buffer()) && !(lister->cur_buffer = lister_new_buffer(lister)))
+	{
+		unlock_listlock(&GUI->buffer_list);
 		return 0;
+	}
 	lister->cur_buffer->buf_CurrentLister = lister;
 
 	// Unlock buffer list

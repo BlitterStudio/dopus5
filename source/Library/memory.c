@@ -48,18 +48,33 @@ void *LIBFUNC L_NewMemHandle(REG(d0, ULONG puddle_size), REG(d1, ULONG thresh_si
 	handle->check_val = (IPTR)handle;
 
 	// Want pooling?
-	if (puddle_size > 0)
+	if (puddle_size > 0 && thresh_size > 0)
 	{
-		long thresh_count;
+		ULONG thresh_count;
+		ULONG header_size = 3 * sizeof(IPTR);
 
 		// Calculate number of "thresholds" in the puddle size
 		thresh_count = UDivMod32(puddle_size, thresh_size);
 
-		// Increment thresh size by size of allocation headers
-		thresh_size += 3 * sizeof(IPTR);
+		// Guard against ULONG overflow when adding allocation header overhead
+		if (thresh_size > (ULONG)-1 - header_size ||
+			(thresh_count > 0 && (header_size > (ULONG)-1 / thresh_count ||
+								  puddle_size > (ULONG)-1 - (header_size * thresh_count))))
+		{
+			puddle_size = 0;
+		}
+		else
+		{
+			// Increment thresh size by size of allocation headers
+			thresh_size += header_size;
 
-		// Increment puddle size by size of allocation headers
-		puddle_size += 3 * sizeof(IPTR) * thresh_count;
+			// Increment puddle size by size of allocation headers
+			puddle_size += header_size * thresh_count;
+		}
+	}
+	else
+	{
+		puddle_size = 0;
 	}
 
 	// Initialise handle
@@ -98,15 +113,30 @@ void LIBFUNC L_FreeMemHandle(REG(a0, MemHandle *handle))
 	// Valid handle?
 	if (handle)
 	{
+		BOOL locked = (handle->flags & MEMHF_LOCK) ? TRUE : FALSE;
+
+		// Lock if necessary
+		if (locked)
+			ObtainSemaphore(&handle->lock);
+
+		// Invalidate check value and prevent pool recreation during teardown
+		handle->check_val = 0;
+		handle->puddle_size = 0;
+
 		// Did the handle have a memory pool?
 		if (handle->pool_header)
 		{
 			DeletePool(handle->pool_header);
+			handle->pool_header = 0;
 		}
 
 		// Otherwise, free all memory allocations
 		else
 			L_ClearMemHandle(handle);
+
+		// Unlock if necessary
+		if (locked)
+			ReleaseSemaphore(&handle->lock);
 
 		// Free the handle
 		FreeVec(handle);
@@ -202,8 +232,12 @@ void *LIBFUNC L_AllocMemH(REG(a0, MemHandle *handle), REG(d0, ULONG size))
 	register IPTR *mem;
 
 	// Get size to allocate (size rounded up plus 2 longwords)
-	size = (size + sizeof(IPTR) - 1) & ~(sizeof(IPTR) - 1);
-	size += 2 * sizeof(IPTR);
+	{
+		ULONG aligned = (size + sizeof(IPTR) - 1) & ~(sizeof(IPTR) - 1);
+		if (aligned < size || aligned > (ULONG)-1 - 2 * sizeof(IPTR))
+			return 0;
+		size = aligned + 2 * sizeof(IPTR);
+	}
 
 	// If no handle supplied, use AllocMem()
 	if (!handle)
@@ -244,6 +278,14 @@ void *LIBFUNC L_AllocMemH(REG(a0, MemHandle *handle), REG(d0, ULONG size))
 		// No memory pool
 		else
 		{
+			// Guard against overflow when adding MinNode overhead
+			if (size > (ULONG)-1 - sizeof(struct MinNode))
+			{
+				if (handle->flags & MEMHF_LOCK)
+					ReleaseSemaphore(&handle->lock);
+				return 0;
+			}
+
 			// Need extra storage for a MinNode
 			size += sizeof(struct MinNode);
 

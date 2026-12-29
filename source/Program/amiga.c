@@ -4,6 +4,9 @@ int stccpy(char *p, const char *q, int n)
 {
 	char *t = p;
 
+	if (!p || n <= 0)
+		return 0;
+
 	while ((*p++ = *q++) && --n > 0)
 	{
 	};

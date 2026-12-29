@@ -419,7 +419,7 @@ void key_finder(IPCData *ipc)
 							char line[512];
 
 							// Read lines from file
-							while (ReadBufLine(in, line, 512) >= 0)
+							while (ReadBufLine(in, line, sizeof(line) - 1) >= 0)
 							{
 								// Add node to function list
 								Att_NewNode(func_list, line, 0, 0);

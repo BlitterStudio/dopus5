@@ -142,22 +142,29 @@ UWORD LIBFUNC L_RandomDopus(REG(d0, int limit))
 
 void LIBFUNC L_BtoCStr(REG(a0, BSTR bstr), REG(a1, char *cstr), REG(d0, int len))
 {
-	int length = len;
+	int length;
 	int size;
-#ifdef __AROS__
-	char *string = AROS_BSTR_ADDR(bstr);
-#else
-	char *string = (char *)(bstr << 2);
-#endif
+	char *string;
 
-	length--;
+	if (!cstr || len <= 0)
+		return;
+
+	if (!bstr)
+	{
+		*cstr = 0;
+		return;
+	}
+
+	length = len - 1;
 #ifdef __AROS__
+	string = AROS_BSTR_ADDR(bstr);
 	size = AROS_BSTR_strlen(bstr);
 #else
+	string = (char *)(bstr << 2);
 	size = *((UBYTE *)string);
 	string++;
 #endif
-	if (size < len)
+	if (size < length)
 		length = size;
 	for (size = 0; size < length; size++)
 		*(cstr++) = *(string++);

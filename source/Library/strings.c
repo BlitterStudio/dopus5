@@ -27,10 +27,14 @@ BOOL LIBFUNC L_StrCombine(REG(a0, char *buf), REG(a1, char *one), REG(a2, char *
 {
 	register int a;
 
+	if (!buf || lim <= 0)
+		return 0;
+
 	a = strlen(one);
 	if (a >= lim)
 		a = lim - 1;
-	strncpy(buf, one, a);
+	if (a > 0)
+		strncpy(buf, one, a);
 	buf[a] = 0;
 	return (L_StrConcat(buf, two, lim));
 }
@@ -39,12 +43,21 @@ BOOL LIBFUNC L_StrConcat(REG(a0, char *buf), REG(a1, char *cat), REG(d0, int lim
 {
 	register int a, b;
 
+	if (!buf || lim <= 0)
+		return 0;
+
 	a = strlen(cat);
 	b = strlen(buf);
 	--lim;
-	if (a + b < lim)
+	if (b > lim)
 	{
-		strncpy(&buf[b], cat, a);
+		buf[lim] = 0;
+		return 0;
+	}
+	if (a < lim - b)
+	{
+		if (a > 0)
+			strncpy(&buf[b], cat, a);
 		buf[b + a] = 0;
 		return (1);
 	}

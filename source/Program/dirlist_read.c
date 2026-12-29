@@ -45,6 +45,7 @@ Lister *read_new_lister(char *path, Lister *parent, UWORD qual)
 	{
 		IPCData *ipc;
 		Lister *lister = 0;
+		BOOL found = FALSE;
 
 		// Lock lister list
 		lock_listlock(&GUI->lister_list, FALSE);
@@ -56,10 +57,12 @@ Lister *read_new_lister(char *path, Lister *parent, UWORD qual)
 			lister = IPCDATA(ipc);
 
 			// Is this lister what we're after?
-			if (stricmp(lister->cur_buffer->buf_Path, path) == 0 && !(lister->flags & LISTERF_BUSY))
+			if (lister && lister->cur_buffer &&
+				stricmp(lister->cur_buffer->buf_Path, path) == 0 && !(lister->flags & LISTERF_BUSY))
 			{
 				// Activate this window
 				IPC_Command(ipc, IPC_ACTIVATE, 0, (APTR)1, 0, 0);
+				found = TRUE;
 				break;
 			}
 		}
@@ -68,7 +71,7 @@ Lister *read_new_lister(char *path, Lister *parent, UWORD qual)
 		unlock_listlock(&GUI->lister_list);
 
 		// Get one?
-		if (ipc->node.mln_Succ)
+		if (found)
 			return lister;
 	}
 
@@ -88,7 +91,7 @@ Lister *read_new_lister(char *path, Lister *parent, UWORD qual)
 			UnLock(lock);
 		}
 		else
-			strcpy(fullpath, path);
+			stccpy(fullpath, path, sizeof(fullpath));
 
 		// Get position
 		pos = GetListerPosition(

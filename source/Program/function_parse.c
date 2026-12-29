@@ -1663,7 +1663,7 @@ void function_build_default(FunctionHandle *handle, char *def_string, char *buff
 	for (str_pos = 0, buf_pos = 0; str_pos < len && buf_pos < 511; str_pos++)
 	{
 		// [] sequence?
-		if (def_string[str_pos] == '[' && def_string[str_pos + 2] == ']')
+		if (str_pos + 2 < len && def_string[str_pos] == '[' && def_string[str_pos + 2] == ']')
 		{
 			BOOL valid = 1;
 			char *ptr;
@@ -1673,23 +1673,23 @@ void function_build_default(FunctionHandle *handle, char *def_string, char *buff
 			{
 			// Pathname
 			case 'f':
-				strncpy(&buffer[buf_pos], handle->last_filename, 511 - buf_pos);
+				stccpy(&buffer[buf_pos], handle->last_filename, 512 - buf_pos);
 				break;
 
 			// Filename
 			case 'o':
 				if ((ptr = FilePart(handle->last_filename)))
-					strncpy(&buffer[buf_pos], ptr, 511 - buf_pos);
+					stccpy(&buffer[buf_pos], ptr, 512 - buf_pos);
 				break;
 
 			// Source
 			case 's':
-				strncpy(&buffer[buf_pos], handle->source_path, 511 - buf_pos);
+				stccpy(&buffer[buf_pos], handle->source_path, 512 - buf_pos);
 				break;
 
 			// Destination
 			case 'd':
-				strncpy(&buffer[buf_pos], handle->dest_path, 511 - buf_pos);
+				stccpy(&buffer[buf_pos], handle->dest_path, 512 - buf_pos);
 				break;
 
 			// Other

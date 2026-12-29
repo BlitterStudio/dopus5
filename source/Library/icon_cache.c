@@ -107,7 +107,7 @@ struct DiskObject *LIBFUNC L_GetCachedDefDiskObject(REG(d0, long type), REG(a6, 
 		}
 
 #ifdef __AROS__
-		if (icon->do_Type != type)
+		if (icon && icon->do_Type != type)
 			icon->do_Type = type;
 #endif
 
@@ -171,7 +171,10 @@ void LIBFUNC L_FreeCachedDiskObject(REG(a0, struct DiskObject *icon), REG(a6, st
 
 						// Free original icon
 						if (image->ilbm)
+						{
 							L_FreeDiskObjectCopy((struct DiskObject *)image->ilbm, libbase);
+							image->ilbm = 0;
+						}
 
 						// Free entry
 						free_image(image);
@@ -323,7 +326,11 @@ struct DiskObject *LIBFUNC L_GetCachedDiskObject(REG(a0, char *name),
 		struct Image *im;
 
 		// Get image pointer
-		im = (struct Image *)icon->do_Gadget.GadgetRender;
+		if (!(im = (struct Image *)icon->do_Gadget.GadgetRender))
+		{
+			L_FreeSemaphore(&image_lock);
+			return icon;
+		}
 
 		// Add entry to image list
 		if (!(image = new_image(im->Width, im->Height, im->Depth)) ||

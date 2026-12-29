@@ -140,13 +140,18 @@ void flush_port(struct MsgPort *port)
 }
 
 // Replace the beginning of a string
-BOOL strreplace(char *string, char *old_part, char *new_part, BOOL path)
+BOOL strreplace(char *string, char *old_part, char *new_part, BOOL path, int buf_size)
 {
 	short old_part_len;
 	char *tempbuf = 0;
 
+	if (!string || !old_part || !new_part || buf_size <= 0)
+		return 0;
+
 	// Get length of old part to replace
 	old_part_len = strlen(old_part);
+	if (old_part_len == 0)
+		return 0;
 
 	// See if string matches old part at the start
 	if (strnicmp(string, old_part, old_part_len) != 0)
@@ -157,24 +162,24 @@ BOOL strreplace(char *string, char *old_part, char *new_part, BOOL path)
 		return 0;
 
 	// See if string is longer than the old part
-	if (strlen(string) > old_part_len)
+	if (strlen(string) > (size_t)old_part_len)
 	{
 		// Allocate temporary buffer
-		if ((tempbuf = AllocVec(strlen(string + old_part_len) + 1, 0)))
-		{
-			// Store remainder of string
-			strcpy(tempbuf, string + old_part_len);
-		}
+		if (!(tempbuf = AllocVec(strlen(string + old_part_len) + 1, 0)))
+			return 0;
+
+		// Store remainder of string
+		strcpy(tempbuf, string + old_part_len);
 	}
 
-	// Copy new part into string buffer
-	strcpy(string, new_part);
+	// Copy new part into string buffer safely
+	stccpy(string, new_part, buf_size);
 
 	// Any remainder?
 	if (tempbuf)
 	{
 		// Add remainder and free buffer
-		strcat(string, tempbuf);
+		StrConcat(string, tempbuf, buf_size);
 		FreeVec(tempbuf);
 	}
 
@@ -234,25 +239,28 @@ long prot_from_string(char *buf)
 // Get network protection value from a string
 long netprot_from_string(char *buf)
 {
+	static const char keys[] = "rwedrwed";
+	static const long bits[8] = {
+		FIBF_GRP_READ,
+		FIBF_GRP_WRITE,
+		FIBF_GRP_EXECUTE,
+		FIBF_GRP_DELETE,
+		FIBF_OTR_READ,
+		FIBF_OTR_WRITE,
+		FIBF_OTR_EXECUTE,
+		FIBF_OTR_DELETE,
+	};
 	long protection = 0;
+	short a;
 
-	// Manual conversion
-	if (buf[0] == 'r')
-		protection |= FIBF_GRP_READ;
-	if (buf[1] == 'w')
-		protection |= FIBF_GRP_WRITE;
-	if (buf[2] == 'e')
-		protection |= FIBF_GRP_EXECUTE;
-	if (buf[3] == 'd')
-		protection |= FIBF_GRP_DELETE;
-	if (buf[4] == 'r')
-		protection |= FIBF_OTR_READ;
-	if (buf[5] == 'w')
-		protection |= FIBF_OTR_WRITE;
-	if (buf[6] == 'e')
-		protection |= FIBF_OTR_EXECUTE;
-	if (buf[7] == 'd')
-		protection |= FIBF_OTR_DELETE;
+	if (!buf)
+		return 0;
+
+	for (a = 0; a < 8 && buf[a]; a++)
+	{
+		if (buf[a] == keys[a])
+			protection |= bits[a];
+	}
 
 	return protection;
 }
@@ -640,16 +648,23 @@ struct Window *WhichWindow(struct Screen *screen, short x, short y, unsigned sho
 // See if a path is just a device
 BOOL isdevice(char *path)
 {
-	if (path[strlen(path) - 1] == ':')
+	size_t len;
+
+	if (!path || !(len = strlen(path)))
+		return 0;
+	if (path[len - 1] == ':')
 		return 1;
 	return 0;
 }
 
 // Get final path from a pathname
-void final_path(char *path, char *buf)
+void final_path(char *path, char *buf, short buf_size)
 {
 	char *ptr, *end_ptr;
 	short len;
+
+	if (!buf || buf_size <= 0)
+		return;
 
 	// Empty or null string?
 	if (!path || !*path)
@@ -697,8 +712,12 @@ void final_path(char *path, char *buf)
 
 	// Copy into buffer
 	len = end_ptr - ptr + 1;
-	strncpy(buf, ptr, len);
-	buf[len] = 0;
+	if (len >= buf_size)
+		len = buf_size - 1;
+	if (len > 0)
+		stccpy(buf, ptr, len + 1);
+	else
+		*buf = 0;
 }
 
 // Get pointer to function label
@@ -822,16 +841,15 @@ struct Library *OpenModule(char *name)
 	if (!known_module || !(lib = OpenLibrary(name, ver)))
 	{
 		// Build name in program modules directory
-		strcpy(buf, "PROGDIR:Modules/");
-		strcat(buf, name);
+		if (StrCombine(buf, "PROGDIR:Modules/", name, sizeof(buf)))
+			lib = OpenLibrary(buf, ver);
 
 		// Open library
-		if (!(lib = OpenLibrary(buf, ver)))
+		if (!lib)
 		{
 			// Fall back to the DOpus5: assign
-			strcpy(buf, "DOpus5:Modules/");
-			strcat(buf, name);
-			lib = OpenLibrary(buf, ver);
+			if (StrCombine(buf, "DOpus5:Modules/", name, sizeof(buf)))
+				lib = OpenLibrary(buf, ver);
 		}
 	}
 
@@ -842,14 +860,13 @@ struct Library *OpenModule(char *name)
 		// The FTP worker keeps itself resident with an unversioned open, so mirror that here.
 		if (!(lib = OpenLibrary(name, 0)))
 		{
-			strcpy(buf, "PROGDIR:Modules/");
-			strcat(buf, name);
-
-			if (!(lib = OpenLibrary(buf, 0)))
-			{
-				strcpy(buf, "DOpus5:Modules/");
-				strcat(buf, name);
+			if (StrCombine(buf, "PROGDIR:Modules/", name, sizeof(buf)))
 				lib = OpenLibrary(buf, 0);
+
+			if (!lib)
+			{
+				if (StrCombine(buf, "DOpus5:Modules/", name, sizeof(buf)))
+					lib = OpenLibrary(buf, 0);
 			}
 		}
 	}

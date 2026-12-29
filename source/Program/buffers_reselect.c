@@ -40,9 +40,15 @@ void MakeReselect(ReselectionData *data, DirBuffer *buffer, ULONG flags)
 	// Free existing reselection list
 	ClearMemHandle(data->memory);
 	NewList((struct List *)&data->files);
+	data->buffer = 0;
+	data->top_name = 0;
 
 	// Invalid buffer, or a custom list?
 	if (!buffer || list_is_custom(buffer))
+		return;
+
+	// Allocate memory pool
+	if (!data->memory && !(data->memory = NewMemHandle(2048, 300, MEMF_CLEAR)))
 		return;
 
 	// Store buffer settings
@@ -50,10 +56,6 @@ void MakeReselect(ReselectionData *data, DirBuffer *buffer, ULONG flags)
 	data->v_offset = buffer->buf_VertOffset;
 	data->h_offset = buffer->buf_HorizOffset;
 	data->flags = flags;
-
-	// Allocate memory pool
-	if (!data->memory && !(data->memory = NewMemHandle(2048, 300, MEMF_CLEAR)))
-		return;
 
 	// Go through file list
 	for (entry = (DirEntry *)buffer->entry_list.mlh_Head, count = 0; entry->de_Node.dn_Succ;)
@@ -130,8 +132,8 @@ void DoReselect(ReselectionData *data, Lister *lister, BOOL no_move)
 	DirEntry *entry;
 	ReselectionFile *file;
 
-	// Check we have a valid buffer
-	if (!(buffer = data->buffer) || lister->cur_buffer != buffer)
+	// Check we have a valid lister and buffer
+	if (!lister || !(buffer = data->buffer) || lister->cur_buffer != buffer)
 		return;
 
 	// Go through directory

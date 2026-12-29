@@ -1,0 +1,22 @@
+# Directory Opus 5
+# Host unit tests for Library/Program string and buffer safety fixes
+
+CC ?= cc
+CFLAGS ?= -Wall -Wextra -Werror -fsanitize=address,undefined
+TEST_BUILD_DIR ?= /tmp/dopus5-string-tests
+
+STRING_SAFETY_TEST := $(TEST_BUILD_DIR)/string_safety_tests
+
+.PHONY: test clean
+
+test: $(STRING_SAFETY_TEST)
+	$(STRING_SAFETY_TEST)
+
+$(STRING_SAFETY_TEST): tests/string_safety_tests.c amiga.c | $(TEST_BUILD_DIR)
+	$(CC) $(CFLAGS) tests/string_safety_tests.c -o $@
+
+$(TEST_BUILD_DIR):
+	mkdir -p $@
+
+clean:
+	$(RM) $(STRING_SAFETY_TEST)

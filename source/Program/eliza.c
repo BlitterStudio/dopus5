@@ -28,7 +28,7 @@ For more information on Directory Opus for Windows please see:
 
 #define isws(x) ((x) == ' ' || (x) == '\t' || (x) == '\n')
 
-static void exchange_words(char *string, int word_start, int word_len, char *new_word);
+static void exchange_words(char *string, int buf_size, int word_start, int word_len, char *new_word);
 static void reformat_input(struct eliza_data *);
 static char *find_keyword(struct eliza_data *);
 static char *conjugate(char *found, struct eliza_data *);
@@ -371,19 +371,30 @@ void free_eliza(struct eliza_data *data)
  Given a string, position and length of a word to swap out, and
  a new word to swap in, this function does the swap
  **************************************************************/
-static void exchange_words(char *string, int word_start, int word_len, char *new_word)
+static void exchange_words(char *string, int buf_size, int word_start, int word_len, char *new_word)
 {
-	/* This function makes the assumption that all the values given to
-	 * it are valid.
-	 */
-
 	char temp_storage[MAX_BUFFER];
+	int str_len;
 
-	strncpy(temp_storage, string, word_start);
+	if (!string || !new_word || buf_size <= 0 || word_start < 0 || word_len < 0)
+		return;
+	if (buf_size > MAX_BUFFER)
+		buf_size = MAX_BUFFER;
+
+	str_len = strlen(string);
+	if (word_start > str_len)
+		word_start = str_len;
+	if (word_len > str_len - word_start)
+		word_len = str_len - word_start;
+	if (word_start >= buf_size)
+		word_start = buf_size - 1;
+
+	if (word_start > 0)
+		strncpy(temp_storage, string, word_start);
 	temp_storage[word_start] = '\0';
-	strcat(temp_storage, new_word);
-	strcat(temp_storage, string + word_start + word_len);
-	strcpy(string, temp_storage);
+	StrConcat(temp_storage, new_word, buf_size);
+	StrConcat(temp_storage, string + word_start + word_len, buf_size);
+	stccpy(string, temp_storage, buf_size);
 }
 
 /**************************************************************
@@ -410,7 +421,12 @@ static void reformat_input(struct eliza_data *data)
 	{
 		while (isws(data->input_string[loop]) && isws(data->input_string[loop + 1]))
 		{
-			exchange_words(data->input_string, loop, 2, " ");
+			exchange_words(
+				data->input_string,
+				(int)(sizeof(data->input_string_buffer) - (data->input_string - data->input_string_buffer)),
+				loop,
+				2,
+				" ");
 		}
 	}
 
@@ -476,9 +492,8 @@ static char *conjugate(char *found, struct eliza_data *data)
 
 	/* Extract the end of the input string */
 	tail_ptr = strstri(data->input_string_buffer, found) + strlen(found);
-	strcpy(tail, " ");
-	strcat(tail, tail_ptr);
-	strcat(tail, " ");
+	StrCombine(tail, " ", tail_ptr, sizeof(tail));
+	StrConcat(tail, " ", sizeof(tail));
 
 	/* swap first and second person phrases */
 	for (string_pos = 0; string_pos < strlen(tail); string_pos++)
@@ -490,7 +505,7 @@ static char *conjugate(char *found, struct eliza_data *data)
 			/* Search through the string for phrases character by character */
 			if (strnicmp(wordin[word], tail_ptr, strlen(wordin[word])) == 0)
 			{
-				exchange_words(tail, string_pos, strlen(wordin[word]), wordout[word]);
+				exchange_words(tail, sizeof(tail), string_pos, strlen(wordin[word]), wordout[word]);
 				string_pos = string_pos + strlen(wordout[word]) - 2;
 				break;
 			}

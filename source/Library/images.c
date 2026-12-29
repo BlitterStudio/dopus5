@@ -1321,7 +1321,7 @@ void free_image(Image_Data *image)
 			for (b = 0; b < 2; b++)
 			{
 				// Primary plane?
-				if (image->planes[b][0])
+				if (image->planes[b] && image->planes[b][0])
 				{
 					for (a = 0; a < image->depth; a++)
 					{
@@ -1376,6 +1376,15 @@ void free_image(Image_Data *image)
 			// If image is an ILBM, free ilbm information
 			if (image->flags & IMAGEF_ILBM)
 				L_FreeILBM(image->ilbm);
+			else if ((image->flags & IMAGEF_ICON) && image->ilbm)
+			{
+#if defined(__amigaos4__) || defined(__AROS__)
+				L_FreeDiskObjectCopy((struct DiskObject *)image->ilbm, dopuslibbase_global);
+#else
+				L_FreeDiskObjectCopy((struct DiskObject *)image->ilbm, NULL);
+#endif
+				image->ilbm = 0;
+			}
 
 			// Free image path
 			L_FreeMemH(image->node.ln_Name);

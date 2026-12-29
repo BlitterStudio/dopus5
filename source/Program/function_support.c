@@ -561,9 +561,9 @@ void function_build_info(FunctionHandle *handle, char *src, char *dst, short whi
 
 	// Get paths
 	if (src)
-		final_path(src, handle->work_buffer + 256);
+		final_path(src, handle->work_buffer + 256, 128);
 	if (dst)
-		final_path(dst, handle->work_buffer + 384);
+		final_path(dst, handle->work_buffer + 384, 128);
 
 	// Destination?
 	if (which & 2)

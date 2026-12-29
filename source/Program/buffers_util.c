@@ -107,7 +107,8 @@ void buffer_copy(DirBuffer *source, DirBuffer *dest, Lister *dest_lister)
 			filetype_find_typelist(dest_lister, dest, flags);
 
 		// Do reselection
-		DoReselect(&reselect, dest_lister, 0);
+		if (dest_lister)
+			DoReselect(&reselect, dest_lister, 0);
 		FreeReselect(&reselect);
 
 		// Copy directory, device and disk name
@@ -174,8 +175,12 @@ void buffers_clear(BOOL check_max)
 			if (!check_max || (GUI->buffer_count > environment->env->settings.max_buffer_count ||
 							   (environment->env->settings.dir_flags & DIRFLAGS_DISABLE_CACHING)))
 			{
-				// Free buffer
-				lister_free_buffer(buffer);
+				// Only free if no task currently holds the buffer semaphore
+				if (AttemptSemaphore(&buffer->semaphore))
+				{
+					ReleaseSemaphore(&buffer->semaphore);
+					lister_free_buffer(buffer);
+				}
 			}
 		}
 		/*
@@ -194,7 +199,7 @@ void buffers_clear(BOOL check_max)
 // Called from the LISTER PROCESS
 int check_special_buffer(Lister *lister, BOOL active)
 {
-	if (lister->cur_buffer == lister->special_buffer)
+	if (lister->cur_buffer == lister->special_buffer && lister->old_buffer)
 	{
 		// Return to normal
 		lister->cur_buffer = lister->old_buffer;
@@ -328,9 +333,11 @@ void buffer_mem_handler(ULONG flags)
 		// Save next pointer
 		next = (DirBuffer *)buffer->node.ln_Succ;
 
-		// If this isn't currently displayed
-		if (!buffer->buf_CurrentLister)
+		// If this isn't currently displayed and no task holds its semaphore
+		if (!buffer->buf_CurrentLister && AttemptSemaphore(&buffer->semaphore))
 		{
+			ReleaseSemaphore(&buffer->semaphore);
+
 			// Free buffer
 			lister_free_buffer(buffer);
 		}
