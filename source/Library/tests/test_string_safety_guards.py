@@ -108,6 +108,10 @@ class LibraryStringAndMemoryTests(unittest.TestCase):
         self.assertIn("data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - (rows - 1 - r);", open_fn)
         self.assertIn("data->objects[object].fine_dims.Top = -3 - ((rows - 1 - r) * 8);", open_fn)
         self.assertIn("short extra_rows = (data->button_rows > 1) ? (data->button_rows - 1) : 0;", source)
+        check_block = slice_between(source, "CHECKBOX_KIND;", "// Build gadgets data")
+        self.assertIn("data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY;", check_block)
+        self.assertIn("data->objects[object].fine_dims.Top = -4;", check_block)
+        self.assertNotIn("extra_rows", check_block)
 
     def test_memory_and_list_management_guards(self):
         mem = read_source("memory.c")

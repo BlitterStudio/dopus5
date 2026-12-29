@@ -993,16 +993,14 @@ BOOL simple_build(simplereq_data *data)
 	// Checkmark?
 	if (simple->flags & SRF_CHECKMARK)
 	{
-		short extra_rows = (data->button_rows > 1) ? (data->button_rows - 1) : 0;
-
-		// Fill out gadget
+		// Fill out gadget (positioned relative to text-area object 32767)
 		data->objects[object].type = OD_GADGET;
 		data->objects[object].object_kind = CHECKBOX_KIND;
-		data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY - extra_rows;
+		data->objects[object].char_dims.Top = POS_RIGHT_JUSTIFY;
 		data->objects[object].char_dims.Left = POS_CENTER;
 		data->objects[object].char_dims.Height = 1;
 		data->objects[object].fine_dims.Left = FPOS_TEXT_OFFSET + (strlen(simple->check_text) >> 1);
-		data->objects[object].fine_dims.Top = -4 - (extra_rows * 8);
+		data->objects[object].fine_dims.Top = -4;
 		data->objects[object].fine_dims.Width = 28;
 		data->objects[object].fine_dims.Height = 6;
 		data->objects[object].gadget_text = (IPTR)simple->check_text;
