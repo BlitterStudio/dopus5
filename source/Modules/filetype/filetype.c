@@ -670,7 +670,8 @@ void SAVEDS finder_creator_proc_code(void)
 				if ((node = Att_NewNode(list, name, (IPTR)fti, 0)))
 				{
 					strcpy(fti->fti_filename, name);
-					strncpy(fti->fti_path, path, 256);
+					strncpy(fti->fti_path, path, sizeof(fti->fti_path) - 1);
+					fti->fti_path[sizeof(fti->fti_path) - 1] = 0;
 
 					ftl = creator_generic("",				  //	char *args,
 										  data->screen,		  //	struct Screen *screen,

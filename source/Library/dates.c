@@ -126,7 +126,12 @@ char *LIBFUNC L_ParseDateStrings(REG(a0, char *string),
 		*range = 0;
 
 	// Copy string and get length
-	strcpy(work_buffer, string);
+	if (!string)
+	{
+		str_pos = 0;
+		goto getout;
+	}
+	stccpy(work_buffer, string, sizeof(work_buffer));
 	str_len = strlen(work_buffer);
 
 	// Strip leading spaces
@@ -214,7 +219,7 @@ char *LIBFUNC L_ParseDateStrings(REG(a0, char *string),
 getout:
 
 	// Get pointer to end of string we deal with
-	end_ptr = &string[str_pos];
+	end_ptr = string ? &string[str_pos] : 0;
 
 	// Swap date/time pointers?
 	if (time_first)
@@ -313,12 +318,15 @@ BOOL LIBFUNC L_DateFromStringsNew(REG(a0, char *date),
 	datetime.dat_StrTime = temptime;
 
 	// Copy time
-	strcpy(temptime, time);
+	if (!date || !time || !ds)
+		return 0;
+	stccpy(temptime, time, sizeof(temptime));
 
 	// If time is in 12 hour format, fix it
 	if ((ptr = strchr(temptime, 'a')) || (ptr = strchr(temptime, 'p')))
 	{
 		short hour;
+		char *colon;
 
 		// Get hour
 		hour = atoi(temptime);
@@ -337,8 +345,15 @@ BOOL LIBFUNC L_DateFromStringsNew(REG(a0, char *date),
 				hour += 12;
 		}
 
-		// Rebuild time string
-		lsprintf(temptime, "%ld%s", hour, (IPTR)strchr(time, ':'));
+		// Rebuild time string safely
+		if ((colon = strchr(temptime, ':')))
+		{
+			char hour_buf[12], tail_buf[12];
+
+			stccpy(tail_buf, colon, sizeof(tail_buf));
+			lsprintf(hour_buf, "%ld", (long)hour);
+			L_StrCombine(temptime, hour_buf, tail_buf, sizeof(temptime));
+		}
 	}
 
 	// Do conversion

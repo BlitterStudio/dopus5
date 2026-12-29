@@ -191,7 +191,7 @@ FileChange *function_filechange_loadfile(FunctionHandle *handle, char *path, cha
 	if (flags & FFLF_DEFERRED)
 	{
 		// Initialise dummy fib
-		strncpy(fib->fib_FileName, name, sizeof(fib->fib_FileName));
+		stccpy(fib->fib_FileName, name, sizeof(fib->fib_FileName));
 		fib->fib_Comment[0] = 0;
 
 		// Add change
@@ -263,7 +263,7 @@ FileChange *function_filechange_delfile(FunctionHandle *handle, char *path, char
 	change->node.ln_Type = FCTYPE_DEL;
 
 	// Copy name
-	strncpy(change->fib->fib_FileName, name, sizeof(change->fib->fib_FileName));
+	stccpy(change->fib->fib_FileName, name, sizeof(change->fib->fib_FileName));
 	change->node.ln_Name = change->fib->fib_FileName;
 
 	// Add to start or end of list
@@ -292,7 +292,7 @@ FileChange *function_filechange_modify(FunctionHandle *handle, char *path, char 
 		return NULL;
 
 	// Copy name
-	strncpy(change->fib->fib_FileName, name, sizeof(change->fib->fib_FileName));
+	stccpy(change->fib->fib_FileName, name, sizeof(change->fib->fib_FileName));
 	change->node.ln_Name = change->fib->fib_FileName;
 
 	// Set type
@@ -348,14 +348,14 @@ FileChange *function_filechange_modify(FunctionHandle *handle, char *path, char 
 		case FM_Comment:
 			change->flags &= ~FMF_NAME;
 			change->flags |= FMF_COMMENT;
-			strncpy(change->fib->fib_Comment, (char *)tagdata, 80);
+			stccpy(change->fib->fib_Comment, (char *)tagdata, sizeof(change->fib->fib_Comment));
 			break;
 
 		// Name
 		case FM_Name:
 			change->flags &= ~FMF_COMMENT;
 			change->flags |= FMF_NAME;
-			strncpy(change->fib->fib_Comment, (char *)tagdata, 80);
+			stccpy(change->fib->fib_Comment, (char *)tagdata, sizeof(change->fib->fib_Comment));
 			break;
 		}
 	}
@@ -384,7 +384,7 @@ FileChange *function_filechange_rename(FunctionHandle *handle, char *path, char 
 	return NULL;
 
 	// Copy name
-	strncpy(change->fib->fib_FileName, name, sizeof(change->fib->fib_FileName));
+	stccpy(change->fib->fib_FileName, name, sizeof(change->fib->fib_FileName));
 
 	// Set type
 	change->node.ln_Type = FCTYPE_RENAME;
@@ -493,17 +493,31 @@ void function_filechange_do(FunctionHandle *handle, BOOL strip)
 					if (change->node.ln_Type == FCTYPE_RENAME)
 					{
 						// Try to rename buffer
-						if (strreplace(buffer->buf_Path, list->path, change->fib->fib_FileName, 1))
+						if (strreplace(buffer->buf_Path,
+									   list->path,
+									   change->fib->fib_FileName,
+									   1,
+									   sizeof(buffer->buf_Path)))
 						{
-							char *old_path_path, *new_path_path;
+							char *old_path_path, *new_path_path, *exp_path;
 							short len = 0;
 
 							// Get pointer to after colons
-							old_path_path = strchr(list->path, ':') + 1;
-							new_path_path = strchr(change->fib->fib_FileName, ':') + 1;
+							old_path_path = strchr(list->path, ':');
+							new_path_path = strchr(change->fib->fib_FileName, ':');
+							exp_path = strchr(buffer->buf_ExpandedPath, ':');
 
 							// Replace part in expanded path
-							strreplace(strchr(buffer->buf_ExpandedPath, ':') + 1, old_path_path, new_path_path, 1);
+							if (old_path_path && new_path_path && exp_path)
+							{
+								exp_path++;
+								strreplace(exp_path,
+										   old_path_path + 1,
+										   new_path_path + 1,
+										   1,
+										   (int)sizeof(buffer->buf_ExpandedPath) -
+											   (int)(exp_path - buffer->buf_ExpandedPath));
+							}
 
 							// Is buffer actually showing the path that changed?
 							if (stricmp(buffer->buf_Path, change->fib->fib_FileName) == 0)
@@ -520,9 +534,9 @@ void function_filechange_do(FunctionHandle *handle, BOOL strip)
 									ptr = NULL;
 
 								// Copy object name
-								strncpy(buffer->buf_ObjectName,
-										FilePart(change->fib->fib_FileName),
-										GUI->def_filename_length - 1);
+								stccpy(buffer->buf_ObjectName,
+									   FilePart(change->fib->fib_FileName),
+									   GUI->def_filename_length - 1);
 								len = -1;
 
 								// Restore slash
@@ -552,8 +566,8 @@ void function_filechange_do(FunctionHandle *handle, BOOL strip)
 						BPTR lock;
 
 						// Build path
-						strncpy(buf, buffer->buf_Path, 512);
-						AddPart(buf, change->fib->fib_FileName, 512);
+						stccpy(buf, buffer->buf_Path, sizeof(buf));
+						AddPart(buf, change->fib->fib_FileName, sizeof(buf));
 
 						// Try to lock file
 						if ((lock = Lock(buf, ACCESS_READ)))
@@ -646,7 +660,7 @@ void function_filechange_do(FunctionHandle *handle, BOOL strip)
 								if (strcmp(entry->de_Node.dn_Name, change->fib->fib_Comment) != 0)
 								{
 									// Store new name
-									strncpy(entry->de_Node.dn_Name, change->fib->fib_Comment, entry->de_NameLen);
+									stccpy(entry->de_Node.dn_Name, change->fib->fib_Comment, entry->de_NameLen);
 									show = TRUE;
 								}
 							}

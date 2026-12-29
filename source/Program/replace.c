@@ -23,8 +23,14 @@ For more information on Directory Opus for Windows please see:
 
 */
 
+#include <stdio.h>
 #include "dopus.h"
 #include "replace.h"
+
+#define REPLACE_BUF_SIZE 1024
+#define REPLACE_BUF2_SIZE 512
+#define REPLACE_DATEBUF_SIZE 64
+#define REPLACE_VERBUF_SIZE 64
 
 #define VERSION_BUFFER_SIZE 4096
 #define VERSION_BUFFER_OVERLAP 128
@@ -84,11 +90,11 @@ long SmartAskReplace(struct Window *parent,
 	get_trunc_filename(file_new->fib_FileName, new_name);
 
 	// Allocate memory
-	if (!(buf = AllocVec(768, MEMF_CLEAR)))
+	if (!(buf = AllocVec(REPLACE_BUF_SIZE + REPLACE_BUF2_SIZE + 2 * REPLACE_DATEBUF_SIZE, MEMF_CLEAR)))
 		return 0;
-	datebuf[0] = buf + 447;
-	datebuf[1] = buf + 479;
-	buf2 = buf + 512;
+	datebuf[0] = buf + REPLACE_BUF_SIZE;
+	datebuf[1] = datebuf[0] + REPLACE_DATEBUF_SIZE;
+	buf2 = datebuf[1] + REPLACE_DATEBUF_SIZE;
 
 	// Build date strings
 	date_build_string(&file_new->fib_Date, datebuf[0], 0);
@@ -202,31 +208,42 @@ long SmartAskReplace(struct Window *parent,
 		if (!(environment->env->settings.replace_flags & REPLACEF_VERBOSE_REPLACE) &&
 			!(date_test == TEST_SAME && size_test == TEST_SAME && version_test == TEST_SAME))
 		{
-			char verbuf[2][32];
+			char verbuf[2][REPLACE_VERBUF_SIZE];
 
 			// Build version strings
 			if (got_version & 1)
-				lsprintf(verbuf[0], GetString(&locale, MSG_REPLACE_VER), version[0], revision[0], patch[0]);
+				snprintf(verbuf[0],
+						 sizeof(verbuf[0]),
+						 GetString(&locale, MSG_REPLACE_VER),
+						 (long)version[0],
+						 (long)revision[0],
+						 (long)patch[0]);
 			else if (got_version & 2)
-				strcpy(verbuf[0], GetString(&locale, MSG_REPLACE_VER_UNKNOWN));
+				stccpy(verbuf[0], GetString(&locale, MSG_REPLACE_VER_UNKNOWN), sizeof(verbuf[0]));
 			else
 				verbuf[0][0] = 0;
 
 			if (got_version & 2)
-				lsprintf(verbuf[1], GetString(&locale, MSG_REPLACE_VER), version[1], revision[1], patch[1]);
+				snprintf(verbuf[1],
+						 sizeof(verbuf[1]),
+						 GetString(&locale, MSG_REPLACE_VER),
+						 (long)version[1],
+						 (long)revision[1],
+						 (long)patch[1]);
 			else if (got_version & 1)
-				strcpy(verbuf[1], GetString(&locale, MSG_REPLACE_VER_UNKNOWN));
+				stccpy(verbuf[1], GetString(&locale, MSG_REPLACE_VER_UNKNOWN), sizeof(verbuf[1]));
 			else
 				verbuf[1][0] = 0;
 
 			// Build requester text
-			lsprintf(buf,
+			snprintf(buf,
+					 REPLACE_BUF_SIZE,
 					 GetString(&locale, MSG_BRIEF_FILE_EXISTS),
 					 old_name,
-					 file_new->fib_Size,
+					 (long)file_new->fib_Size,
 					 datebuf[0],
 					 verbuf[0],
-					 file_old->fib_Size,
+					 (long)file_old->fib_Size,
 					 datebuf[1],
 					 verbuf[1]);
 		}
@@ -235,83 +252,94 @@ long SmartAskReplace(struct Window *parent,
 		else
 		{
 			// Build requester text
-			lsprintf(buf, GetString(&locale, MSG_FILE_ALREADY_EXISTS), old_name);
+			snprintf(buf, REPLACE_BUF_SIZE, GetString(&locale, MSG_FILE_ALREADY_EXISTS), old_name);
 
 			// Everything the same?
 			if (date_test == TEST_SAME && size_test == TEST_SAME && version_test == TEST_SAME)
-				strcat(buf, GetString(&locale, MSG_REPLACE_SAME));
+				StrConcat(buf, GetString(&locale, MSG_REPLACE_SAME), REPLACE_BUF_SIZE);
 
 			// Otherwise
 			else
 			{
-				short len;
+				size_t len;
 
 				// Same size?
 				if (size_test == TEST_SAME)
-					lsprintf(buf2, GetString(&locale, MSG_REPLACE_SIZE_SAME), file_old->fib_Size);
+					snprintf(buf2,
+							 REPLACE_BUF2_SIZE,
+							 GetString(&locale, MSG_REPLACE_SIZE_SAME),
+							 (long)file_old->fib_Size);
 
 				// Bigger?
 				else if (size_test == TEST_BIGGER)
-					lsprintf(
-						buf2, GetString(&locale, MSG_REPLACE_SIZE_BIGGER), file_new->fib_Size - file_old->fib_Size);
+					snprintf(buf2,
+							 REPLACE_BUF2_SIZE,
+							 GetString(&locale, MSG_REPLACE_SIZE_BIGGER),
+							 (long)(file_new->fib_Size - file_old->fib_Size));
 
 				// Must be smaller
 				else
-					lsprintf(
-						buf2, GetString(&locale, MSG_REPLACE_SIZE_SMALLER), file_old->fib_Size - file_new->fib_Size);
+					snprintf(buf2,
+							 REPLACE_BUF2_SIZE,
+							 GetString(&locale, MSG_REPLACE_SIZE_SMALLER),
+							 (long)(file_old->fib_Size - file_new->fib_Size));
 
 				// Add to string
-				strcat(buf, buf2);
+				StrConcat(buf, buf2, REPLACE_BUF_SIZE);
 
 				// Same date?
 				if (date_test == TEST_SAME)
-					lsprintf(buf2, GetString(&locale, MSG_REPLACE_DATE_SAME), datebuf[1]);
+					snprintf(buf2, REPLACE_BUF2_SIZE, GetString(&locale, MSG_REPLACE_DATE_SAME), datebuf[1]);
 
 				// Newer?
 				else if (date_test == TEST_NEWER)
-					lsprintf(buf2, GetString(&locale, MSG_REPLACE_DATE_NEWER), datebuf[0]);
+					snprintf(buf2, REPLACE_BUF2_SIZE, GetString(&locale, MSG_REPLACE_DATE_NEWER), datebuf[0]);
 
 				// Must be older
 				else
-					lsprintf(buf2, GetString(&locale, MSG_REPLACE_DATE_OLDER), datebuf[0]);
+					snprintf(buf2, REPLACE_BUF2_SIZE, GetString(&locale, MSG_REPLACE_DATE_OLDER), datebuf[0]);
 
 				// Add to string
-				strcat(buf, buf2);
+				StrConcat(buf, buf2, REPLACE_BUF_SIZE);
 
 				// Got version info?
 				if (got_version == 3)
 				{
 					// Same version?
 					if (version_test == TEST_SAME)
-						lsprintf(buf2,
+						snprintf(buf2,
+								 REPLACE_BUF2_SIZE,
 								 GetString(&locale, MSG_REPLACE_VERSION_SAME),
-								 version[0],
-								 revision[0],
-								 patch[0]);
+								 (long)version[0],
+								 (long)revision[0],
+								 (long)patch[0]);
 
 					// Newer version?
 					else if (version_test == TEST_NEWER)
-						lsprintf(buf2,
+						snprintf(buf2,
+								 REPLACE_BUF2_SIZE,
 								 GetString(&locale, MSG_REPLACE_VERSION_NEWER),
-								 version[0],
-								 revision[0],
-								 patch[0]);
+								 (long)version[0],
+								 (long)revision[0],
+								 (long)patch[0]);
 
 					// Must be older
 					else
-						lsprintf(buf2,
+						snprintf(buf2,
+								 REPLACE_BUF2_SIZE,
 								 GetString(&locale, MSG_REPLACE_VERSION_OLDER),
-								 version[0],
-								 revision[0],
-								 patch[0]);
+								 (long)version[0],
+								 (long)revision[0],
+								 (long)patch[0]);
 
 					// Add to string
-					strcat(buf, buf2);
+					StrConcat(buf, buf2, REPLACE_BUF_SIZE);
 				}
 
 				// Take off last newline
-				if (buf[(len = strlen(buf) - 1)] == '\n')
-					buf[len] = 0;
+				len = strlen(buf);
+				if (len > 0 && buf[len - 1] == '\n')
+					buf[len - 1] = 0;
 			}
 		}
 

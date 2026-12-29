@@ -124,12 +124,14 @@ void TextMultiLine(struct RastPort *rp,
 		else if (fit < text_len)
 		{
 			short back_limit;
+			short start_fit;
 
 			// Calculate the amount we can go backwards
 			back_limit = (environment->env->desktop_flags & DESKTOPF_FORCE_SPLIT) ? (fit >> 1) : 0;
+			start_fit = (fit + 1 < text_len) ? (fit + 1) : (text_len - 1);
 
 			// See if there's a space not too far away
-			for (fit1 = fit + 1; fit1 > back_limit; fit1--)
+			for (fit1 = start_fit; fit1 > back_limit; fit1--)
 			{
 				// Split at punctuation
 				if (text[fit1] == ' ' || text[fit1] == '-' || text[fit1] == '.' || text[fit1] == '*' ||
@@ -142,9 +144,10 @@ void TextMultiLine(struct RastPort *rp,
 			if (fit1 <= back_limit)
 			{
 				// Split at big letter/little letter
-				for (fit1 = fit + 1; fit1 > back_limit; fit1--)
+				for (fit1 = start_fit; fit1 > back_limit; fit1--)
 				{
-					if (text[fit1] >= 'a' && text[fit1] <= 'z' && text[fit1 + 1] >= 'A' && text[fit1 + 1] <= 'Z')
+					if (fit1 + 1 < text_len && text[fit1] >= 'a' && text[fit1] <= 'z' && text[fit1 + 1] >= 'A' &&
+						text[fit1 + 1] <= 'Z')
 						break;
 				}
 			}
@@ -235,6 +238,9 @@ void TabbedTextOut(struct RastPort *rp, char *string, short len, short tabsize)
 {
 	short segment, pos, start;
 
+	if (!string || len <= 0)
+		return;
+
 	// Get starting x-coordinate
 	start = rp->cp_x;
 
@@ -245,7 +251,7 @@ void TabbedTextOut(struct RastPort *rp, char *string, short len, short tabsize)
 	for (pos = 0, segment = 0; pos <= len; pos++)
 	{
 		// Got a tab, or end of string?
-		if (string[pos] == '\t' || string[pos] == 0 || pos == len)
+		if (pos == len || string[pos] == '\t' || string[pos] == 0)
 		{
 			short offset;
 
@@ -254,17 +260,22 @@ void TabbedTextOut(struct RastPort *rp, char *string, short len, short tabsize)
 				Text(rp, string + segment, pos - segment);
 
 			// End of string?
-			if (string[pos] != '\t')
+			if (pos == len || string[pos] != '\t')
 				break;
 
 			// Pixel position given?
-			if (string[pos + 1] == '\b')
+			if (pos + 1 < len && string[pos + 1] == '\b')
 			{
-				short col;
+				short col = 0;
+				short p = pos + 2;
 
-				// Get pixel column
-				col = atoi(&string[pos + 2]);
-				for (pos = pos + 2; string[pos] && string[pos] != '\b'; pos++)
+				// Get pixel column without reading past len
+				while (p < len && string[p] >= '0' && string[p] <= '9')
+				{
+					col = col * 10 + (string[p] - '0');
+					p++;
+				}
+				for (pos = p; pos < len && string[pos] && string[pos] != '\b'; pos++)
 					;
 
 				// Move to this offset
@@ -272,7 +283,7 @@ void TabbedTextOut(struct RastPort *rp, char *string, short len, short tabsize)
 			}
 
 			// Normal tab
-			else
+			else if (tabsize > 0)
 			{
 				// Get next tab offset
 				offset = rp->cp_x - start;
@@ -281,6 +292,8 @@ void TabbedTextOut(struct RastPort *rp, char *string, short len, short tabsize)
 				offset *= tabsize;
 				offset += start;
 			}
+			else
+				offset = rp->cp_x;
 
 			// In JAM2 mode, fill background
 			if (rp->DrawMode == JAM2)
@@ -320,11 +333,21 @@ short TabbedTextExtent(struct RastPort *rp, char *string, short len, short tabsi
 		extent->te_Extent.MaxY = extent->te_Extent.MinY + rp->TxHeight - 1;
 	}
 
+	if (!string || len <= 0)
+	{
+		if (extent)
+		{
+			extent->te_Extent.MaxX = x - 1;
+			extent->te_Width = 0;
+		}
+		return 0;
+	}
+
 	// Go through string
 	for (pos = 0, segment = 0; pos <= len; pos++)
 	{
 		// Got a tab, or end of string?
-		if (string[pos] == '\t' || string[pos] == 0 || pos == len)
+		if (pos == len || string[pos] == '\t' || string[pos] == 0)
 		{
 			short offset;
 
@@ -333,17 +356,22 @@ short TabbedTextExtent(struct RastPort *rp, char *string, short len, short tabsi
 				x += TextLength(rp, string + segment, pos - segment);
 
 			// End of string?
-			if (string[pos] != '\t')
+			if (pos == len || string[pos] != '\t')
 				break;
 
 			// Pixel position given?
-			if (string[pos + 1] == '\b')
+			if (pos + 1 < len && string[pos + 1] == '\b')
 			{
-				short col;
+				short col = 0;
+				short p = pos + 2;
 
-				// Get pixel column
-				col = atoi(&string[pos + 2]);
-				for (pos = pos + 2; string[pos] && string[pos] != '\b'; pos++)
+				// Get pixel column without reading past len
+				while (p < len && string[p] >= '0' && string[p] <= '9')
+				{
+					col = col * 10 + (string[p] - '0');
+					p++;
+				}
+				for (pos = p; pos < len && string[pos] && string[pos] != '\b'; pos++)
 					;
 
 				// Move to this offset
@@ -351,7 +379,7 @@ short TabbedTextExtent(struct RastPort *rp, char *string, short len, short tabsi
 			}
 
 			// Normal tab
-			else
+			else if (tabsize > 0)
 			{
 				// Get next tab offset
 				offset = x - start;
@@ -360,6 +388,8 @@ short TabbedTextExtent(struct RastPort *rp, char *string, short len, short tabsi
 				offset *= tabsize;
 				offset += start;
 			}
+			else
+				offset = x;
 
 			// Add offset for next tab
 			x = offset;

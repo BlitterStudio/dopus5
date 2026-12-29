@@ -800,7 +800,7 @@ BOOL pattern_check_random(PatternData *data, char *name)
 	// If supplied picture is a file (or doesn't exist), use the name as given
 	else if (!GetFileInfo(data->data, fib) || fib->fib_DirEntryType < 0)
 	{
-		strcpy(name, data->data);
+		stccpy(name, data->data, 256);
 		data->random = 0;
 		return 1;
 	}
@@ -809,7 +809,7 @@ BOOL pattern_check_random(PatternData *data, char *name)
 	data->random = 1;
 
 	// Build name to search directory
-	strcpy(buf, data->data);
+	stccpy(buf, data->data, sizeof(buf));
 	if (!wild)
 		AddPart(buf, "*", 300);
 
@@ -871,7 +871,7 @@ BOOL pattern_check_random(PatternData *data, char *name)
 	if (node)
 	{
 		// Save name of picture so it won't be used next time
-		strcpy(buf + 64, data->data);
+		stccpy(buf + 64, data->data, sizeof(buf) - 64);
 		if (wild && (ptr = FilePart(buf + 64)))
 			*ptr = 0;
 		AddPart(buf + 64, node->node.ln_Name, 256);
@@ -882,7 +882,7 @@ BOOL pattern_check_random(PatternData *data, char *name)
 		}
 
 		// Return name
-		strcpy(name, buf + 64);
+		stccpy(name, buf + 64, 256);
 	}
 
 	Att_RemList(list, 0);

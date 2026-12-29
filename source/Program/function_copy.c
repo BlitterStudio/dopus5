@@ -571,7 +571,7 @@ DOPUS_FUNC(function_copy)
 
 				// Otherwise, make change to first part of destination
 				else if (old_name)
-					strreplace(dest_name, old_name, new_name, 0);
+					strreplace(dest_name, old_name, new_name, 0, 256);
 			}
 
 			// Encrypt?

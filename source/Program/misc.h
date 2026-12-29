@@ -67,7 +67,7 @@ void lock_listlock(struct ListLock *list, BOOL exclusive);
 void unlock_listlock(struct ListLock *list);
 int request_file(struct Window *parent, char *title, char *buffer, char *def, ULONG flags, char *pattern);
 void flush_port(struct MsgPort *port);
-BOOL strreplace(char *, char *, char *, BOOL);
+BOOL strreplace(char *, char *, char *, BOOL, int);
 void get_screen_data(DOpusScreenData *data);
 char *arg_get_word(char *args, char *buffer, int buflen);
 BOOL arg_match_keyword(char *args, char *word);
@@ -135,7 +135,7 @@ struct Window *WhichWindow(struct Screen *screen, short x, short y, unsigned sho
 #define WWF_NO_LOCK (1 << 1)
 
 BOOL isdevice(char *path);
-void final_path(char *path, char *buf);
+void final_path(char *path, char *buf, short buf_size);
 
 char *function_label(Cfg_ButtonFunction *func);
 void build_version_string(char *buf, short ver, short rev, long days, short format);

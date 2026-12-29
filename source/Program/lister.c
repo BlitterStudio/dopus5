@@ -747,10 +747,10 @@ Lister *lister_open_new(char *path, BackdropObject *object, struct Window *paren
 		UnLock(lock);
 	}
 	else
-		strcpy(full_path, path);
+		stccpy(full_path, path, 512);
 
 	// Get device name
-	strncpy(device, path, 39);
+	stccpy(device, path, sizeof(device));
 	if ((ptr = strchr(device, ':')))
 		*(ptr + 1) = 0;
 

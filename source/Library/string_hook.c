@@ -60,15 +60,29 @@ char *LIBFUNC L_GetSecureString(REG(a0, struct Gadget *gadget))
 {
 	struct StringInfo *info;
 	char *ptr;
+	short max_len, num_chars;
+
+	if (!gadget || !gadget->SpecialInfo)
+		return 0;
 
 	// Get StringInfo pointer
 	info = (struct StringInfo *)gadget->SpecialInfo;
 
 	// Get pointer to real string
-	ptr = info->Buffer + (info->MaxChars >> 1);
+	max_len = info->MaxChars >> 1;
+	ptr = info->Buffer + max_len;
 
-	// Make sure string is null-terminated
-	ptr[info->NumChars] = 0;
+	if (max_len > 0)
+	{
+		num_chars = info->NumChars;
+		if (num_chars < 0)
+			num_chars = 0;
+		else if (num_chars >= max_len)
+			num_chars = max_len - 1;
+
+		// Make sure string is null-terminated
+		ptr[num_chars] = 0;
+	}
 
 	// Return pointer to 'real' string
 	return ptr;
@@ -270,10 +284,20 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 					{
 						ClipData data;
 						char *buffer = 0;
+						short max_len;
+
+						max_len = (hook->flags & OBJECTF_SECURE) ? (work->StringInfo->MaxChars >> 1) :
+																   work->StringInfo->MaxChars;
+						if (max_len <= 0)
+						{
+							work->Actions &= ~SGA_USE;
+							work->Actions |= SGA_BEEP;
+							break;
+						}
 
 						// Fill out packet
 						data.string = work->WorkBuffer;
-						data.length = work->StringInfo->MaxChars;
+						data.length = max_len;
 
 						// Try to allocate buffer for insert
 						if (work->Code == 'V' && (buffer = AllocVec((work->StringInfo->MaxChars + 1) * 2, MEMF_CLEAR)))
@@ -326,31 +350,57 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 							if (buffer)
 							{
 								char *temp;
-								short a, len;
+								short a, len, head_len, inserted = 0;
+								short max_chars = max_len - 1;
 
 								// Get temp buffer pointer
 								temp = buffer + work->StringInfo->MaxChars + 1;
 
 								// Copy head of old string
-								stccpy(temp, work->StringInfo->Buffer, work->StringInfo->BufferPos + 1);
+								head_len = work->StringInfo->BufferPos;
+								if (head_len < 0)
+									head_len = 0;
+								else if (head_len > max_chars)
+									head_len = max_chars;
+								stccpy(temp, work->StringInfo->Buffer, head_len + 1);
+								head_len = strlen(temp);
 
 								// Tack on insertion string
-								a = work->StringInfo->MaxChars - work->StringInfo->NumChars;
+								a = max_chars - work->StringInfo->NumChars;
+								if (a < 0)
+									a = 0;
 								if ((len = strlen(buffer)) > a)
 									len = a;
 								if (len > 0)
-									stccpy(temp + strlen(temp), buffer, len + 1);
+								{
+									stccpy(temp + head_len, buffer, len + 1);
+									inserted = len;
+								}
 
 								// Tack on end of old string
-								strcat(temp, work->StringInfo->Buffer + work->StringInfo->BufferPos);
+								if (work->StringInfo->BufferPos >= 0 &&
+									work->StringInfo->BufferPos < work->StringInfo->NumChars)
+								{
+									L_StrConcat(temp,
+												work->StringInfo->Buffer + work->StringInfo->BufferPos,
+												max_len);
+								}
 
 								// Copy new string to work buffer
-								strcpy(work->WorkBuffer, temp);
-							}
+								stccpy(work->WorkBuffer, temp, work->StringInfo->MaxChars);
 
-							// Fix length
-							work->NumChars = strlen(work->WorkBuffer);
-							work->BufferPos = (buffer) ? work->StringInfo->BufferPos + strlen(buffer) : work->NumChars;
+								// Fix length and cursor position
+								work->NumChars = strlen(work->WorkBuffer);
+								work->BufferPos = head_len + inserted;
+								if (work->BufferPos > work->NumChars)
+									work->BufferPos = work->NumChars;
+							}
+							else
+							{
+								// Fix length
+								work->NumChars = strlen(work->WorkBuffer);
+								work->BufferPos = work->NumChars;
+							}
 							work->Actions |= SGA_REDISPLAY;
 
 							// Set flag to signal
@@ -365,12 +415,16 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 								len = work->StringInfo->MaxChars >> 1;
 								ptr = work->PrevBuffer + len;
 
-								// Copy string to real buffer
-								strcpy(ptr, work->WorkBuffer);
+								// Copy string to real buffer safely
+								stccpy(ptr, work->WorkBuffer, len);
+								work->NumChars = strlen(ptr);
+								if (work->BufferPos > work->NumChars)
+									work->BufferPos = work->NumChars;
 
 								// Replace work buffer with asterisks
 								for (len = work->NumChars - 1; len >= 0; len--)
 									work->WorkBuffer[len] = '*';
+								work->WorkBuffer[work->NumChars] = 0;
 							}
 						}
 						else
@@ -486,7 +540,7 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 				// Hiding string?
 				if (hook->flags & OBJECTF_SECURE)
 				{
-					short len;
+					short len, pos, old_num;
 					char *ptr;
 
 					// Get maximum length of string, and string pointer
@@ -494,7 +548,7 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 					ptr = work->PrevBuffer + len;
 
 					// Check length
-					if (work->NumChars >= len)
+					if (len <= 0 || work->NumChars >= len)
 					{
 						// Buffer full
 						work->Actions &= ~SGA_USE;
@@ -502,14 +556,23 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 						break;
 					}
 
+					pos = work->StringInfo->BufferPos;
+					old_num = work->StringInfo->NumChars;
+
+					// Shift tail right when inserting in the middle
+					if (work->EditOp == EO_INSERTCHAR && pos >= 0 && pos < old_num && old_num < len - 1)
+						memmove(ptr + pos + 1, ptr + pos, old_num - pos);
+
 					// Add character to 'real' string
-					ptr[work->StringInfo->BufferPos] = work->Code;
+					if (pos >= 0 && pos < len - 1)
+						ptr[pos] = work->Code;
 
 					// Null-terminate real string
 					ptr[work->NumChars] = 0;
 
 					// Insert asterisk into work buffer
-					work->WorkBuffer[work->StringInfo->BufferPos] = '*';
+					if (pos >= 0 && pos < len - 1)
+						work->WorkBuffer[pos] = '*';
 				}
 
 				// Set flag for signal
@@ -724,10 +787,10 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 				}
 
 				// Valid node?
-				if (node && node->node.ln_Succ && node->node.ln_Pred)
+				if (node && node->node.ln_Succ && node->node.ln_Pred && node->node.ln_Name)
 				{
-					// Copy string
-					strcpy(work->WorkBuffer, node->node.ln_Name);
+					// Copy string safely
+					stccpy(work->WorkBuffer, node->node.ln_Name, work->StringInfo->MaxChars);
 					work->NumChars = strlen(work->WorkBuffer);
 					work->BufferPos = work->NumChars;
 					work->Actions |= SGA_REDISPLAY;
