@@ -350,11 +350,16 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 							if (buffer)
 							{
 								char *temp;
+								char *src;
 								short a, len, head_len, inserted = 0;
 								short max_chars = max_len - 1;
 
 								// Get temp buffer pointer
 								temp = buffer + work->StringInfo->MaxChars + 1;
+
+								// In secure mode, read from real password buffer instead of asterisks
+								src = (hook->flags & OBJECTF_SECURE) ? (work->PrevBuffer + max_len) :
+																	   work->StringInfo->Buffer;
 
 								// Copy head of old string
 								head_len = work->StringInfo->BufferPos;
@@ -362,7 +367,7 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 									head_len = 0;
 								else if (head_len > max_chars)
 									head_len = max_chars;
-								stccpy(temp, work->StringInfo->Buffer, head_len + 1);
+								stccpy(temp, src, head_len + 1);
 								head_len = strlen(temp);
 
 								// Tack on insertion string
@@ -381,9 +386,7 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 								if (work->StringInfo->BufferPos >= 0 &&
 									work->StringInfo->BufferPos < work->StringInfo->NumChars)
 								{
-									L_StrConcat(temp,
-												work->StringInfo->Buffer + work->StringInfo->BufferPos,
-												max_len);
+									L_StrConcat(temp, src + work->StringInfo->BufferPos, max_len);
 								}
 
 								// Copy new string to work buffer
@@ -568,7 +571,8 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 						ptr[pos] = work->Code;
 
 					// Null-terminate real string
-					ptr[work->NumChars] = 0;
+					if (work->NumChars >= 0)
+						ptr[work->NumChars] = 0;
 
 					// Insert asterisk into work buffer
 					if (pos >= 0 && pos < len - 1)
