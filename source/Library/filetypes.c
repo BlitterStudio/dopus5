@@ -908,25 +908,33 @@ BOOL filetype_match_chars(MatchHandle *handle, BOOL nocase)
 	// Look at initial character, to find length we need to check for
 	switch (handle->buffer[0])
 	{
-	// Hex
+	// Hex (reject empty/incomplete byte or >256-byte signatures)
 	case '$':
+		if (match_len < 3 || ((match_len - 1) & 1))
+			return 0;
 		check_len = (match_len - 1) >> 1;
+		if (check_len > 256)
+			return 0;
 		break;
 
-	// Binary
+	// Binary (reject empty/incomplete byte signatures)
 	case '%':
+		if (match_len < 2 || ((match_len - 1) & 7))
+			return 0;
 		check_len = (match_len - 1) >> 3;
+		if (check_len > 256)
+			return 0;
 		break;
 
 	// Normal
 	default:
+		if (match_len < 1)
+			return 0;
 		check_len = match_len;
+		if (check_len > 256)
+			check_len = 256;
 		break;
 	}
-
-	// Can't match more than 256 characters
-	if (check_len > 256)
-		check_len = 256;
 
 	// Read bytes
 	if ((L_ReadBuf(handle->file, (char *)handle->wild_buf, check_len)) < check_len)
@@ -1043,6 +1051,8 @@ BOOL filetype_match_chars(MatchHandle *handle, BOOL nocase)
 					return 0;
 			}
 		}
+		if (match_pos < match_len)
+			return 0;
 		break;
 	}
 

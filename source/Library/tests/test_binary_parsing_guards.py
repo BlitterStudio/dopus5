@@ -136,6 +136,9 @@ class LibraryBinaryParsingGuardTests(unittest.TestCase):
         self.assertIn("== sizeof(ULONG) * 3)", get_match)
         self.assertIn("if (longs[1] >= 0x7fffffffUL)", match_fn)
         self.assertIn("if (L_SeekBuf(handle->file, (long)longs[1], OFFSET_CURRENT) == -1)", match_fn)
+        self.assertIn("if (match_len < 3 || ((match_len - 1) & 1))", chars_fn)
+        self.assertIn("if (match_len < 2 || ((match_len - 1) & 7))", chars_fn)
+        self.assertIn("if (match_pos < match_len)\n\t\t\treturn 0;", chars_fn)
         self.assertGreaterEqual(chars_fn.count("check_pos < check_len"), 3)
 
 
