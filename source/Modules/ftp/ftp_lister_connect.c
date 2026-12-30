@@ -275,10 +275,7 @@ static int lister_login(struct ftp_node *node,
 	char info[256 + 1];
 	int retval;
 
-	strcpy(info, GetString(locale, MSG_FTP_LOGGING_IN));
-	strcat(info, " ");
-	strcat(info, user);
-	strcat(info, "...");
+	snprintf(info, sizeof(info), "%s %s...", GetString(locale, MSG_FTP_LOGGING_IN), user ? user : "");
 
 	lister_prog_info(node, info);
 
@@ -523,7 +520,7 @@ static char *lister_server_error_text(struct opusftp_globals *og, struct ftp_nod
 	if (!node || !*node->fn_ftp.fi_serverr)
 		return NULL;
 
-	if ((errmsg = strchr(node->fn_ftp.fi_serverr + 4, '\r')))
+	if (strlen(node->fn_ftp.fi_serverr) > 4 && (errmsg = strchr(node->fn_ftp.fi_serverr + 4, '\r')))
 		*errmsg = 0;
 
 	if (!og->og_oc.oc_log_debug && isdigit((unsigned char)node->fn_ftp.fi_serverr[0]) &&

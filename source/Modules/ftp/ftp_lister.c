@@ -115,25 +115,50 @@ For more information on Directory Opus for Windows please see:
 
 //
 //	Output to log file - this can be specifically used by ftp.c
-//	 ** vsprintf() does not check the size of the buffer! **
 //
 void STDARGS logprintf(char *fmt, ...)
 {
 	va_list ap;
 	char *buf;
+	size_t bufsize = 256;
+	int needed;
 	IPCData *master_ipc = GETGLOBAL(FindTask(NULL), g_master_ipc);
 
-	if (master_ipc && strlen(fmt) < 256)
-	{
-		if ((buf = AllocVec(256, MEMF_CLEAR)))
-		{
-			va_start(ap, fmt);
-			vsprintf(buf, fmt, ap);
-			va_end(ap);
+	if (!master_ipc || !fmt)
+		return;
 
-			IPC_Command(master_ipc, IPC_PRINT, 0, 0, buf, 0);
+	if (!(buf = AllocVec(bufsize, MEMF_CLEAR)))
+		return;
+
+	va_start(ap, fmt);
+	needed = vsnprintf(buf, bufsize, fmt, ap);
+	va_end(ap);
+
+	if (needed < 0)
+	{
+		FreeVec(buf);
+		return;
+	}
+
+	if ((size_t)needed >= bufsize)
+	{
+		char *bigbuf;
+
+		bufsize = (size_t)needed + 1;
+		if (bufsize > 4096)
+			bufsize = 4096;
+
+		if ((bigbuf = AllocVec(bufsize, MEMF_CLEAR)))
+		{
+			FreeVec(buf);
+			buf = bigbuf;
+			va_start(ap, fmt);
+			vsnprintf(buf, bufsize, fmt, ap);
+			va_end(ap);
 		}
 	}
+
+	IPC_Command(master_ipc, IPC_PRINT, 0, 0, buf, 0);
 }
 
 /********************************/
@@ -142,7 +167,7 @@ void STDARGS logprintf(char *fmt, ...)
 //
 void lister_add(struct ftp_node *node, char *name, int size, int type, ULONG seconds, LONG prot, char *comment)
 {
-	static D_S(struct FileInfoBlock, fib) APTR entry;
+	D_S(struct FileInfoBlock, fib) APTR entry;
 	LONG etype;
 	struct TagItem tags[2] = {{HFFS_NAME, 0}, {TAG_DONE}};
 	DOpusCallbackInfo *infoptr;
@@ -1627,10 +1652,7 @@ static int hook_delete_pre(struct hook_rec_data *hc,
 		{
 			lister_prog_name(hc->hc_prognode, entry->ei_name);
 
-			strcpy(info, GetString(locale, MSG_FROM));
-			strcat(info, " '");
-			strcat(info, hc->hc_fromdirname);
-			strcat(info, "'");
+			snprintf(info, sizeof(info), "%s '%s'", GetString(locale, MSG_FROM), hc->hc_fromdirname);
 
 			lister_prog_info(hc->hc_prognode, info);
 		}

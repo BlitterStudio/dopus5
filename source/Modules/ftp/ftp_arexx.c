@@ -68,6 +68,62 @@ static char *rexx_result_string(IPTR result)
 	return (char *)result;
 }
 
+static char *rexx_dup_quoted_arg(const char *src)
+{
+	size_t len;
+	size_t i;
+	char *out;
+	char quote = '"';
+
+	if (!src)
+		src = "";
+
+	if (strchr(src, '"') && !strchr(src, '\''))
+		quote = '\'';
+
+	len = strlen(src);
+	if (!(out = AllocVec(len + 3, MEMF_ANY)))
+		return NULL;
+
+	out[0] = quote;
+	for (i = 0; i < len; ++i)
+	{
+		char ch = src[i];
+
+		if (ch == '\r' || ch == '\n' || ch == quote)
+			ch = ' ';
+		out[i + 1] = ch;
+	}
+	out[len + 1] = quote;
+	out[len + 2] = 0;
+	return out;
+}
+
+static char *rexx_dup_sanitized_line(const char *src)
+{
+	size_t len;
+	size_t i;
+	char *out;
+
+	if (!src)
+		return NULL;
+
+	len = strlen(src);
+	if (!(out = AllocVec(len + 1, MEMF_ANY)))
+		return NULL;
+
+	for (i = 0; i < len; ++i)
+	{
+		char ch = src[i];
+
+		if (ch == '\r' || ch == '\n')
+			ch = ' ';
+		out[i] = ch;
+	}
+	out[len] = 0;
+	return out;
+}
+
 /*
 
 // call "lister getstring" if we have a handle, "dopus getstring" otherwise
@@ -116,6 +172,9 @@ IPTR rexx_lst_add(const char *opus,
 				  char *comment)
 {
 	char protbuf[9];
+	char *quoted_name;
+	char *safe_comment = NULL;
+	IPTR retval = 0;
 
 	// Convert protection bits to ascii
 	protbuf[0] = prot & FIBF_HIDDEN ? 'h' : '-';
@@ -128,24 +187,43 @@ IPTR rexx_lst_add(const char *opus,
 	protbuf[7] = prot & FIBF_DELETE ? '-' : 'd';
 	protbuf[8] = 0;
 
-	return send_rexxa(opus,
-					  REXX_REPLY_RC,
-					  "lister add " FTP_HANDLE_PRINTF " \"%s\" %lu %ld %lu %s%s%s",
-					  FTP_HANDLE_VALUE(handle),
-					  name,
-					  (unsigned long)size,
-					  (long)type,
-					  (unsigned long)seconds,
-					  protbuf,
-					  comment ? " " : "",
-					  comment ? comment : "");
+	quoted_name = rexx_dup_quoted_arg(name);
+	if (!quoted_name)
+		return 0;
+
+	if (comment)
+		safe_comment = rexx_dup_sanitized_line(comment);
+
+	retval = send_rexxa(opus,
+						REXX_REPLY_RC,
+						"lister add " FTP_HANDLE_PRINTF " %s %lu %ld %lu %s%s%s",
+						FTP_HANDLE_VALUE(handle),
+						quoted_name,
+						(unsigned long)size,
+						(long)type,
+						(unsigned long)seconds,
+						protbuf,
+						safe_comment ? " " : "",
+						safe_comment ? safe_comment : "");
+
+	if (safe_comment)
+		FreeVec(safe_comment);
+	FreeVec(quoted_name);
+
+	return retval;
 }
 
 /********************************/
 
 void rexx_doubleclick(const char *opus, const char *path)
 {
-	send_rexxa(opus, REXX_REPLY_NONE, "command doubleclick %s", path);
+	char *safe_path = rexx_dup_sanitized_line(path);
+
+	if (safe_path)
+	{
+		send_rexxa(opus, REXX_REPLY_NONE, "command doubleclick %s", safe_path);
+		FreeVec(safe_path);
+	}
 }
 
 /********************************/
@@ -239,37 +317,58 @@ void rexx_lst_close(const char *opus, IPTR handle)
  */
 int rexx_lst_findcache(const char *opus, IPTR handle, char *path)
 {
+	char *safe_path;
 	char *string;
 	int value = 0;
 
+	if (!(safe_path = rexx_dup_sanitized_line(path)))
+		return 0;
+
 	if ((string = rexx_result_string(
-			 send_rexxa(opus, REXX_REPLY_RESULT, "lister findcache " FTP_HANDLE_PRINTF " %s", FTP_HANDLE_VALUE(handle), path))))
+			 send_rexxa(opus, REXX_REPLY_RESULT, "lister findcache " FTP_HANDLE_PRINTF " %s", FTP_HANDLE_VALUE(handle), safe_path))))
 	{
 		value = atoi(string);
 		DeleteArgstring(string);
 	}
 
+	FreeVec(safe_path);
 	return value;
 }
 
 // Remember to do a refresh after this
 void rexx_lst_title(const char *opus, IPTR handle, char *title)
 {
-	if (strncmp(title, "FTP:", 4) && strncmp(title, "SFTP:", 5))
-		send_rexxa(opus, REXX_REPLY_NONE, "lister set " FTP_HANDLE_PRINTF " title FTP:%s", FTP_HANDLE_VALUE(handle), title);
+	char *safe_title = rexx_dup_sanitized_line(title);
+
+	if (!safe_title)
+		return;
+
+	if (strncmp(safe_title, "FTP:", 4) && strncmp(safe_title, "SFTP:", 5))
+		send_rexxa(opus, REXX_REPLY_NONE, "lister set " FTP_HANDLE_PRINTF " title FTP:%s", FTP_HANDLE_VALUE(handle), safe_title);
 	else
-		send_rexxa(opus, REXX_REPLY_NONE, "lister set " FTP_HANDLE_PRINTF " title %s", FTP_HANDLE_VALUE(handle), title);
+		send_rexxa(opus, REXX_REPLY_NONE, "lister set " FTP_HANDLE_PRINTF " title %s", FTP_HANDLE_VALUE(handle), safe_title);
+
+	FreeVec(safe_title);
 }
 
 // Remember to do a refresh after this
 char *rexx_lst_title_swap(const char *opus, IPTR handle, char *title)
 {
-	if (strncmp(title, "FTP:", 4) && strncmp(title, "SFTP:", 5))
-		return rexx_result_string(send_rexxa(
-			opus, REXX_REPLY_RESULT, "lister set " FTP_HANDLE_PRINTF " title FTP:%s", FTP_HANDLE_VALUE(handle), title));
+	char *safe_title = rexx_dup_sanitized_line(title);
+	char *result;
+
+	if (!safe_title)
+		return NULL;
+
+	if (strncmp(safe_title, "FTP:", 4) && strncmp(safe_title, "SFTP:", 5))
+		result = rexx_result_string(send_rexxa(
+			opus, REXX_REPLY_RESULT, "lister set " FTP_HANDLE_PRINTF " title FTP:%s", FTP_HANDLE_VALUE(handle), safe_title));
 	else
-		return rexx_result_string(
-			send_rexxa(opus, REXX_REPLY_RESULT, "lister set " FTP_HANDLE_PRINTF " title %s", FTP_HANDLE_VALUE(handle), title));
+		result = rexx_result_string(
+			send_rexxa(opus, REXX_REPLY_RESULT, "lister set " FTP_HANDLE_PRINTF " title %s", FTP_HANDLE_VALUE(handle), safe_title));
+
+	FreeVec(safe_title);
+	return result;
 }
 
 /********************************/
@@ -589,7 +688,13 @@ IPTR rexx_lst_query_src1(const char *opus)
 
 void rexx_lst_remove(const char *opus, IPTR handle, char *name)
 {
-	send_rexxa(opus, REXX_REPLY_NONE, "lister remove " FTP_HANDLE_PRINTF " \"%s\"", FTP_HANDLE_VALUE(handle), name);
+	char *quoted_name = rexx_dup_quoted_arg(name);
+
+	if (quoted_name)
+	{
+		send_rexxa(opus, REXX_REPLY_NONE, "lister remove " FTP_HANDLE_PRINTF " %s", FTP_HANDLE_VALUE(handle), quoted_name);
+		FreeVec(quoted_name);
+	}
 }
 
 /********************************/
@@ -600,18 +705,30 @@ void rexx_lst_remove(const char *opus, IPTR handle, char *name)
 
 void rexx_lst_select(const char *opus, IPTR handle, char *name, int state)
 {
-	send_rexxa(
-		opus, REXX_REPLY_NONE, "lister select " FTP_HANDLE_PRINTF " \"%s\" %d", FTP_HANDLE_VALUE(handle), name, state);
+	char *quoted_name = rexx_dup_quoted_arg(name);
+
+	if (quoted_name)
+	{
+		send_rexxa(
+			opus, REXX_REPLY_NONE, "lister select " FTP_HANDLE_PRINTF " %s %d", FTP_HANDLE_VALUE(handle), quoted_name, state);
+		FreeVec(quoted_name);
+	}
 }
 
 /********************************/
 
 void rexx_lst_set_path(const char *opus, IPTR handle, char *path)
 {
+	char *safe_path = rexx_dup_sanitized_line(path);
+
 	D(bug("rexx_lst_set_path(%ld)\n", handle));
 	D(bug("-> '%s'\n", path));
 
-	send_rexxa(opus, REXX_REPLY_NONE, "lister set " FTP_HANDLE_PRINTF " path %s", FTP_HANDLE_VALUE(handle), path);
+	if (safe_path)
+	{
+		send_rexxa(opus, REXX_REPLY_NONE, "lister set " FTP_HANDLE_PRINTF " path %s", FTP_HANDLE_VALUE(handle), safe_path);
+		FreeVec(safe_path);
+	}
 
 	// DeleteArgstring( rexx_lst_query_path( opus, handle ) );
 }
@@ -671,13 +788,13 @@ void rexx_prog_clear(const char *opus, IPTR handle, int type)
 //
 IPTR rexx_prog_init(const char *opus, IPTR handle, int type, char *title, char *info, char *name, int file, int bar)
 {
-	char buf[80];
+	char buf[128];
 	char *str;
 
 	if (type == PROGRESS_FREE)
-		sprintf(buf, "dopus progress abort");
+		snprintf(buf, sizeof(buf), "dopus progress abort");
 	else
-		sprintf(buf, "lister set " FTP_HANDLE_PRINTF " newprogress abort", FTP_HANDLE_VALUE(handle));
+		snprintf(buf, sizeof(buf), "lister set " FTP_HANDLE_PRINTF " newprogress abort", FTP_HANDLE_VALUE(handle));
 
 	if (info)
 		strcat(buf, " info");
@@ -766,13 +883,13 @@ IPTR rexx_prog_init3(const char *opus,
 					  int file,
 					  int bar)
 {
-	char buf[80];
+	char buf[128];
 	char *str;
 
 	if (type == PROGRESS_FREE)
-		sprintf(buf, "dopus progress abort");
+		snprintf(buf, sizeof(buf), "dopus progress abort");
 	else
-		sprintf(buf, "lister set " FTP_HANDLE_PRINTF " newprogress abort", FTP_HANDLE_VALUE(handle));
+		snprintf(buf, sizeof(buf), "lister set " FTP_HANDLE_PRINTF " newprogress abort", FTP_HANDLE_VALUE(handle));
 
 	if (info)
 		strcat(buf, " info");
@@ -824,16 +941,16 @@ IPTR rexx_prog_init3(const char *opus,
 					"dopus progress " FTP_HANDLE_PRINTF " info %s info2 %s info3 %s ",
 					FTP_HANDLE_VALUE(handle),
 					info,
-					info2,
-					info3);
+					info2 ? info2 : "",
+					info3 ? info3 : "");
 			else
 				send_rexxa(opus,
 						   REXX_REPLY_NONE,
 						   "lister set " FTP_HANDLE_PRINTF " newprogress info %s info2 %s info3 %s ",
 						   FTP_HANDLE_VALUE(handle),
 						   info,
-						   info2,
-						   info3);
+						   info2 ? info2 : "",
+						   info3 ? info3 : "");
 		}
 		if (name && *name)
 		{
@@ -886,7 +1003,7 @@ void rexx_prog_info2(const char *opus, IPTR handle, int type, char *info)
 void rexx_prog_info3(const char *opus, IPTR handle, int type, char *info)
 {
 	if (type == PROGRESS_FREE)
-		send_rexxa(opus, REXX_REPLY_NONE, "dopus progress " FTP_HANDLE_PRINTF " info %s", FTP_HANDLE_VALUE(handle), info);
+		send_rexxa(opus, REXX_REPLY_NONE, "dopus progress " FTP_HANDLE_PRINTF " info3 %s", FTP_HANDLE_VALUE(handle), info);
 	else
 		send_rexxa(
 			opus, REXX_REPLY_NONE, "lister set " FTP_HANDLE_PRINTF " newprogress info3 %s", FTP_HANDLE_VALUE(handle), info);
@@ -902,17 +1019,52 @@ IPTR STDARGS send_rexxa(const char *dest_portname, int reply_type, const char *f
 {
 	va_list ap;
 	IPTR retval = 0;
+	size_t bufsize = 1024;
+	int needed;
 	char *buf;
 
-	if ((buf = AllocVec(1024, MEMF_ANY)))
+	if (!fmt)
+		return 0;
+
+	if (!(buf = AllocVec(bufsize, MEMF_ANY)))
+		return 0;
+
+	va_start(ap, fmt);
+	needed = vsnprintf(buf, bufsize, fmt, ap);
+	va_end(ap);
+
+	if (needed < 0)
 	{
+		FreeVec(buf);
+		return 0;
+	}
+
+	if ((size_t)needed >= bufsize)
+	{
+		char *bigbuf;
+
+		bufsize = (size_t)needed + 1;
+		if (!(bigbuf = AllocVec(bufsize, MEMF_ANY)))
+		{
+			FreeVec(buf);
+			return 0;
+		}
+		FreeVec(buf);
+		buf = bigbuf;
+
 		va_start(ap, fmt);
-		vsprintf(buf, fmt, ap);
+		needed = vsnprintf(buf, bufsize, fmt, ap);
 		va_end(ap);
 
-		retval = send_rexx(dest_portname, reply_type, buf);
-		FreeVec(buf);
+		if (needed < 0)
+		{
+			FreeVec(buf);
+			return 0;
+		}
 	}
+
+	retval = send_rexx(dest_portname, reply_type, buf);
+	FreeVec(buf);
 
 	return retval;
 }

@@ -1279,12 +1279,12 @@ unsigned int get(struct ftp_info *info,
 				(*updatefn)(updateinfo, total, bytes);
 
 			// Does the RETR reply contain the file length?
-			if ((p = strstr(info->fi_iobuf, " bytes)")))
-				if (isdigit(*--p))
+			if ((p = strstr(info->fi_iobuf, " bytes)")) && p > info->fi_iobuf)
+				if (isdigit((unsigned char)*--p))
 				{
-					while (isdigit(*p--))
-						;
-					total = atoi(p + 2);
+					while (p > info->fi_iobuf && isdigit((unsigned char)*p))
+						--p;
+					total = atoi(isdigit((unsigned char)*p) ? p : p + 1);
 				}
 
 			// do the transfer
@@ -2452,7 +2452,8 @@ int _getreply(struct ftp_info *info, unsigned long flags, int (*updatefn)(void *
 		iobuf[actual] = 0;
 
 		// Got at least reply code?
-		if (actual >= 3 && isdigit(iobuf[0]) && isdigit(iobuf[1]) && isdigit(iobuf[2]))
+		if (actual >= 3 && isdigit((unsigned char)iobuf[0]) && isdigit((unsigned char)iobuf[1]) &&
+			isdigit((unsigned char)iobuf[2]))
 			currcode = iobuf[0] * 100 + iobuf[1] * 10 + iobuf[2] - '0' * 111;
 		else
 			currcode = 0;
@@ -2463,17 +2464,19 @@ int _getreply(struct ftp_info *info, unsigned long flags, int (*updatefn)(void *
 		{
 			if (!ogp->og_oc.oc_log_debug && currcode)
 			{
-				if (updatefn && updateinfo)
-					(*updatefn)(updateinfo, -1, iobuf + 4);
+				char *msg = (actual >= 4) ? iobuf + 4 : iobuf + actual;
 
-				logprintf(iobuf + 4);
+				if (updatefn && updateinfo)
+					(*updatefn)(updateinfo, -1, msg);
+
+				logprintf("%s", msg);
 			}
 			else
 			{
 				if (updatefn && updateinfo)
 					(*updatefn)(updateinfo, -1, iobuf);
 
-				logprintf(iobuf);
+				logprintf("%s", iobuf);
 			}
 		}
 
