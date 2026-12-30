@@ -1,3 +1,10 @@
+[dopus5 next] Stop waiting for FTP servers that never connect
+ftp.module change; version bump deferred.
+
+- When an FTP server announces a transfer in active mode but never
+  connects, Opus waits for the Network Timeout and then uses passive
+  mode. It used to wait forever. Abort works during the wait.
+
 [dopus5 next] Copy in passive mode when an FTP server refuses active mode
 ftp.module change; version bump deferred.
 

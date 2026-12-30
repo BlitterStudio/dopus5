@@ -71,6 +71,7 @@ extern void STDARGS logprintf(char *fmt, ...);
 static int ftp_command_error(struct ftp_info *info, int err, const char *msg);
 static BOOL ftp_tls_failure_is_verify(struct ftp_tls_session *session);
 static const char *ftp_tls_failure_string(struct ftp_tls_session *session);
+static VOID set_timeout(struct ftp_info *info, struct timeval *timer);
 
 /**
  **	Function definitions
@@ -1016,6 +1017,85 @@ static int opendataconn(struct opusftp_globals *ogp, struct ftp_info *info)
 }
 
 //
+//	Wait for the server to open the active data connection. Closes ts.
+//	The server can also say on the control connection that it gave up.
+//
+//	Returns >= 0 (socket) for success
+//	Returns -2 if the server gave up; its reply is in fi_iobuf
+//	Returns -1 for a timeout, or an abort (fi_aborted is set)
+//
+static int ftp_accept_data(struct ftp_info *info, int ts)
+{
+	struct sockaddr_in from;
+	LONG len = sizeof(from);
+	struct timeval timer;
+	fd_set rd;
+	ULONG flags;
+	BOOL have_reply = ftp_tls_session_active(&info->fi_control_tls) && ftp_tls_pending(&info->fi_control_tls) > 0;
+	int ds, ready;
+
+	for (;;)
+	{
+		FD_ZERO(&rd);
+		FD_SET(ts, &rd);
+		set_timeout(info, &timer);
+
+		// The connection may arrive just after the reply of a very short transfer
+		if (have_reply)
+			timer.tv_sec = 2;
+		else
+			FD_SET(info->fi_cs, &rd);
+
+		flags = SIGBREAKF_CTRL_D;
+		ready = WaitSelect((ts > info->fi_cs ? ts : info->fi_cs) + 1, &rd, NULL, NULL, &timer, &flags);
+
+		if (ready > 0 && FD_ISSET(ts, &rd))
+		{
+			ds = accept(ts, (struct sockaddr *)&from, &len);
+			CloseSocket(ts);
+			return ds;
+		}
+
+		if (flags & SIGBREAKF_CTRL_D)
+		{
+			info->fi_abortsignals = 0;
+			info->fi_aborted = 1;
+			break;
+		}
+
+		if (have_reply || ready <= 0)
+			break;
+
+		have_reply = TRUE;
+	}
+
+	CloseSocket(ts);
+	info->fi_data_mode = FTP_DATAMODE_NONE;
+
+	if (have_reply && !info->fi_aborted)
+	{
+		getreply(info);
+		return -2;
+	}
+
+	// Stop the transfer. The server answers the transfer command and then ABOR, or only ABOR
+	ftp_abor(info);
+	if (getreply(info) / 100 != COMPLETE && info->fi_reply != 421)
+		getreply(info);
+
+	if (!info->fi_aborted)
+	{
+		stccpy(info->fi_serverr, GetString(locale, MSG_FTP_TIMEOUT), IOBUFSIZE + 1);
+
+		// Treat this like the server's own 425, unless the control connection is lost too
+		if (info->fi_reply != 421)
+			info->fi_reply = 425;
+	}
+
+	return -1;
+}
+
+//
 //	To transfer data, we do these things in order as specifed by
 //	the RFC.
 //
@@ -1046,7 +1126,6 @@ static int dataconna(struct ftp_info *info,
 	int ts, ds = -1;				  // Temporary socket, Data socket
 	struct linger linger = {1, 120};  // Socket option
 	int tos = IPTOS_THROUGHPUT;		  // Another socket option
-	struct sockaddr_in from;		  // Socket address
 	int reply;
 	BOOL okay = FALSE;
 
@@ -1089,15 +1168,9 @@ static int dataconna(struct ftp_info *info,
 		if (reply / 100 == PRELIM ||
 			(allow_complete_reply && (info->fi_flags & FTP_FEAT_MLST) && reply == 200))
 		{
-			LONG len = sizeof(from);
-
 			// Sendport mode?
 			if (info->fi_data_mode == FTP_DATAMODE_PORT)
-			{
-				ds = accept(ts, (struct sockaddr *)&from, &len);
-
-				CloseSocket(ts);
-			}
+				ds = ftp_accept_data(info, ts);
 
 			// Passive mode?
 			else
@@ -1141,14 +1214,14 @@ static BOOL ftp_switch_to_passive(struct ftp_info *info)
 {
 	BOOL refused;
 
-	if (info->fi_flags & (FTP_PASSIVE | FTP_NO_PORT | FTP_NO_PASV))
+	if (info->fi_aborted || (info->fi_flags & (FTP_PASSIVE | FTP_NO_PORT | FTP_NO_PASV)))
 		return FALSE;
 
 	// PORT accepted, but the server could not connect to us
 	if (info->fi_data_mode == FTP_DATAMODE_PORT)
 		refused = info->fi_reply == 425;
 
-	// PORT refused. 421 and 600 or more mean that the control connection is gone
+	// PORT refused, or no connection came. 421 and 600 or more mean that the control connection is gone
 	else
 		refused = !info->fi_errno && info->fi_reply >= 400 && info->fi_reply < 600 && info->fi_reply != 421;
 
@@ -1291,7 +1364,8 @@ unsigned int get(struct ftp_info *info,
 		if (ds < 0)
 		{
 			// If there was no data connection (-1), fi_serverr already has any reason
-			info->fi_errno |= FTPERR_XFER_SRCERR;
+			if (!info->fi_aborted)
+				info->fi_errno |= FTPERR_XFER_SRCERR;
 			if (ds == -2 || ds == -3)
 				stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);
 		}
@@ -1931,7 +2005,8 @@ unsigned int put(struct ftp_info *info,
 		if (ds < 0)
 		{
 			// If there was no data connection (-1), fi_serverr already has any reason
-			info->fi_errno |= FTPERR_XFER_DSTERR;
+			if (!info->fi_aborted)
+				info->fi_errno |= FTPERR_XFER_DSTERR;
 			if (ds == -2 || ds == -3)
 				stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);
 		}
