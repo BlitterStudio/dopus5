@@ -10,9 +10,24 @@
 #include <assert.h>
 #include <ctype.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
+
+_Static_assert(offsetof(FileInfoBlock64, fib_Size64) == offsetof(struct FileInfoBlock, fib_EntryType),
+			   "fib_Size64 must overlay fib_EntryType/fib_Size");
+_Static_assert(offsetof(struct FileInfoBlock, fib_Size) ==
+				   offsetof(FileInfoBlock64, fib_Size64) + sizeof(LONG),
+			   "fib_Size must lie inside fib_Size64 overlay");
+_Static_assert(offsetof(FileInfoBlock64, fib_NumBlocks) == offsetof(struct FileInfoBlock, fib_NumBlocks),
+			   "fib_NumBlocks offset must match FileInfoBlock");
+_Static_assert(offsetof(FileInfoBlock64, fib_Date) == offsetof(struct FileInfoBlock, fib_Date),
+			   "fib_Date offset must match FileInfoBlock");
+_Static_assert(offsetof(FileInfoBlock64, fib_Comment) == offsetof(struct FileInfoBlock, fib_Comment),
+			   "fib_Comment offset must match FileInfoBlock");
+_Static_assert(offsetof(FileInfoBlock64, fib_Reserved) == offsetof(struct FileInfoBlock, fib_Reserved),
+			   "fib_Reserved offset must match FileInfoBlock");
 
 #define strnicmp strncasecmp
 #define FIBF_GRP_READ    (1L << 12)
@@ -536,10 +551,10 @@ static void test_real_64bit_c(void)
 	L_BytesToString64(&v, b32, 32, 0, 0);
 	assert(strcmp(b32, "HUGE") == 0);
 
-	/* Real L_Examine*64 and L_Match*64 with 2.5 GB signed LONG fib_Size */
+	/* Real L_Examine*64 and L_Match*64 with 2.5 GB signed LONG fib_Size and overlaid fib_Size64 */
 	{
 		FileInfoBlock64 fib;
-		struct AnchorPath ap;
+		_Alignas(UQUAD) struct AnchorPath ap;
 
 		memset(&mock_dos, 0, sizeof(mock_dos));
 		mock_dos.examine_ok = 1;
@@ -547,16 +562,21 @@ static void test_real_64bit_c(void)
 		mock_dos.match_error = 0;
 
 		memset(&fib, 0, sizeof(fib));
+		fib.fib_Size64 = 0xDEADBEEFCAFEBABEULL;
 		assert(L_ExamineLock64(1, &fib) == 1 && fib.fib_Size64 == 0x00000000A0000000ULL);
 		memset(&fib, 0, sizeof(fib));
+		fib.fib_Size64 = 0xDEADBEEFCAFEBABEULL;
 		assert(L_ExamineNext64(1, &fib) == 1 && fib.fib_Size64 == 0x00000000A0000000ULL);
 		memset(&fib, 0, sizeof(fib));
+		fib.fib_Size64 = 0xDEADBEEFCAFEBABEULL;
 		assert(L_ExamineHandle64(1, &fib) == 1 && fib.fib_Size64 == 0x00000000A0000000ULL);
 
 		memset(&ap, 0, sizeof(ap));
+		((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 = 0xDEADBEEFCAFEBABEULL;
 		assert(L_MatchFirst64("*", &ap) == 0);
 		assert(((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 == 0x00000000A0000000ULL);
 		memset(&ap, 0, sizeof(ap));
+		((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 = 0xDEADBEEFCAFEBABEULL;
 		assert(L_MatchNext64(&ap) == 0);
 		assert(((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 == 0x00000000A0000000ULL);
 

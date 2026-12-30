@@ -29,6 +29,13 @@ typedef uintptr_t BPTR;
 #define OFFSET_CURRENT 0
 #define OFFSET_END 1
 
+struct DateStamp
+{
+	LONG ds_Days;
+	LONG ds_Minute;
+	LONG ds_Tick;
+};
+
 struct FileInfoBlock
 {
 	LONG fib_DiskKey;
@@ -38,26 +45,32 @@ struct FileInfoBlock
 	LONG fib_EntryType;
 	LONG fib_Size;
 	LONG fib_NumBlocks;
-	LONG fib_Comment[20];
+	struct DateStamp fib_Date;
+	char fib_Comment[80];
+	UWORD fib_OwnerUID;
+	UWORD fib_OwnerGID;
+	char fib_Reserved[32];
 };
 
-typedef struct
+/* Mirrors source/Library/dopuslib.h:66-81 where fib_Size64 overlays fib_EntryType/fib_Size */
+typedef struct FileInfoBlock64_s
 {
 	LONG fib_DiskKey;
 	LONG fib_DirEntryType;
 	char fib_FileName[108];
 	LONG fib_Protection;
-	LONG fib_EntryType;
-	LONG fib_Size;
-	LONG fib_NumBlocks;
-	LONG fib_Comment[20];
 	UQUAD fib_Size64;
+	LONG fib_NumBlocks;
+	struct DateStamp fib_Date;
+	char fib_Comment[80];
+	UWORD fib_OwnerUID;
+	UWORD fib_OwnerGID;
+	char fib_Reserved[32];
 } FileInfoBlock64;
 
 struct AnchorPath
 {
 	struct FileInfoBlock ap_Info;
-	UQUAD ap_Info_pad; /* matches trailing fib_Size64 storage in FileInfoBlock64 */
 };
 
 extern char decimal_point;

@@ -2,7 +2,7 @@
 # Host unit tests for concurrency, deadlock, and race condition fixes
 
 CC ?= cc
-CFLAGS ?= -Wall -Wextra -Werror -pthread -fsanitize=address,undefined
+CFLAGS ?= -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-sanitize-recover=undefined
 TEST_BUILD_DIR ?= /tmp/dopus5-concurrency-tests
 
 CONCURRENCY_TEST := $(TEST_BUILD_DIR)/concurrency_tests
