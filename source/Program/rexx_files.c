@@ -179,8 +179,8 @@ short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 	{
 		char buffer[40], stem[30];
 
-		// Get stem name
-		rexx_parse_word(&args, stem, 30);
+		// Get stem name (reserve 1 byte for trailing '.')
+		rexx_parse_word(&args, stem, sizeof(stem) - 1);
 
 		// Check stem has a period
 		if (stem[0] && stem[strlen(stem) - 1] != '.')

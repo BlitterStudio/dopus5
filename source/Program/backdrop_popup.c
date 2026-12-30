@@ -661,13 +661,18 @@ BOOL backdrop_popup(BackdropInfo *info, short x, short y, UWORD qual, long bpfla
 					// Get icon path
 					if (desktop_icon_path(object, ipath, 256, 0))
 					{
+						char lister_buf[32];
+
+						rexx_format_iptr(lister_buf, (IPTR)info->lister);
+
 						// Get rexx function to run
-						lsprintf(rexxcmd,
-								 "%s \"%s\" %s %lu",
+						snprintf(rexxcmd,
+								 sizeof(rexxcmd),
+								 "%s \"%s\" %s %s",
 								 path,
 								 ipath,
 								 GUI->rexx_port_name,
-								 (unsigned long)(IPTR)info->lister);
+								 lister_buf);
 
 						// Run rexx thing
 						rexx_send_command(rexxcmd, FALSE);

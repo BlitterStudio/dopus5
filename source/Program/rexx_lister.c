@@ -268,15 +268,22 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 	else
 		lister = (Lister *)rexx_parse_iptr(&args, 0, 0);
 
-	// See if variable or stem is specified
-	for (id = strlen(args), val = 0; id > 0 && val < 2; id--)
-		if (isspace((unsigned char)args[id]))
-			++val;
+	// See if variable or stem is specified (ignore trailing whitespace and
+	// handle multiple spaces between keyword and variable name)
+	id = strlen(args);
+	while (id > 0 && isspace((unsigned char)args[id - 1]))
+		--id;
+	while (id > 0 && !isspace((unsigned char)args[id - 1]))
+		--id;
+	while (id > 0 && isspace((unsigned char)args[id - 1]))
+		--id;
+	while (id > 0 && !isspace((unsigned char)args[id - 1]))
+		--id;
 
-	// Get two spaces?
-	if (val == 2)
+	// Found a keyword token preceded by whitespace?
+	if (id > 0 && isspace((unsigned char)args[id - 1]))
 	{
-		char *ptr = args + id + 2;
+		char *ptr = args + id;
 
 		// Var or stem?
 		if (strnicmp(ptr, "var ", 4) == 0)
@@ -284,16 +291,17 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 		else if (strnicmp(ptr, "stem ", 5) == 0)
 			var_flag = RETURN_STEM;
 
-		// Get variable name
+		// Get variable name (reserve 1 byte for trailing '.' on stems)
 		if (var_flag)
 		{
 			// Get name
 			ptr += 3 + var_flag;
 			rexx_skip_space(&ptr);
-			rexx_parse_word(&ptr, varname, 40);
+			if (!rexx_parse_word(&ptr, varname, sizeof(varname) - 1))
+				var_flag = RETURN_RESULT;
 
 			// Stem?
-			if (var_flag == RETURN_STEM)
+			else if (var_flag == RETURN_STEM)
 			{
 				// Check stem has a period
 				if (varname[0] && varname[strlen(varname) - 1] != '.')

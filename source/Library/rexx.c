@@ -252,10 +252,10 @@ long LIBFUNC L_SetRexxVarEx(REG(a0, struct RexxMsg *msg),
 {
 	struct RexxStem *var;
 	struct List *list;
-	short namelen;
+	ULONG namelen;
 
 	// Invalid varname or message?
-	if (!msg || !varname)
+	if (!msg || !varname || length < -1)
 		return 10;
 
 	// Valid value?
@@ -305,9 +305,11 @@ long LIBFUNC L_SetRexxVarEx(REG(a0, struct RexxMsg *msg),
 	// Initialise variable
 	var->rs_Node.ln_Name = (char *)(var + 1) + length;
 
-	// Copy name and value
-	strcpy(var->rs_Node.ln_Name, varname);
-	strcpy(var->rs_Value, value);
+	// Copy name and bounded value (avoid reading past length or overflowing rs_Value)
+	CopyMem(varname, var->rs_Node.ln_Name, namelen);
+	if (length > 0)
+		CopyMem(value, var->rs_Value, length);
+	var->rs_Value[length] = '\0';
 
 	// Add to list
 	AddTail(list, (struct Node *)var);
@@ -362,6 +364,7 @@ struct RexxMsg *LIBFUNC L_BuildRexxMsgEx(REG(a0, struct MsgPort *port),
 	struct RexxMsg *msg;
 	struct TagItem *tag, *tstate;
 	char *varname = 0;
+	short max_arg = -1;
 
 	// Create message
 	if (!(msg = L_CreateRexxMsgEx(port, extension, host)))
@@ -379,8 +382,23 @@ struct RexxMsg *LIBFUNC L_BuildRexxMsgEx(REG(a0, struct MsgPort *port),
 			// Get argument number
 			arg = tag->ti_Tag - RexxTag_Arg0;
 
-			// Create argument string
-			msg->rm_Args[arg] = (IPTR)CreateArgstring((CONST_STRPTR)tag->ti_Data, strlen((char *)tag->ti_Data) + 1);
+			// Free any previous value in this slot
+			if (msg->rm_Args[arg])
+			{
+				DeleteArgstring((STRPTR)msg->rm_Args[arg]);
+				msg->rm_Args[arg] = 0;
+			}
+
+			// Create argument string (exclude NUL from ARexx length)
+			if (tag->ti_Data)
+			{
+				size_t arglen = strlen((const char *)tag->ti_Data);
+				if ((msg->rm_Args[arg] = (IPTR)CreateArgstring((CONST_STRPTR)tag->ti_Data, arglen)))
+				{
+					if (arg > max_arg)
+						max_arg = arg;
+				}
+			}
 		}
 
 		// Variable name?
@@ -402,6 +420,10 @@ struct RexxMsg *LIBFUNC L_BuildRexxMsgEx(REG(a0, struct MsgPort *port),
 			}
 		}
 	}
+
+	// Record argument count so L_FreeRexxMsgEx frees Arg1..Arg14 as well
+	if (max_arg >= 0 && max_arg < 15)
+		msg->rm_Action = (msg->rm_Action & ~RXARGMASK) | (max_arg + 1);
 
 	// Return message
 	return msg;

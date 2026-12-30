@@ -290,25 +290,36 @@ void rexx_set_var(struct RexxMsg *msg, char *stem, char *name, IPTR data, short 
 {
 	char buf[80], buf2[60];
 
+	if (!msg || !stem)
+		return;
+
 	// Long?
 	if (type == RX_LONG)
 	{
-		lsprintf(buf2, "%ld", data);
+		snprintf(buf2, sizeof(buf2), "%ld", (long)data);
 		data = (IPTR)buf2;
 	}
 
 	// Char?
 	else if (type == RX_CHAR)
 	{
-		lsprintf(buf2, "%lc", data);
+		snprintf(buf2, sizeof(buf2), "%c", (int)data);
 		data = (IPTR)buf2;
 	}
 
 	// Build variable name
 	if (name)
-		lsprintf(buf, (stem[strlen(stem) - 1] == '.') ? "%s%s" : "%s.%s", stem, name);
+	{
+		size_t stem_len = strlen(stem);
+		if (stem_len > 0 && stem[stem_len - 1] == '.')
+			snprintf(buf, sizeof(buf), "%s%s", stem, name);
+		else if (stem_len > 0)
+			snprintf(buf, sizeof(buf), "%s.%s", stem, name);
+		else
+			stccpy(buf, name, sizeof(buf));
+	}
 	else
-		strcpy(buf, stem);
+		stccpy(buf, stem, sizeof(buf));
 
 	// Set variable
 	SetRexxVarEx(msg, buf, (char *)data, -1);
@@ -319,8 +330,15 @@ BOOL rexx_get_var(struct RexxMsg *msg, char *stem, char *name, char *buffer, sho
 {
 	char buf[80], *ptr;
 
+	if (!msg || !stem || !name || !buffer || size <= 0)
+	{
+		if (buffer && size > 0)
+			*buffer = 0;
+		return 0;
+	}
+
 	// Build variable name
-	lsprintf(buf, "%s%s", stem, name);
+	snprintf(buf, sizeof(buf), "%s%s", stem, name);
 
 	// Get variable
 	if (!(GetRexxVarEx(msg, buf, &ptr)) && ptr)

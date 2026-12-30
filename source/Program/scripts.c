@@ -247,12 +247,15 @@ BOOL RunScript_Node(Att_Node *node, char *data)
 				ptr = (sound->dse_Random[0]) ? sound->dse_Random : sound->dse_Sound;
 				vol = (sound->dse_Random[0] && sound->dse_RandomVolume) ? sound->dse_RandomVolume : sound->dse_Volume;
 
-				// Build command
-				lsprintf(command, "play \"%s\" quiet vol %ld", ptr, vol);
-				if ((func = new_default_function(command, 0)))
+				// Build command (skip paths containing '"' to prevent quote break-out)
+				if (!strchr(ptr, '"'))
 				{
-					func->function.flags2 |= FUNCF2_FREE_FUNCTION;
-					function_launch(FUNCTION_RUN_FUNCTION, func, 0, FUNCF_NO_SOURCE, 0, 0, 0, 0, 0, 0, 0);
+					snprintf(command, sizeof(command), "play \"%s\" quiet vol %ld", ptr, (long)vol);
+					if ((func = new_default_function(command, 0)))
+					{
+						func->function.flags2 |= FUNCF2_FREE_FUNCTION;
+						function_launch(FUNCTION_RUN_FUNCTION, func, 0, FUNCF_NO_SOURCE, 0, 0, 0, 0, 0, 0, 0);
+					}
 				}
 			}
 		}
