@@ -628,11 +628,13 @@ int unix_line_to_entryinfo(struct entry_info *entry, const char *line, ULONG fla
 	p = stpblk(p);
 
 	// Get next field (Owner, Group, or Bytes)
-	p = stptok(p, own_grp_byt, OGBLEN, " ");
+	if (!(p = stptok(p, own_grp_byt, OGBLEN, " ")))
+		return 0;
 	p = stpblk(p);
 
 	// Get next field (Group, Bytes, or Month)
-	p = stptok(p, grp_byt_mon, GBMLEN, " ");
+	if (!(p = stptok(p, grp_byt_mon, GBMLEN, " ")))
+		return 0;
 	p = stpblk(p);
 
 	// If not numeric, this is the Month field
@@ -646,7 +648,8 @@ int unix_line_to_entryinfo(struct entry_info *entry, const char *line, ULONG fla
 	else
 	{
 		// Get it for now, decide later
-		p = stptok(p, byt_dat, BDLEN, " ");
+		if (!(p = stptok(p, byt_dat, BDLEN, " ")))
+			return 0;
 		p = stpblk(p);
 
 		// Is this the Month field?
@@ -735,7 +738,7 @@ int unix_line_to_entryinfo(struct entry_info *entry, const char *line, ULONG fla
 #endif
 
 		filedate.hour = atoi(p);
-		filedate.min = (p[1] && p[2]) ? atoi(p + 3) : 0;
+		filedate.min = (p[1] == ':') ? atoi(p + 2) : (p[2] ? atoi(p + 3) : 0);
 	}
 
 	// Just the year then
@@ -1418,6 +1421,15 @@ BOOL CreateFunctionFile(char *name, short type, char *instruction, char *icon)
 //	gadget.
 //
 // int ftpmod_request( struct opusftp_globals *og, IPCData *ipc, Tag tag, ... )
+#define FTPMOD_MAX_FMT_WIDTH (1UL << 20)
+
+static size_t ftpmod_add_sat(size_t total, size_t add)
+{
+	if (add > (size_t)-1 - total)
+		return (size_t)-1;
+	return total + add;
+}
+
 static size_t ftpmod_rawfmt_bound(const char *fmt, const IPTR *args, int argcount)
 {
 	size_t total = 1;
@@ -1430,7 +1442,7 @@ static size_t ftpmod_rawfmt_bound(const char *fmt, const IPTR *args, int argcoun
 	{
 		if (*fmt != '%')
 		{
-			++total;
+			total = ftpmod_add_sat(total, 1);
 			++fmt;
 			continue;
 		}
@@ -1438,12 +1450,14 @@ static size_t ftpmod_rawfmt_bound(const char *fmt, const IPTR *args, int argcoun
 		++fmt;
 		if (*fmt == '%')
 		{
-			++total;
+			total = ftpmod_add_sat(total, 1);
 			++fmt;
 			continue;
 		}
 
 		{
+			int arg_idx = idx;
+			BOOL positional = FALSE;
 			size_t width = 0;
 			size_t prec = 0;
 			BOOL has_prec = FALSE;
@@ -1451,11 +1465,35 @@ static size_t ftpmod_rawfmt_bound(const char *fmt, const IPTR *args, int argcoun
 			while (*fmt == '-' || *fmt == '+' || *fmt == ' ' || *fmt == '#' || *fmt == '0')
 				++fmt;
 
+			if (*fmt >= '1' && *fmt <= '9')
+			{
+				const char *scan = fmt;
+				size_t num = 0;
+
+				while (*scan >= '0' && *scan <= '9')
+				{
+					if (num < FTPMOD_MAX_FMT_WIDTH)
+						num = (num * 10) + (*scan - '0');
+					++scan;
+				}
+				if (*scan == '$')
+				{
+					positional = TRUE;
+					arg_idx = (num > 0 && num <= (size_t)argcount) ? (int)(num - 1) : -1;
+					fmt = scan + 1;
+					while (*fmt == '-' || *fmt == '+' || *fmt == ' ' || *fmt == '#' || *fmt == '0')
+						++fmt;
+				}
+			}
+
 			while (*fmt >= '0' && *fmt <= '9')
 			{
-				width = (width * 10) + (*fmt - '0');
+				if (width < FTPMOD_MAX_FMT_WIDTH)
+					width = (width * 10) + (*fmt - '0');
 				++fmt;
 			}
+			if (width > FTPMOD_MAX_FMT_WIDTH)
+				width = FTPMOD_MAX_FMT_WIDTH;
 
 			if (*fmt == '.')
 			{
@@ -1463,9 +1501,12 @@ static size_t ftpmod_rawfmt_bound(const char *fmt, const IPTR *args, int argcoun
 				++fmt;
 				while (*fmt >= '0' && *fmt <= '9')
 				{
-					prec = (prec * 10) + (*fmt - '0');
+					if (prec < FTPMOD_MAX_FMT_WIDTH)
+						prec = (prec * 10) + (*fmt - '0');
 					++fmt;
 				}
+				if (prec > FTPMOD_MAX_FMT_WIDTH)
+					prec = FTPMOD_MAX_FMT_WIDTH;
 			}
 
 			while (*fmt == 'l' || *fmt == 'h' || *fmt == 'i')
@@ -1474,30 +1515,33 @@ static size_t ftpmod_rawfmt_bound(const char *fmt, const IPTR *args, int argcoun
 			switch (*fmt)
 			{
 			case 's':
-				if (idx < argcount && args[idx])
+				if (arg_idx >= 0 && arg_idx < argcount && args[arg_idx])
 				{
-					size_t slen = strlen((const char *)args[idx]);
+					size_t slen = strlen((const char *)args[arg_idx]);
 
 					if (has_prec && slen > prec)
 						slen = prec;
-					total += slen > width ? slen : width;
+					total = ftpmod_add_sat(total, slen > width ? slen : width);
 				}
 				else
-					total += width;
-				++idx;
+					total = ftpmod_add_sat(total, width);
+				if (!positional)
+					++idx;
 				break;
 
 			case 'b':
-				total += width > 256 ? width : 256;
-				++idx;
+				total = ftpmod_add_sat(total, width > 256 ? width : 256);
+				if (!positional)
+					++idx;
 				break;
 
 			case 0:
 				return total;
 
 			default:
-				total += width > 32 ? width : 32;
-				++idx;
+				total = ftpmod_add_sat(total, width > 32 ? width : 32);
+				if (!positional)
+					++idx;
 				break;
 			}
 

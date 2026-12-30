@@ -378,19 +378,28 @@ char *rexx_lst_title_swap(const char *opus, IPTR handle, char *title)
 //
 void rexx_lst_label(const char *opus, IPTR handle, char *pref, char *label, char *suff)
 {
-	if (!pref)
-		pref = "";
-	if (!suff)
-		suff = "";
-
 	if (label)
-		send_rexxa(opus,
-				   REXX_REPLY_NONE,
-				   "lister set " FTP_HANDLE_PRINTF " label (%s%s%s)",
-				   FTP_HANDLE_VALUE(handle),
-				   pref,
-				   label,
-				   suff);
+	{
+		char *safe_pref = rexx_dup_sanitized_line(pref ? pref : "");
+		char *safe_label = rexx_dup_sanitized_line(label);
+		char *safe_suff = rexx_dup_sanitized_line(suff ? suff : "");
+
+		if (safe_pref && safe_label && safe_suff)
+			send_rexxa(opus,
+					   REXX_REPLY_NONE,
+					   "lister set " FTP_HANDLE_PRINTF " label (%s%s%s)",
+					   FTP_HANDLE_VALUE(handle),
+					   safe_pref,
+					   safe_label,
+					   safe_suff);
+
+		if (safe_pref)
+			FreeVec(safe_pref);
+		if (safe_label)
+			FreeVec(safe_label);
+		if (safe_suff)
+			FreeVec(safe_suff);
+	}
 	else
 		send_rexxa(opus, REXX_REPLY_NONE, "lister set " FTP_HANDLE_PRINTF " label", FTP_HANDLE_VALUE(handle));
 }
@@ -1002,6 +1011,9 @@ void rexx_prog_info2(const char *opus, IPTR handle, int type, char *info)
 
 void rexx_prog_info3(const char *opus, IPTR handle, int type, char *info)
 {
+	if (!info)
+		return;
+
 	if (type == PROGRESS_FREE)
 		send_rexxa(opus, REXX_REPLY_NONE, "dopus progress " FTP_HANDLE_PRINTF " info3 %s", FTP_HANDLE_VALUE(handle), info);
 	else

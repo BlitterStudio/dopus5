@@ -210,7 +210,7 @@ static BOOL write_entry_append(char *buf, size_t bufsize, size_t *pos, const cha
 {
 	size_t len = strlen(text);
 
-	if (*pos + len >= bufsize)
+	if (len >= bufsize - *pos)
 		return FALSE;
 
 	memcpy(buf + *pos, text, len);
@@ -1295,6 +1295,8 @@ static BOOL read_addrbook(struct opusftp_globals *ogp, IPCData *ipc)
 	return (ok);
 }
 
+#define IMPORT_LINEBUFLEN 1024
+
 static Att_List *do_import_sites(struct opusftp_globals *og, char *path)
 {
 	FuncArgs *fa;
@@ -1304,7 +1306,7 @@ static Att_List *do_import_sites(struct opusftp_globals *og, char *path)
 	char *buf;
 	Att_List *list = NULL;
 
-	if (!(buf = AllocVec(TMPBUFLEN, MEMF_CLEAR)))
+	if (!(buf = AllocVec(IMPORT_LINEBUFLEN, MEMF_CLEAR)))
 	{
 		DisplayBeep(NULL);
 		return (NULL);
@@ -1314,7 +1316,7 @@ static Att_List *do_import_sites(struct opusftp_globals *og, char *path)
 	{
 		if ((cf = Open(path, MODE_OLDFILE)))
 		{
-			while (FGets(cf, buf, TMPBUFLEN))
+			while (FGets(cf, buf, IMPORT_LINEBUFLEN))
 			{
 				if (*buf == '#' || *buf == '\n')
 					continue;

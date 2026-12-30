@@ -1192,6 +1192,39 @@ static void copy_sanitized_cmd_arg(char *dest, size_t dest_size, const char *src
 	dest[i] = 0;
 }
 
+static void sanitize_cmd_arg_inplace(char *text)
+{
+	if (!text)
+		return;
+
+	while (*text)
+	{
+		if (*text == '"' || *text == '\r' || *text == '\n')
+			*text = ' ';
+		++text;
+	}
+}
+
+static void append_remote_path_part(char *buf, size_t bufsize, const char *base, const char *entry)
+{
+	size_t base_len;
+	const char *sep = "";
+
+	if (!buf || bufsize == 0)
+		return;
+
+	if (!base)
+		base = "";
+	if (!entry)
+		entry = "";
+
+	base_len = strlen(base);
+	if (base_len > 0 && base[base_len - 1] != '/' && base[base_len - 1] != ':')
+		sep = "/";
+
+	snprintf(buf, bufsize, "%s%s%s", base, sep, entry);
+}
+
 //
 //	Leave entries out on the desktop
 //
@@ -1203,6 +1236,7 @@ static void opus_leaveout(struct opusftp_globals *og, struct ftp_node *node, cha
 	char safe_name[FILENAMELEN + 1];
 	char safe_site[HOSTNAMELEN + 1];
 	char safe_path[PATHLEN + 1];
+	char urlbuf[USERNAMELEN + PASSWORDLEN + HOSTNAMELEN + PATHLEN + 64];
 	struct entry_info ei = {0};
 	char *name;
 	char *p;
@@ -1242,24 +1276,13 @@ static void opus_leaveout(struct opusftp_globals *og, struct ftp_node *node, cha
 
 				if (*node->fn_site.se_name)
 				{
-					size_t cmd_len;
-
 					copy_sanitized_cmd_arg(safe_site, sizeof(safe_site), node->fn_site.se_name);
 					copy_sanitized_cmd_arg(safe_path, sizeof(safe_path), node->fn_site.se_path);
-					snprintf(command, sizeof(command), "FTPConnect SITE=\"%s\" DIR=\"%s", safe_site, safe_path);
-					AddPart(command, safe_name, sizeof(command) - 1);
-					cmd_len = strlen(command);
-					if (cmd_len < sizeof(command) - 1)
-					{
-						command[cmd_len] = '"';
-						command[cmd_len + 1] = 0;
-					}
+					append_remote_path_part(urlbuf, sizeof(urlbuf), safe_path, safe_name);
+					snprintf(command, sizeof(command), "FTPConnect SITE=\"%s\" DIR=\"%s\"", safe_site, urlbuf);
 				}
 				else
 				{
-					char urlbuf[USERNAMELEN + PASSWORDLEN + HOSTNAMELEN + PATHLEN + 64];
-
-					stccpy(command, "FTPConnect ", sizeof(command));
 					urlbuf[0] = 0;
 					build_url_flags(urlbuf,
 									node->fn_site.se_user,
@@ -1269,8 +1292,9 @@ static void opus_leaveout(struct opusftp_globals *og, struct ftp_node *node, cha
 									node->fn_site.se_path,
 									0,
 									0);
-					copy_sanitized_cmd_arg(command + strlen(command), sizeof(command) - strlen(command), urlbuf);
-					AddPart(command, safe_name, sizeof(command));
+					sanitize_cmd_arg_inplace(urlbuf);
+					snprintf(command, sizeof(command), "FTPConnect ");
+					append_remote_path_part(command + strlen(command), sizeof(command) - strlen(command), urlbuf, safe_name);
 				}
 
 				D(bug("    path: '%s'\n", path));
@@ -1282,9 +1306,6 @@ static void opus_leaveout(struct opusftp_globals *og, struct ftp_node *node, cha
 			// Otherwise a file
 			else
 			{
-				char urlbuf[USERNAMELEN + PASSWORDLEN + HOSTNAMELEN + PATHLEN + 64];
-				char safe_url[USERNAMELEN + PASSWORDLEN + HOSTNAMELEN + PATHLEN + 64];
-
 				D(bug("  file\n"));
 
 				urlbuf[0] = 0;
@@ -1296,8 +1317,8 @@ static void opus_leaveout(struct opusftp_globals *og, struct ftp_node *node, cha
 								node->fn_site.se_path,
 								0,
 								0);
-				copy_sanitized_cmd_arg(safe_url, sizeof(safe_url), urlbuf);
-				snprintf(command, sizeof(command), "DOpus5:ARexx/ftp_file.dopus5 URL \"%s\" \"%s\"", safe_url, safe_name);
+				sanitize_cmd_arg_inplace(urlbuf);
+				snprintf(command, sizeof(command), "DOpus5:ARexx/ftp_file.dopus5 URL \"%s\" \"%s\"", urlbuf, safe_name);
 
 				D(bug("    name: '%s' path '%s'\n", name, node->fn_site.se_path));
 				D(bug("    path: '%s'\n", path));

@@ -1284,7 +1284,7 @@ unsigned int get(struct ftp_info *info,
 				{
 					while (p > info->fi_iobuf && isdigit((unsigned char)*p))
 						--p;
-					total = atoi(isdigit((unsigned char)*p) ? p : p + 1);
+					total = (unsigned int)strtoul(isdigit((unsigned char)*p) ? p : p + 1, NULL, 10);
 				}
 
 			// do the transfer
