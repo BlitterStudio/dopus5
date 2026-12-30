@@ -1,3 +1,10 @@
+[dopus5 next] Stop both servers when aborting an FTP to FTP copy
+ftp.module change; version bump deferred.
+
+- Aborting a copy between two FTP servers stops both of them and returns
+  at once. Opus could wait without end when the first server answered
+  the abort with a single reply.
+
 [dopus5 next] Tell the FTP server when an upload was aborted
 ftp.module change; version bump deferred.
 

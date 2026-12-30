@@ -216,12 +216,14 @@ enum {
 
 // Internal getreply() flags
 #define GETREPLY_QUIET (1 << 0)	 // Don't overwrite iobuf
+#define GETREPLY_ABOR (1 << 1)	 // rec_ftp_getreply() only: read everything the server answers after ABOR
 
 int gethost(struct opusftp_globals *, struct sockaddr_in *, char *);
 
 int ftp(struct ftp_info *, const char *cmd);
 int ftpa(struct ftp_info *, const char *fmt, ...);
 int getreply(struct ftp_info *);
+int ftp_read_abor_replies(struct ftp_info *);
 
 // Internal version of some commands supporting flags
 int _ftpa(struct ftp_info *, unsigned long flags, const char *fmt, ...);

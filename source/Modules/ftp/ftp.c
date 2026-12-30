@@ -1037,7 +1037,7 @@ static int opendataconn(struct opusftp_globals *ogp, struct ftp_info *info)
 //	Replies come in the order of the commands, so send NOOP and read up to its
 //	reply. An unread reply would be taken for the answer to the next command.
 //
-static int ftp_read_abor_replies(struct ftp_info *info)
+int ftp_read_abor_replies(struct ftp_info *info)
 {
 	int reply = getreply(info);
 	int i;
