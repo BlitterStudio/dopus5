@@ -62,11 +62,13 @@ class ProgramBinaryParsingGuardTests(unittest.TestCase):
         self.assertNotIn("AllocVec(300, MEMF_CLEAR)", func)
         self.assertIn("stccpy(path + 256, file, 256);", func)
 
-    def test_environment_save_aros_desk_uses_dynamic_buffer(self):
+    def test_environment_save_allocates_aros_desk_buffer_before_opening_the_file(self):
         source = read_source("source/Program/environment.c")
+        setup = slice_between(source, "int environment_save(", "IFFOpen(name, MODE_NEWFILE, ID_EPUS)")
         desk = slice_between(source, "// Go through desktop list", "// Go through pathlist")
 
-        self.assertIn("AllocVec(desk->data.dt_Size, MEMF_CLEAR)", desk)
+        self.assertIn("desk_be = AllocVec(desk_size, 0)", setup)
+        self.assertNotIn("AllocVec", desk)
         self.assertNotIn("char buffer[64];", desk)
 
     def test_ftp_options_has_no_stray_semicolon(self):
