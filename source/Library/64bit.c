@@ -236,7 +236,8 @@ BOOL LIBFUNC L_ExamineLock64(REG(d0, BPTR lock), REG(a0, FileInfoBlock64 *fib))
 	success = Examine(lock, (struct FileInfoBlock *)fib);
 #else
 	success = Examine(lock, (struct FileInfoBlock *)fib);
-	fib->fib_Size64 = (UQUAD)((struct FileInfoBlock *)fib)->fib_Size;
+	if (success)
+		fib->fib_Size64 = (UQUAD)(ULONG)((struct FileInfoBlock *)fib)->fib_Size;
 #endif
 
 #ifdef __amigaos3__
@@ -276,7 +277,8 @@ BOOL LIBFUNC L_ExamineNext64(REG(d0, BPTR lock), REG(a0, FileInfoBlock64 *fib))
 	success = ExNext(lock, (struct FileInfoBlock *)fib);
 #else
 	success = ExNext(lock, (struct FileInfoBlock *)fib);
-	fib->fib_Size64 = (UQUAD)((struct FileInfoBlock *)fib)->fib_Size;
+	if (success)
+		fib->fib_Size64 = (UQUAD)(ULONG)((struct FileInfoBlock *)fib)->fib_Size;
 #endif
 
 #ifdef __amigaos3__
@@ -296,10 +298,8 @@ BOOL LIBFUNC L_ExamineNext64(REG(d0, BPTR lock), REG(a0, FileInfoBlock64 *fib))
 		struct ExamineData *exdata;
 		char buf[512];
 
-		NameFromLock(lock, buf, sizeof(buf));
-		AddPart(buf, fib->fib_FileName, sizeof(buf));
-
-		if ((flock = Lock(buf, ACCESS_READ)))
+		if (NameFromLock(lock, buf, sizeof(buf)) && AddPart(buf, fib->fib_FileName, sizeof(buf)) &&
+			(flock = Lock(buf, ACCESS_READ)))
 		{
 			if ((exdata = ExamineObjectTags(EX_FileLockInput, flock, TAG_END)))
 			{
@@ -325,7 +325,8 @@ BOOL LIBFUNC L_ExamineHandle64(REG(d0, BPTR fh), REG(a0, FileInfoBlock64 *fib))
 	success = ExamineFH(fh, (struct FileInfoBlock *)fib);
 #else
 	success = ExamineFH(fh, (struct FileInfoBlock *)fib);
-	fib->fib_Size64 = (UQUAD)((struct FileInfoBlock *)fib)->fib_Size;
+	if (success)
+		fib->fib_Size64 = (UQUAD)(ULONG)((struct FileInfoBlock *)fib)->fib_Size;
 #endif
 
 #ifdef __amigaos3__
@@ -362,20 +363,19 @@ LONG LIBFUNC L_MatchFirst64(REG(a0, STRPTR pat), REG(a1, struct AnchorPath *panc
 
 	error = MatchFirst(pat, panchor);
 #if !defined(__MORPHOS__) && !defined(__AROS__)
-	((FileInfoBlock64 *)&panchor->ap_Info)->fib_Size64 = (UQUAD)panchor->ap_Info.fib_Size;
+	if (!error)
+		((FileInfoBlock64 *)&panchor->ap_Info)->fib_Size64 = (UQUAD)(ULONG)panchor->ap_Info.fib_Size;
 #endif
 
 #ifdef __amigaos4__
-	if (!error && panchor->ap_Info.fib_DirEntryType < 0)
+	if (!error && panchor->ap_Info.fib_DirEntryType < 0 && panchor->ap_Current)
 	{
 		BPTR flock;
 		struct ExamineData *exdata;
 		char buf[512];
 
-		NameFromLock(panchor->ap_Current->an_Lock, buf, sizeof(buf));
-		AddPart(buf, panchor->ap_Info.fib_FileName, sizeof(buf));
-
-		if ((flock = Lock(buf, ACCESS_READ)))
+		if (NameFromLock(panchor->ap_Current->an_Lock, buf, sizeof(buf)) &&
+			AddPart(buf, panchor->ap_Info.fib_FileName, sizeof(buf)) && (flock = Lock(buf, ACCESS_READ)))
 		{
 			if ((exdata = ExamineObjectTags(EX_FileLockInput, flock, TAG_END)))
 			{
@@ -399,20 +399,19 @@ LONG LIBFUNC L_MatchNext64(REG(a0, struct AnchorPath *panchor))
 
 	error = MatchNext(panchor);
 #if !defined(__MORPHOS__) && !defined(__AROS__)
-	((FileInfoBlock64 *)&panchor->ap_Info)->fib_Size64 = (UQUAD)panchor->ap_Info.fib_Size;
+	if (!error)
+		((FileInfoBlock64 *)&panchor->ap_Info)->fib_Size64 = (UQUAD)(ULONG)panchor->ap_Info.fib_Size;
 #endif
 
 #ifdef __amigaos4__
-	if (!error && panchor->ap_Info.fib_DirEntryType < 0)
+	if (!error && panchor->ap_Info.fib_DirEntryType < 0 && panchor->ap_Current)
 	{
 		BPTR flock;
 		struct ExamineData *exdata;
 		char buf[512];
 
-		NameFromLock(panchor->ap_Current->an_Lock, buf, sizeof(buf));
-		AddPart(buf, panchor->ap_Info.fib_FileName, sizeof(buf));
-
-		if ((flock = Lock(buf, ACCESS_READ)))
+		if (NameFromLock(panchor->ap_Current->an_Lock, buf, sizeof(buf)) &&
+			AddPart(buf, panchor->ap_Info.fib_FileName, sizeof(buf)) && (flock = Lock(buf, ACCESS_READ)))
 		{
 			if ((exdata = ExamineObjectTags(EX_FileLockInput, flock, TAG_END)))
 			{

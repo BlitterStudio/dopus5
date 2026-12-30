@@ -151,6 +151,7 @@ PATCHED_1(long, LIBFUNC L_PatchedDeleteFile, d1, char *, name)
 		// Failed?
 		if (!res)
 		{
+			FreeVec(buf);
 			atomic_dec(&usecount[WB_PATCH_DELETEFILE]);
 			return 0;
 		}
@@ -597,7 +598,7 @@ PATCHED_2(BOOL, LIBFUNC L_PatchedRelabel, d1, char *, volumename, d2, char *, na
 	}
 	{
 		struct MyLibrary *libbase;
-		struct FileInfoBlock fib;
+		D_S(struct FileInfoBlock, fib)
 		BOOL res;
 
 		// Get library
@@ -618,10 +619,11 @@ PATCHED_2(BOOL, LIBFUNC L_PatchedRelabel, d1, char *, volumename, d2, char *, na
 		}
 
 		// Fake fib with new name
-		strcpy(fib.fib_FileName, name);
+		memset(fib, 0, sizeof(*fib));
+		stccpy(fib->fib_FileName, name, sizeof(fib->fib_FileName));
 
 		// Send notification
-		L_SendNotifyMsg(DN_DOS_ACTION, 0, DNF_DOS_RELABEL, 0, volumename, &fib, libbase);
+		L_SendNotifyMsg(DN_DOS_ACTION, 0, DNF_DOS_RELABEL, 0, volumename, fib, libbase);
 
 		atomic_dec(&usecount[WB_PATCH_RELABEL]);
 		return res;
@@ -963,7 +965,7 @@ PATCHED_3(LONG, LIBFUNC L_PatchedWrite, d1, BPTR, file, d2, void *, wdata, d3, L
 		if (!file || !(libbase = GET_DOPUSLIB))
 		{
 			atomic_dec(&usecount[WB_PATCH_WRITE]);
-			return 0;
+			return -1;
 		}
 
 		// Get data pointer

@@ -110,7 +110,8 @@ long LIBFUNC L_ReadBuf(REG(a0, APTR file), REG(a1, char *data), REG(d0, long siz
 	if (((BufFile *)file)->write_total > 0)
 	{
 		// Flush file
-		L_FlushBuf(file);
+		if (L_FlushBuf(file) < 0)
+			return -1;
 	}
 
 	// Is there any data in the buffer?
@@ -247,6 +248,10 @@ long LIBFUNC L_WriteBuf(REG(a0, APTR file), REG(a1, const char *data), REG(d0, l
 		// Flush buffer
 		error = L_FlushBuf(file);
 
+		// Error?
+		if (error < 0)
+			return error;
+
 		// Do we still have data left to write?
 		if (write_size < size)
 		{
@@ -256,10 +261,6 @@ long LIBFUNC L_WriteBuf(REG(a0, APTR file), REG(a1, const char *data), REG(d0, l
 			// Bump buffer position
 			((BufFile *)file)->write_total += size - write_size;
 		}
-
-		// Error?
-		if (error < 0)
-			size = error;
 	}
 
 	return size;
@@ -273,12 +274,18 @@ long LIBFUNC L_FlushBuf(REG(a0, APTR file))
 	// Any write data to flush?
 	if (((BufFile *)file)->write_total > 0)
 	{
+		long pending = ((BufFile *)file)->write_total;
+
 		// Write data to disk
-		total = Write(((BufFile *)file)->file, ((BufFile *)file)->buffer, ((BufFile *)file)->write_total);
+		total = Write(((BufFile *)file)->file, ((BufFile *)file)->buffer, pending);
 
 		// Update file position
 		if (total > 0)
 			((BufFile *)file)->file_pos += total;
+
+		// Short write? Treat as error so callers do not silently lose data
+		if (total >= 0 && total < pending)
+			total = -1;
 	}
 
 	// Reset buffer positions
@@ -316,7 +323,8 @@ long LIBFUNC L_SeekBuf(REG(a0, APTR file), REG(d0, long offset), REG(d1, long mo
 	if (((BufFile *)file)->write_total > 0)
 	{
 		// Flush buffer
-		L_FlushBuf(file);
+		if (L_FlushBuf(file) < 0)
+			return -1;
 
 		// Seek to the new position
 		new_pos = Seek(((BufFile *)file)->file, offset, mode);
@@ -405,8 +413,8 @@ long LIBFUNC L_ReadBufLine(REG(a0, APTR file), REG(a1, char *data), REG(d0, long
 	// Initialise line buffer
 	*data = 0;
 
-	// Read into line buffer
-	while (read_size < size)
+	// Read into line buffer, leaving space for trailing NUL
+	while (read_size < size - 1)
 	{
 		char ch;
 
