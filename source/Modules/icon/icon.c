@@ -42,6 +42,41 @@ For more information on Directory Opus for Windows please see:
 #include <proto/newicon.h>
 #include <libraries/newicon.h>
 
+static void icon_copy_str(char *dst, size_t dst_size, const char *src)
+{
+	size_t i = 0;
+
+	if (!dst || dst_size == 0)
+		return;
+
+	if (!src)
+	{
+		dst[0] = 0;
+		return;
+	}
+
+	while (i + 1 < dst_size && src[i])
+	{
+		dst[i] = src[i];
+		++i;
+	}
+	dst[i] = 0;
+}
+
+static void icon_append_str(char *dst, size_t dst_size, const char *src)
+{
+	size_t len;
+
+	if (!dst || dst_size == 0 || !src)
+		return;
+
+	len = strlen(dst);
+	if (len >= dst_size - 1)
+		return;
+
+	icon_copy_str(dst + len, dst_size - len, src);
+}
+
 void icon_drop_44(icon_data *data, int x, int y);
 BOOL icon_save_44(icon_data *data, char *save_name, BOOL err);
 
@@ -353,19 +388,30 @@ void icon_free(icon_data *data)
 // build window title
 void build_title(icon_data *data)
 {
+	char *tmp;
+
+	data->title[0] = 0;
+	if (!(tmp = AllocVec(1024, MEMF_CLEAR)))
+		return;
+
 	// Build title
-	lsprintf(data->title,
+	lsprintf(tmp,
 			 GetString(locale, MSG_ICON_TITLE),
 			 (IPTR)(GetString(locale, data->icon_mode ? MSG_ICON_NEWICON : MSG_ICON_OLDICON)),
 			 (IPTR)data->object_name,
 			 (IPTR)GetString(locale, icon_type_labels[data->label + 1]));
 
+	icon_copy_str(data->title, sizeof(data->title), tmp);
+
 	// Got an author?
 	if (*data->author)
 	{
 		// Add to title buffer
-		lsprintf(data->title + strlen(data->title), GetString(locale, MSG_AUTHOR), (IPTR)data->author);
+		lsprintf(tmp, GetString(locale, MSG_AUTHOR), (IPTR)data->author);
+		icon_append_str(data->title, sizeof(data->title), tmp);
 	}
+
+	FreeVec(tmp);
 }
 
 // Build tooltype list
@@ -1779,25 +1825,34 @@ BOOL icon_edit_reload(icon_data *data)
 // Edit icon with custom editor
 BOOL icon_edit_external(icon_data *data)
 {
-	char command[256];
+	char *command;
+	size_t cmd_size;
 	BOOL ok = FALSE;
 
 	if (icon_save_temp(data, data->name))
 	{
-		lsprintf(command, "%s %s", (IPTR)data->edit_command, (IPTR)data->tempname);
-
-		if (WB_LaunchNotify(command,
-							data->screen,
-							1,			// wait,
-							4096,		// stack,
-							0,			// default_tool,
-							0,			// process
-							data->ipc,	// notify_ipc,
-							0))			// flags
+		cmd_size = strlen(data->edit_command) + strlen(data->tempname) + 2;
+		if ((command = AllocVec(cmd_size, MEMF_ANY)))
 		{
-			ok = TRUE;
-			data->busy = TRUE;
-			SetWindowBusy(data->window);
+			icon_copy_str(command, cmd_size, data->edit_command);
+			icon_append_str(command, cmd_size, " ");
+			icon_append_str(command, cmd_size, data->tempname);
+
+			if (WB_LaunchNotify(command,
+								data->screen,
+								1,			// wait,
+								4096,		// stack,
+								0,			// default_tool,
+								0,			// process
+								data->ipc,	// notify_ipc,
+								0))			// flags
+			{
+				ok = TRUE;
+				data->busy = TRUE;
+				SetWindowBusy(data->window);
+			}
+
+			FreeVec(command);
 		}
 	}
 
@@ -1879,7 +1934,7 @@ BOOL icon_edit(icon_data *data)
 			Forbid();
 
 			for (window = screen->FirstWindow; window; window = window->NextWindow)
-				if (process == window->UserPort->mp_SigTask)
+				if (window->UserPort && process == window->UserPort->mp_SigTask)
 					break;
 
 			if (window)
@@ -2059,9 +2114,12 @@ short icon_info(icon_data *data, char *name, struct Node *next)
 
 	// Strip .info suffix if applicable
 	if ((a = strlen(data->name)) > 5 && stricmp(data->name + a - 5, ".info") == 0)
+	{
 		data->name[a - 5] = 0;
-	if (data->name[strlen(data->name) - 1] == ':')
-		strcat(data->name, "Disk");
+		a -= 5;
+	}
+	if (a > 0 && data->name[a - 1] == ':')
+		icon_append_str(data->name, sizeof(data->name), "Disk");
 
 #ifdef __AROS__
 	// maybe it's the Ram Disk?
@@ -2069,7 +2127,8 @@ short icon_info(icon_data *data, char *name, struct Node *next)
 	{
 		data->icon = (struct DiskObject *)IPC_Command(
 			data->main_ipc, MAINCMD_GET_ICON, GCDOF_NOCACHE, "envarc:sys/def_ram", 0, REPLY_NO_PORT);
-		data->icon->do_Type = WBDISK;
+		if (data->icon)
+			data->icon->do_Type = WBDISK;
 	}
 	else
 #endif

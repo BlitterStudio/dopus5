@@ -23,6 +23,74 @@ For more information on Directory Opus for Windows please see:
 
 #include "themes.h"
 
+static void themes_copy_str(char *dst, size_t dst_size, const char *src)
+{
+	size_t i = 0;
+
+	if (!dst || dst_size == 0)
+		return;
+
+	if (!src)
+	{
+		dst[0] = 0;
+		return;
+	}
+
+	while (i + 1 < dst_size && src[i])
+	{
+		dst[i] = src[i];
+		++i;
+	}
+	dst[i] = 0;
+}
+
+static void themes_append_str(char *dst, size_t dst_size, const char *src)
+{
+	size_t len;
+
+	if (!dst || dst_size == 0 || !src)
+		return;
+
+	len = strlen(dst);
+	if (len >= dst_size - 1)
+		return;
+
+	themes_copy_str(dst + len, dst_size - len, src);
+}
+
+static void themes_append_sanitized(char *dst, size_t dst_size, const char *src)
+{
+	size_t len;
+	size_t i = 0;
+
+	if (!dst || dst_size == 0 || !src)
+		return;
+
+	len = strlen(dst);
+	while (len + 1 < dst_size && src[i])
+	{
+		char ch = src[i++];
+		if (ch == '\'' || ch == '"' || ch == '\r' || ch == '\n')
+			ch = ' ';
+		dst[len++] = ch;
+	}
+	dst[len] = 0;
+}
+
+static void themes_append_theme_suffix(char *dst, size_t dst_size)
+{
+	size_t len;
+
+	if (!dst || dst_size < 7)
+		return;
+
+	len = strlen(dst);
+	if (len + 6 >= dst_size)
+		return;
+	if (len < 7 || stricmp(dst + len - 6, ".theme") != 0)
+		themes_append_str(dst, dst_size, ".theme");
+}
+
 int LIBFUNC L_Module_Entry(REG(a0, char *argstring),
 						   REG(a1, struct Screen *screen),
 						   REG(a2, IPCData *ipc),
@@ -50,13 +118,14 @@ int LIBFUNC L_Module_Entry(REG(a0, char *argstring),
 	filename[0] = 0;
 	if ((args = ParseArgs(func_templates[mod_id], argstring)) && args->FA_Arguments[0])
 	{
-		strcpy(filename, (char *)args->FA_Arguments[0]);
+		themes_copy_str(filename, sizeof(filename), (char *)args->FA_Arguments[0]);
 		if (!strchr(filename, '/') && !strchr(filename, ':'))
 		{
-			lsprintf(filename, "D5THEMES:%s", (IPTR)args->FA_Arguments[0]);
+			themes_copy_str(filename, sizeof(filename), "D5THEMES:");
+			themes_append_str(filename, sizeof(filename), (char *)args->FA_Arguments[0]);
 		}
-		if (mod_id != CONVERTTHEME && (strlen(filename) < 7 || stricmp(filename + strlen(filename) - 6, ".theme") != 0))
-			strcat(filename, ".theme");
+		if (mod_id != CONVERTTHEME)
+			themes_append_theme_suffix(filename, sizeof(filename));
 	}
 
 	// No filename?
@@ -126,8 +195,7 @@ int LIBFUNC L_Module_Entry(REG(a0, char *argstring),
 			char *ptr;
 
 			// Check .theme suffix
-			if (strlen(filename) < 7 || stricmp(filename + strlen(filename) - 6, ".theme") != 0)
-				strcat(filename, ".theme");
+			themes_append_theme_suffix(filename, sizeof(filename));
 
 			// Remove spaces
 			for (ptr = FilePart(filename); *ptr; ptr++)
@@ -327,10 +395,11 @@ int LIBFUNC L_Module_Entry(REG(a0, char *argstring),
 			dest[0] = 0;
 			if ((args = ParseArgs(func_templates[mod_id], argstring)) && args->FA_Arguments[1])
 			{
-				strcpy(dest, (char *)args->FA_Arguments[1]);
+				themes_copy_str(dest, sizeof(dest), (char *)args->FA_Arguments[1]);
 				if (!strchr(dest, '/') && !strchr(dest, ':'))
 				{
-					lsprintf(dest, "D5THEMES:%s", (IPTR)args->FA_Arguments[0]);
+					themes_copy_str(dest, sizeof(dest), "D5THEMES:");
+					themes_append_str(dest, sizeof(dest), (char *)args->FA_Arguments[0]);
 				}
 			}
 
@@ -372,8 +441,7 @@ int LIBFUNC L_Module_Entry(REG(a0, char *argstring),
 				short res;
 
 				// Check .theme suffix
-				if (strlen(dest) < 7 || stricmp(dest + strlen(dest) - 6, ".theme") != 0)
-					strcat(dest, ".theme");
+				themes_append_theme_suffix(dest, sizeof(dest));
 
 				// Remove spaces
 				for (ptr = FilePart(dest); *ptr; ptr++)
@@ -671,27 +739,35 @@ BOOL save_theme_background(APTR file,
 			char dest[340];
 
 			// Try to create in screens sub-directory
-			strcpy(dest, build_path);
-			AddPart(dest, "Screens", 340);
+			themes_copy_str(dest, sizeof(dest), build_path);
+			AddPart(dest, "Screens", sizeof(dest));
 			if ((lock = CreateDir(dest)) || IoErr() == ERROR_OBJECT_EXISTS)
 				UnLock(lock);
 			else
-				strcpy(dest, build_path);
+				themes_copy_str(dest, sizeof(dest), build_path);
 
 			// Add filename
-			AddPart(dest, FilePart(temp), 340);
+			AddPart(dest, FilePart(temp), sizeof(dest));
 
 			// Try to copy file
 			if (theme_copy_file(temp, dest))
-				lsprintf(temp, "D5THEMES:%s/Screens/%s", (IPTR)FilePart(build_path), (IPTR)FilePart(dest));
+			{
+				themes_copy_str(temp, sizeof(temp), "D5THEMES:");
+				themes_append_str(temp, sizeof(temp), FilePart(build_path));
+				themes_append_str(temp, sizeof(temp), "/Screens/");
+				themes_append_str(temp, sizeof(temp), FilePart(dest));
+			}
 			else
 				ret = 0;
 		}
-		lsprintf(buf, "\tdopus  set  background \"\'%s\'\"", (IPTR)temp);
+		themes_copy_str(buf, sizeof(buf), "\tdopus  set  background \"'");
+		themes_append_sanitized(buf, sizeof(buf), temp);
+		themes_append_str(buf, sizeof(buf), "'\"");
 	}
 	else
 	{
-		lsprintf(buf, "\tdopus clear background %s", (IPTR)type);
+		themes_copy_str(buf, sizeof(buf), "\tdopus clear background ");
+		themes_append_sanitized(buf, sizeof(buf), type);
 		ptr = 0;
 	}
 
@@ -738,27 +814,38 @@ BOOL save_theme_sound(APTR file,
 			char dest[340];
 
 			// Try to create in sounds sub-directory
-			strcpy(dest, build_path);
-			AddPart(dest, "Sounds", 340);
+			themes_copy_str(dest, sizeof(dest), build_path);
+			AddPart(dest, "Sounds", sizeof(dest));
 			if ((lock = CreateDir(dest)) || IoErr() == ERROR_OBJECT_EXISTS)
 				UnLock(lock);
 			else
-				strcpy(dest, build_path);
+				themes_copy_str(dest, sizeof(dest), build_path);
 
 			// Add filename
-			AddPart(dest, FilePart(temp), 340);
+			AddPart(dest, FilePart(temp), sizeof(dest));
 
 			// Try to copy file
 			if (theme_copy_file(temp, dest))
-				lsprintf(temp, "D5THEMES:%s/Sounds/%s", (IPTR)FilePart(build_path), (IPTR)FilePart(dest));
+			{
+				themes_copy_str(temp, sizeof(temp), "D5THEMES:");
+				themes_append_str(temp, sizeof(temp), FilePart(build_path));
+				themes_append_str(temp, sizeof(temp), "/Sounds/");
+				themes_append_str(temp, sizeof(temp), FilePart(dest));
+			}
 			else
 				ret = 0;
 		}
-		lsprintf(buf, "\tdopus  set  sound \"\'%s\'\" \"\'%s\'\"", (IPTR)type, (IPTR)temp);
+		themes_copy_str(buf, sizeof(buf), "\tdopus  set  sound \"'");
+		themes_append_sanitized(buf, sizeof(buf), type);
+		themes_append_str(buf, sizeof(buf), "'\" \"'");
+		themes_append_sanitized(buf, sizeof(buf), temp);
+		themes_append_str(buf, sizeof(buf), "'\"");
 	}
 	else
 	{
-		lsprintf(buf, "\tdopus clear sound \"\'%s\'\"", (IPTR)type);
+		themes_copy_str(buf, sizeof(buf), "\tdopus clear sound \"'");
+		themes_append_sanitized(buf, sizeof(buf), type);
+		themes_append_str(buf, sizeof(buf), "'\"");
 		ptr = 0;
 	}
 
@@ -787,7 +874,11 @@ BOOL save_theme_font(APTR file, DOpusCallbackInfo *info, char *type, struct MsgP
 	rexx_parse_word(&ptr, temp, 78);
 
 	// Write command to rexx script
-	lsprintf(buf, "\tdopus set font %s \"\'%s\'\"", (IPTR)type, (IPTR)temp);
+	themes_copy_str(buf, sizeof(buf), "\tdopus set font ");
+	themes_append_sanitized(buf, sizeof(buf), type);
+	themes_append_str(buf, sizeof(buf), " \"'");
+	themes_append_sanitized(buf, sizeof(buf), temp);
+	themes_append_str(buf, sizeof(buf), "'\"");
 	WriteBuf(file, buf, -1);
 	WriteBuf(file, ptr, -1);
 	WriteBuf(file, "\n", 1);
@@ -1015,7 +1106,7 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 	sounds = Att_NewList(LISTF_POOL);
 
 	// Get source path
-	strcpy(buf, source);
+	themes_copy_str(buf, sizeof(buf), source);
 	if ((ptr = FilePart(buf)))
 		*ptr = 0;
 	if ((lock = Lock(buf, ACCESS_READ)))
@@ -1028,7 +1119,10 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 	if (!(in = OpenBuf(source, MODE_OLDFILE, 4096)) || !(file = OpenBuf(dest, MODE_NEWFILE, 4096)))
 	{
 		err = IoErr();
-		CloseBuf(in);
+		if (in)
+			CloseBuf(in);
+		if (sounds)
+			Att_RemList(sounds, REMLIST_FREEDATA);
 		if (lock)
 			UnLock(CurrentDir(old));
 		return err;
@@ -1045,7 +1139,7 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 		{
 			// Write wallpaper information
 			convert_theme_file(buf);
-			strcpy(wallpaper, buf);
+			themes_copy_str(wallpaper, sizeof(wallpaper), buf);
 		}
 
 		// Tile/Stretch?
@@ -1083,12 +1177,15 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 	WriteBuf(file, "if index( apply_flags , \"B\") ~= 0 then do\n", -1);
 	WriteBuf(file, "\tdopus  set  background on\n", -1);
 	if (wallpaper[0])
-		lsprintf(buf,
-				 "\tdopus  set  background \"'%s'\" desktop %s precision exact\n",
-				 (IPTR)wallpaper,
-				 (IPTR)((stretch) ? "stretch" : (tile) ? "tile" : "center"));
+	{
+		themes_copy_str(buf, sizeof(buf), "\tdopus  set  background \"'");
+		themes_append_sanitized(buf, sizeof(buf), wallpaper);
+		themes_append_str(buf, sizeof(buf), "'\" desktop ");
+		themes_append_str(buf, sizeof(buf), (stretch) ? "stretch" : (tile) ? "tile" : "center");
+		themes_append_str(buf, sizeof(buf), " precision exact\n");
+	}
 	else
-		lsprintf(buf, "\tdopus clear background desktop\n");
+		themes_copy_str(buf, sizeof(buf), "\tdopus clear background desktop\n");
 	WriteBuf(file, buf, -1);
 	WriteBuf(file, "\tdopus clear background lister\n", -1);
 	WriteBuf(file, "\tdopus clear background req\n", -1);
@@ -1116,7 +1213,9 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 			node = (Att_Node *)FindNameI(&sounds->list, buf);
 
 			// Default to no sound
-			lsprintf(buf, "\tdopus clear sound \"'%s'\"\n", (IPTR)sound_lookup[num]);
+			themes_copy_str(buf, sizeof(buf), "\tdopus clear sound \"'");
+			themes_append_sanitized(buf, sizeof(buf), sound_lookup[num]);
+			themes_append_str(buf, sizeof(buf), "'\"\n");
 
 			// Sound found?
 			if (node)
@@ -1124,7 +1223,11 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 				char *name = (char *)node->data;
 				if (name && *name)
 				{
-					lsprintf(buf, "\tdopus  set  sound \"'%s'\" \"'%s'\" 64\n", (IPTR)sound_lookup[num], (IPTR)name);
+					themes_copy_str(buf, sizeof(buf), "\tdopus  set  sound \"'");
+					themes_append_sanitized(buf, sizeof(buf), sound_lookup[num]);
+					themes_append_str(buf, sizeof(buf), "'\" \"'");
+					themes_append_sanitized(buf, sizeof(buf), name);
+					themes_append_str(buf, sizeof(buf), "'\" 64\n");
 				}
 			}
 
@@ -1166,14 +1269,14 @@ void convert_theme_file(char *file)
 			if (*ptr == '%')
 				++ptr;
 		}
-		strcpy(buf, ptr);
-		strcpy(file, buf);
+		themes_copy_str(buf, sizeof(buf), ptr);
+		themes_copy_str(file, 500, buf);
 	}
 	for (ptr = file; *ptr; ptr++)
 	{
 		if (*ptr == '\\')
 			*ptr = '/';
-		else if (*ptr == '\r')
+		else if (*ptr == '\r' || *ptr == '\n')
 		{
 			*ptr = 0;
 			break;
@@ -1181,7 +1284,7 @@ void convert_theme_file(char *file)
 	}
 	if (!*file)
 		return;
-	strcpy(buf, file);
+	themes_copy_str(buf, sizeof(buf), file);
 	if ((ptr = FilePart(buf)))
 	{
 		BPTR lock;

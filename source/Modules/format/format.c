@@ -1001,7 +1001,20 @@ BOOL do_format(format_data *data, DiskHandle *disk, unsigned short type, short *
 		SetProgressWindowTags(status, PW_Info, (IPTR)GetString(locale, MSG_FORMAT_MAKING_TRASH), TAG_END);
 
 		// Build trashcan name
-		lsprintf(trash_name, "%sTrashcan", (IPTR)disk->dh_name);
+		{
+			size_t i = 0;
+			const char *s = disk->dh_name;
+			const char *suffix = "Trashcan";
+
+			while (i + 1 < sizeof(trash_name) && s && s[i])
+			{
+				trash_name[i] = s[i];
+				++i;
+			}
+			while (i + 1 < sizeof(trash_name) && *suffix)
+				trash_name[i++] = *suffix++;
+			trash_name[i] = 0;
+		}
 
 		// Create directory
 		if ((lock = CreateDir(trash_name)))
