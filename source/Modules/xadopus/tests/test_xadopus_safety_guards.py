@@ -114,6 +114,9 @@ int main(void) {{
     assert(strlen(tf) == sizeof(tf) - 1);
     assert(tf[0] == 'T' && tf[1] == ':');
     assert(!XADFormatTempName(tf, sizeof(tf), "dir/"));
+    assert(!XADFormatTempName(tf, sizeof(tf), "."));
+    assert(!XADFormatTempName(tf, sizeof(tf), ".."));
+    assert(!XADFormatTempName(tf, sizeof(tf), "dir/.."));
 
     /* Command sanitization & exact view command match */
     char clean[32];

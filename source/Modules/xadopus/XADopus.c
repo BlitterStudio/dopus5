@@ -144,6 +144,8 @@ static BOOL XADFormatTempName(char *dest, size_t dest_size, const char *name)
 
 	if (!*base)
 		return FALSE;
+	if (!strcmp(base, ".") || !strcmp(base, ".."))
+		return FALSE;
 
 	dest[i++] = 'T';
 	dest[i++] = ':';
@@ -319,6 +321,8 @@ struct Tree *FindDrw(struct xoData *data, UBYTE *path)
 	{
 		for (x = 0; *path && *path != '/' && x < sizeof(buf) - 1; path++)
 			buf[x++] = (char)*path;
+		while (*path && *path != '/')
+			path++;
 		if (*path != '/')
 			return (cur);
 		path++;
@@ -1232,7 +1236,19 @@ BOOL _path(struct xoData *data, char *path)
 	}
 	if (*path != ':')
 	{
-		snprintf(data->buf, 1088, "lister read %s %s", data->lists, old);
+		char safe_old[512];
+		size_t i = 0;
+
+		while (old[i] && i < sizeof(safe_old) - 1)
+		{
+			char ch = old[i];
+
+			if (ch == '\r' || ch == '\n')
+				ch = ' ';
+			safe_old[i++] = ch;
+		}
+		safe_old[i] = 0;
+		snprintf(data->buf, 1088, "lister read %s %s", data->lists, safe_old);
 		DC_CALL4(
 			infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 		// data->hook.dc_SendCommand(IPCDATA(data->ipc),data->buf,NULL,NULL);
