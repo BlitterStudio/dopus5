@@ -609,6 +609,9 @@ static void decode_ilbm_bounded(char *source,
 
 	if (flags & DIF_WRITEPIX)
 	{
+		if (colour_planes > 8 && colour_planes != 24)
+			return;
+
 		if (colour_planes == 24)
 		{
 			// 24-bit ILBM rows are RGB triples - that needs a P96 or
@@ -622,9 +625,8 @@ static void decode_ilbm_bounded(char *source,
 			if (dest_is_p96 || dest_is_cgx)
 				buffer = AllocVec((bufsize = (unsigned long)bpr * 24UL), 0);
 		}
-		// 8bpp path: RTG write or planar tempbm fallback (guard <= 8 planes)
-		else if (colour_planes <= 8 &&
-				 (dest_is_p96 || dest_is_cgx || (tempbm = L_NewBitMap(width, 1, dest_depth, 0, 0))))
+		// 8bpp path: RTG write or planar tempbm fallback
+		else if (dest_is_p96 || dest_is_cgx || (tempbm = L_NewBitMap(width, 1, dest_depth, 0, 0)))
 		{
 			buffer = AllocVec((bufsize = (unsigned long)bpr << 3), 0);
 		}
@@ -643,8 +645,18 @@ static void decode_ilbm_bounded(char *source,
 				temprp.BitMap = tempbm;
 			}
 		}
+		else if (dest_is_p96 || dest_is_cgx)
+		{
+			// Never fall back to planar dest->Planes[] access on an RTG bitmap.
+			return;
+		}
 		else
 			flags &= ~DIF_WRITEPIX;
+	}
+	else if (dest_is_p96 || dest_is_cgx)
+	{
+		// RTG bitmaps do not expose valid planar pointers for the legacy path.
+		return;
 	}
 
 	// Run-length encoding?

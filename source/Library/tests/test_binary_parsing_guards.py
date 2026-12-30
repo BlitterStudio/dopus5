@@ -104,6 +104,8 @@ class LibraryBinaryParsingGuardTests(unittest.TestCase):
         self.assertIn("if (chunksize < table_bytes)", read_fn)
         self.assertIn("!IsListEmpty((struct List *)&ilbm->anim->frames)", read_fn)
         self.assertIn("unsigned long bufsize = 0;", decode_fn)
+        self.assertIn("if (colour_planes > 8 && colour_planes != 24)\n\t\t\treturn;", decode_fn)
+        self.assertGreaterEqual(decode_fn.count("if (dest_is_p96 || dest_is_cgx)"), 2)
         self.assertIn("copy > bpr - col", decode_fn)
         self.assertIn("src_end && src >= src_end", decode_fn)
 
