@@ -1,3 +1,11 @@
+[dopus5 next] Fix the scroll area after an icon is deleted
+Program change; version bump deferred.
+
+- When the icon of a file is deleted while its window is open, the
+  scroll bars no longer keep room for it.
+- Opus no longer updates the scroll bars and redraws the window while
+  its icon list is locked in that case.
+
 [dopus5 next] Fix hangs, races and leaks found in a concurrency audit
 Program and library change; version bump deferred.
 

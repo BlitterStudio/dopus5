@@ -165,7 +165,7 @@ short read_desktop_folder(BackdropInfo *info, BOOL show)
 			{
 				// Erase icon from display
 				if (icon->icon && show)
-					backdrop_erase_icon(info, icon, 0);
+					backdrop_erase_icon(info, icon);
 
 				// Remove and free icon
 				backdrop_remove_object(info, icon);

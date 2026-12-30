@@ -1508,7 +1508,7 @@ void backdrop_region_bounds(BackdropInfo *info)
 }
 
 // Erase an icon
-void backdrop_erase_icon(BackdropInfo *info, BackdropObject *object, UWORD flags)
+void backdrop_erase_icon(BackdropInfo *info, BackdropObject *object)
 {
 	// Lock icon list
 	lock_listlock(&info->objects, FALSE);
@@ -1544,10 +1544,6 @@ void backdrop_erase_icon(BackdropInfo *info, BackdropObject *object, UWORD flags
 
 		// Remove clip region
 		InstallClipRegion(info->window->WLayer, 0);
-
-		// Update virtual size
-		if (flags & BDSF_RECALC)
-			backdrop_calc_virtual(info);
 	}
 
 	// Unlock window

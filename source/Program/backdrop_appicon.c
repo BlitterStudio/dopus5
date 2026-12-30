@@ -75,7 +75,7 @@ void backdrop_read_appicons(BackdropInfo *info, short flags)
 			{
 				// Erase icon
 				if (flags & BDAF_SHOW)
-					backdrop_erase_icon(info, object, 0);
+					backdrop_erase_icon(info, object);
 
 				// Remove from list
 				backdrop_remove_object(info, object);
@@ -260,7 +260,7 @@ void backdrop_rem_appicon(BackdropInfo *info, AppEntry *icon)
 	if ((object = backdrop_find_appicon(info, icon)))
 	{
 		// Erase object
-		backdrop_erase_icon(info, object, 0);
+		backdrop_erase_icon(info, object);
 
 		// Remove object
 		backdrop_remove_object(info, object);
