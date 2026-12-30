@@ -857,8 +857,15 @@ IPC_EntryCode(misc_proc)
 					if (rexx_match_keyword(&args, secure_keys, 0) == 0)
 						flags |= SRF_SECURE;
 
-					// Get length
-					maxlen = rexx_parse_number(&args, 0, 80);
+					// Get length (clamp so secure doubling cannot overflow short)
+					{
+						long parsed_len = rexx_parse_number(&args, 0, 80);
+						if (parsed_len < 1)
+							parsed_len = 80;
+						else if (parsed_len > 4096)
+							parsed_len = 4096;
+						maxlen = (short)parsed_len;
+					}
 
 					// If secure, we need twice the length
 					if (flags & SRF_SECURE)

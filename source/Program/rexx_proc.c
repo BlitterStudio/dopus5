@@ -411,7 +411,8 @@ BOOL rexx_process_msg(struct RexxMsg *msg, struct MsgPort *reply, long *count)
 #endif
 
 	// Get initial command
-	commandptr = (char *)msg->rm_Args[0];
+	if (!(commandptr = (char *)msg->rm_Args[0]))
+		return 0;
 	if (!(command = rexx_get_command(&commandptr)))
 		return 0;
 
@@ -560,8 +561,8 @@ BOOL rexx_process_msg(struct RexxMsg *msg, struct MsgPort *reply, long *count)
 // Set REXX return codes
 void rexx_set_return(struct RexxMsg *msg, long rc, char *result)
 {
-	// Can only set result string if valid, asked for, and not asynchronous
-	if (result && (!rc || result[0]) && msg->rm_Action & RXFF_RESULT && msg->rm_Node.mn_ReplyPort)
+	// Can only set result string if no error, valid, asked for, and not asynchronous
+	if (!rc && result && msg->rm_Action & RXFF_RESULT && msg->rm_Node.mn_ReplyPort)
 	{
 		long len = strlen(result);
 		while (len > 0 && result[len - 1] == ' ')

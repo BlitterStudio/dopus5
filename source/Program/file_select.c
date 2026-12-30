@@ -1494,22 +1494,26 @@ void select_rmb_scroll(Lister *lister, short x, short y)
 								break;
 
 							// Copy to script
-							case MENU_ICON_COPY_TO_SCRIPT:
+							case MENU_ICON_COPY_TO_SCRIPT: {
+								char lister_buf[32], item_path[512];
+
+								stccpy(item_path, lister->cur_buffer->buf_Path, sizeof(item_path));
+								AddPart(item_path, entry->de_Node.dn_Name, sizeof(item_path));
+								rexx_format_iptr(lister_buf, (IPTR)lister);
 
 								// Get rexx function to run
-								lsprintf(lister->work_buffer + 512,
-										 "%s \"%s",
+								snprintf(lister->work_buffer + 512,
+										 sizeof(lister->work_buffer) - 512,
+										 "%s \"%s\" %s %s",
 										 lister->work_buffer + 4,
-										 lister->cur_buffer->buf_Path);
-								AddPart(lister->work_buffer + 512, entry->de_Node.dn_Name, 512);
-								lsprintf(lister->work_buffer + 512 + strlen(lister->work_buffer + 512),
-										 "\" %s %ld",
+										 item_path,
 										 GUI->rexx_port_name,
-										 lister);
+										 lister_buf);
 
 								// Run rexx thing
 								rexx_send_command(lister->work_buffer + 512, FALSE);
 								break;
+							}
 
 							// Disk copy
 							case MENU_ICON_COPY:
