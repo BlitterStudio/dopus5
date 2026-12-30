@@ -133,32 +133,71 @@ BPTR open_temp_file(char *filename, IPCData *ipc)
 	return file;
 }
 
+static void fixicons_copy_str(char *dst, size_t dst_size, const char *src)
+{
+	size_t i = 0;
+
+	if (!dst || dst_size == 0)
+		return;
+
+	if (!src)
+	{
+		dst[0] = 0;
+		return;
+	}
+
+	while (i + 1 < dst_size && src[i])
+	{
+		dst[i] = src[i];
+		++i;
+	}
+	dst[i] = 0;
+}
+
+static void fixicons_append_str(char *dst, size_t dst_size, const char *src)
+{
+	size_t len;
+
+	if (!dst || dst_size == 0 || !src)
+		return;
+
+	len = strlen(dst);
+	if (len >= dst_size - 1)
+		return;
+
+	fixicons_copy_str(dst + len, dst_size - len, src);
+}
+
 // Print the result of a fix to the output file
 void print_result(BPTR outfile, char *path, BOOL result, ULONG flags)
 {
 	int i, f = 0;
-	char buf[512] = "";
+	char buf[512];
 
-	strcpy(buf, GetString(locale, result ? MSG_FIXED : MSG_COULDNT_FIX));
-	lsprintf(buf + strlen(buf), " %s.info", (IPTR)path);
+	fixicons_copy_str(buf, sizeof(buf), GetString(locale, result ? MSG_FIXED : MSG_COULDNT_FIX));
+	fixicons_append_str(buf, sizeof(buf), " ");
+	fixicons_append_str(buf, sizeof(buf), path);
+	fixicons_append_str(buf, sizeof(buf), ".info");
 
 	if (flags)
 	{
-		strcat(buf, "\t(");
+		fixicons_append_str(buf, sizeof(buf), "\t(");
 
 		for (i = 1; i <= 5; ++i)
 		{
 			if (flags & (1 << i))
 			{
-				lsprintf(buf + strlen(buf), "%s%s", (IPTR)(f ? ", " : ""), (IPTR)GetString(locale, MSG_ANB + i - 1));
+				if (f)
+					fixicons_append_str(buf, sizeof(buf), ", ");
+				fixicons_append_str(buf, sizeof(buf), GetString(locale, MSG_ANB + i - 1));
 				f = 1;
 			}
 		}
 
-		strcat(buf, ")");
+		fixicons_append_str(buf, sizeof(buf), ")");
 	}
 
-	strcat(buf, "\n");
+	fixicons_append_str(buf, sizeof(buf), "\n");
 
 	FPuts(outfile, buf);
 }

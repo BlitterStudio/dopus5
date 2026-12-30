@@ -292,8 +292,19 @@ BOOL diskinfo_info(diskinfo_data *data)
 	// Get device name
 	device = DeviceFromLock(lock, data->path);
 
-	// Build title and set it
-	lsprintf(data->title, GetString(locale, MSG_DISKINFO_TITLE), (IPTR)doslist->dol_Name, (IPTR)data->path);
+	// Build title and set it (format into larger buffer first to avoid overflowing title[128])
+	lsprintf(data->buffer, GetString(locale, MSG_DISKINFO_TITLE), (IPTR)doslist->dol_Name, (IPTR)data->path);
+	{
+		size_t i = 0;
+
+		while (i + 1 < sizeof(data->title) && data->buffer[i])
+		{
+			data->title[i] = data->buffer[i];
+			++i;
+		}
+		data->title[i] = 0;
+	}
+	*data->buffer = 0;
 	SetWindowTitles(data->window, data->title, (char *)-1);
 
 	// Fill out name field
