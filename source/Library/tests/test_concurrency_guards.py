@@ -31,6 +31,11 @@ class LibraryConcurrencyGuardTests(unittest.TestCase):
     def test_ipc_checks_create_msgport_results(self):
         source = read_source("ipc.c")
 
+        launch = strip_comments(slice_between(source, "int LIBFUNC L_IPC_Launch", "int LIBFUNC L_IPC_Startup"))
+        self.assertLess(launch.index("CreateMsgPort()"), launch.index("CreateNewProc(tags)"))
+        self.assertIn("L_IPC_Startup(ipc, (APTR)data, reply);", launch)
+        self.assertIn("DeleteMsgPort(reply);", launch)
+
         startup = slice_between(source, "int LIBFUNC L_IPC_Startup", "STATIC ULONG CallStartupCode")
         self.assertIn("if (!reply && !(port = reply = CreateMsgPort()))\n\t\treturn 0;", startup)
 
@@ -91,11 +96,11 @@ class LibraryConcurrencyGuardTests(unittest.TestCase):
             close_fn,
         )
 
-        write_fn = slice_between(source, "L_PatchedWrite", "L_OriginalWrite")
-        self.assertIn(
-            "data->last_file = file;\n\n\t\t\t\t\n\t\t\t\tReleaseSemaphore(&data->file_list.lock);",
-            strip_comments(write_fn),
-        )
+        write_fn = strip_comments(slice_between(source, "PATCHED_3(LONG, LIBFUNC L_PatchedWrite", "L_OriginalWrite"))
+        self.assertIn("ObtainSemaphore(&data->file_list.lock);", write_fn)
+        self.assertIn("data->last_file = file;", write_fn)
+        self.assertLess(write_fn.index("data->last_file = file;"), write_fn.index("ReleaseSemaphore(&data->file_list.lock);"))
+        self.assertNotIn("find_filehandle(", write_fn)
 
     def test_applist_lock_count_updates_atomically_under_forbid(self):
         source = read_source("wb.c")

@@ -345,6 +345,34 @@ static void test_dos_patch_last_file_cache_ordering(void)
 			assert(st.last_file == 0);
 		pthread_mutex_destroy(&st.lock);
 	}
+
+	/* Untracked (e.g., interactive console) handle must still be cached on miss. */
+	{
+		MockFileState st = {0};
+		BPTR console_fh = 0x200;
+		int lookups = 0;
+		pthread_mutex_init(&st.lock, NULL);
+
+		for (int w = 0; w < 5; w++)
+		{
+			if (st.last_file != console_fh)
+			{
+				pthread_mutex_lock(&st.lock);
+				lookups++;
+				st.last_file = console_fh;
+				pthread_mutex_unlock(&st.lock);
+			}
+		}
+		assert(lookups == 1);
+		assert(st.last_file == console_fh);
+
+		pthread_mutex_lock(&st.lock);
+		if (st.last_file == console_fh)
+			st.last_file = 0;
+		pthread_mutex_unlock(&st.lock);
+		assert(st.last_file == 0);
+		pthread_mutex_destroy(&st.lock);
+	}
 }
 
 /* -------------------------------------------------------------------------- */

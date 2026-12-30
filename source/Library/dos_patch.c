@@ -976,19 +976,36 @@ PATCHED_3(LONG, LIBFUNC L_PatchedWrite, d1, BPTR, file, d2, void *, wdata, d3, L
 		// Different to the last file we saw?
 		if (data->last_file != file)
 		{
+			// Hold file_list.lock for both lookup and cache update so we also
+			// cache untracked (e.g., interactive console) handles without racing
+			// against L_PatchedClose().
+			ObtainSemaphore(&data->file_list.lock);
+
 			// See if we have a wrapper
-			if ((handle = find_filehandle(file, data)))
+			for (handle = (struct FileHandleWrapper *)data->file_list.list.lh_Head; handle->fhw_Node.mln_Succ;
+				 handle = (struct FileHandleWrapper *)handle->fhw_Node.mln_Succ)
 			{
-				// Set 'written' flag
-				handle->fhw_Flags |= FHWF_WRITTEN;
+				if (handle->fhw_FileHandle == file)
+				{
+					// Shift most recently accessed wrapper to the top
+					if (handle != (struct FileHandleWrapper *)data->file_list.list.lh_Head)
+					{
+						Remove((struct Node *)handle);
+						AddHead(&data->file_list.list, (struct Node *)handle);
+					}
 
-				// Remember this file while still holding file_list.lock so
-				// L_PatchedClose() cannot leave a stale closed BPTR cached
-				data->last_file = file;
-
-				// Unlock the list
-				ReleaseSemaphore(&data->file_list.lock);
+					// Set 'written' flag
+					handle->fhw_Flags |= FHWF_WRITTEN;
+					break;
+				}
 			}
+
+			// Remember this file (tracked or untracked) while still holding
+			// file_list.lock so L_PatchedClose() cannot leave a stale closed BPTR cached
+			data->last_file = file;
+
+			// Unlock the list
+			ReleaseSemaphore(&data->file_list.lock);
 		}
 
 		// Write data

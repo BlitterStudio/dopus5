@@ -114,7 +114,21 @@ int LIBFUNC L_IPC_Launch(REG(a0, struct ListLock *list),
 	else
 		tags[5].ti_Tag = TAG_END;
 
+	struct MsgPort *reply;
+	int res;
+
 #define DOSBase (dos_base)
+	// Allocate the startup reply port BEFORE spawning the child so a
+	// CreateMsgPort() failure never leaves the child blocked in WaitPort().
+	if (!(reply = CreateMsgPort()))
+	{
+		FreeVec(tags);
+		if (path)
+			L_FreeDosPathList(pathlist);
+		FreeVec(ipc);
+		return 0;
+	}
+
 	// Launch process
 	ipc->proc = CreateNewProc(tags);
 #undef DOSBase
@@ -125,6 +139,7 @@ int LIBFUNC L_IPC_Launch(REG(a0, struct ListLock *list),
 	// Failed to launch?
 	if (!ipc->proc)
 	{
+		DeleteMsgPort(reply);
 		if (path)
 			L_FreeDosPathList(pathlist);
 		FreeVec(ipc);
@@ -135,8 +150,10 @@ int LIBFUNC L_IPC_Launch(REG(a0, struct ListLock *list),
 	if (storage)
 		*storage = ipc;
 
-	// Send startup message
-	return L_IPC_Startup(ipc, (APTR)data, 0);
+	// Send startup message using the pre-allocated reply port
+	res = L_IPC_Startup(ipc, (APTR)data, reply);
+	DeleteMsgPort(reply);
+	return res;
 }
 
 // Send an IPC startup
