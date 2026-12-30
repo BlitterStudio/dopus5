@@ -23,6 +23,15 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopuslib.h"
 
+static void decode_ilbm_bounded(char *source,
+								unsigned long source_size,
+								unsigned short width,
+								unsigned short height,
+								unsigned short planes,
+								struct BitMap *dest,
+								unsigned long flags,
+								char comp);
+
 // Read an ILBM image
 ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 {
@@ -51,8 +60,10 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 			if (!(flags & ILBMF_NO_ANIM))
 			{
 				if ((ilbm->anim = L_AllocMemH(ilbm->memory, sizeof(ANIMHandle))))
+				{
 					NewList((struct List *)&ilbm->anim->frames);
-				ilbm->flags |= ILBMF_IS_ANIM;
+					ilbm->flags |= ILBMF_IS_ANIM;
+				}
 			}
 		}
 
@@ -90,7 +101,8 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 #endif
 
 				ilbm->flags |= ILBMF_GOT_HEADER;
-				if ((flags & ILBMF_NO_24BIT) && ilbm->header.nPlanes > 8)
+				if (ilbm->header.w == 0 || ilbm->header.h == 0 || ilbm->header.nPlanes == 0 ||
+					((flags & ILBMF_NO_24BIT) && ilbm->header.nPlanes > 8))
 				{
 					ilbm->flags &= ~ILBMF_GOT_HEADER;
 					fail = 1;
@@ -171,20 +183,58 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 			// Do we have animation data and a valid frame?
 			if (ilbm->flags & ILBMF_IS_ANIM && ilbm->anim->current)
 			{
-				// Allocate delta memory
-				if ((ilbm->anim->current->delta = L_AllocMemH(ilbm->memory, chunksize)))
+				BOOL delta_ok = FALSE;
+
+				// Validate size and allocate delta memory
+				if (chunksize > 0 && chunksize < 0x7fffffffUL &&
+					(ilbm->anim->current->delta = L_AllocMemH(ilbm->memory, chunksize)))
 				{
 					// Read delta
-					L_IFFReadChunkBytes(iff, ilbm->anim->current->delta, chunksize);
+					if (L_IFFReadChunkBytes(iff, ilbm->anim->current->delta, chunksize) == (long)chunksize)
+					{
+						delta_ok = TRUE;
 
+						// Validate per-plane offset table for RIFF op 5 deltas
+						if (ilbm->anim->current->header.operation == 5 && (ilbm->flags & ILBMF_GOT_HEADER))
+						{
+							ULONG table_bytes = (ULONG)ilbm->header.nPlanes * sizeof(ULONG);
+
+							if (chunksize < table_bytes)
+								delta_ok = FALSE;
+							else
+							{
+								ULONG *dptr = (ULONG *)ilbm->anim->current->delta;
+								short p;
+
+								for (p = 0; p < ilbm->header.nPlanes; p++)
+								{
+#ifdef __AROS__
+									ULONG off = AROS_BE2LONG(dptr[p]);
+#else
+									ULONG off = dptr[p];
+#endif
+									if (off != 0 && off >= chunksize)
+									{
+										delta_ok = FALSE;
+										break;
+									}
+								}
+							}
+						}
+					}
+				}
+
+				if (delta_ok)
+				{
 					// Increment frame count
 					++ilbm->anim->frame_count;
 				}
-
 				// Abandon frame
 				else
 				{
 					Remove((struct Node *)ilbm->anim->current);
+					if (ilbm->anim->current->delta)
+						L_FreeMemH(ilbm->anim->current->delta);
 					L_FreeMemH(ilbm->anim->current);
 				}
 
@@ -197,7 +247,7 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 		case ID_BODY:
 
 			// Allocate body data
-			if ((body = L_AllocMemH(ilbm->memory, chunksize)))
+			if (chunksize > 0 && chunksize < 0x7fffffffUL && (body = L_AllocMemH(ilbm->memory, chunksize)))
 			{
 				// Read body
 				if ((body_size = L_IFFReadChunkBytes(iff, body, chunksize)) == chunksize)
@@ -208,8 +258,8 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 		// Palette
 		case ID_CMAP:
 
-			// Do we want a palette?
-			if (!(flags & ILBMF_NO_PALETTE))
+			// Do we want a palette? (cap prevents ULONG alloc overflow and short loop index wrap)
+			if (!(flags & ILBMF_NO_PALETTE) && chunksize > 0 && chunksize <= 32766)
 			{
 				// Allocate palette data
 				if ((ilbm->palette = L_AllocMemH(ilbm->memory, (chunksize + 2) * sizeof(ULONG))))
@@ -223,38 +273,45 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 						unsigned char *ptr;
 
 						// Read palette
-						L_IFFReadChunkBytes(iff, temp, chunksize);
-
-						// Initialise palette
-						ilbm->palette[0] = (chunksize / 3) << 16;
-
-						// Fill out palette
-						ptr = (unsigned char *)temp;
-						for (entry = 1; entry <= chunksize; entry++, ptr++)
+						if (L_IFFReadChunkBytes(iff, temp, chunksize) == (long)chunksize)
 						{
-							unsigned char val;
+							// Initialise palette
+							ilbm->palette[0] = (chunksize / 3) << 16;
 
-							// 8 bit palette?
-							if (ilbm->header.flags & BMHDF_CMAPOK || ilbm->header.nPlanes > 6)
+							// Fill out palette
+							ptr = (unsigned char *)temp;
+							for (entry = 1; entry <= (short)chunksize; entry++, ptr++)
 							{
-								val = *ptr;
+								unsigned char val;
+
+								// 8 bit palette?
+								if (ilbm->header.flags & BMHDF_CMAPOK || ilbm->header.nPlanes > 6)
+								{
+									val = *ptr;
+								}
+
+								// 4 bit left justified
+								else
+								{
+									val = ((*ptr) >> 4) & 0xf;
+									val |= (val << 4);
+								}
+
+								// Convert to 32 bit left justified
+								ilbm->palette[entry] =
+									(((ULONG)val) << 24) | (((ULONG)val) << 16) | (((ULONG)val) << 8) | (((ULONG)val));
 							}
 
-							// 4 bit left justified
-							else
-							{
-								val = ((*ptr) >> 4) & 0xf;
-								val |= (val << 4);
-							}
-
-							// Convert to 32 bit left justified
-							ilbm->palette[entry] =
-								(((ULONG)val) << 24) | (((ULONG)val) << 16) | (((ULONG)val) << 8) | (((ULONG)val));
+							ilbm->flags |= ILBMF_GOT_PALETTE;
+						}
+						else
+						{
+							L_FreeMemH(ilbm->palette);
+							ilbm->palette = 0;
 						}
 
 						// Free temporary buffer
 						L_FreeMemH(temp);
-						ilbm->flags |= ILBMF_GOT_PALETTE;
 					}
 
 					// No palette
@@ -305,13 +362,14 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 				ilbm->flags |= ILBMF_GOT_BITMAP;
 
 				// Decode body
-				L_DecodeILBM((char *)body,
-							 ilbm->header.w,
-							 ilbm->header.h,
-							 ilbm->header.nPlanes,
-							 ilbm->image.bitmap.bitmap,
-							 (ilbm->header.masking == 1) ? DIF_MASK : 0,
-							 ilbm->header.compression);
+				decode_ilbm_bounded((char *)body,
+									body_size,
+									ilbm->header.w,
+									ilbm->header.h,
+									ilbm->header.nPlanes,
+									ilbm->image.bitmap.bitmap,
+									(ilbm->header.masking == 1) ? DIF_MASK : 0,
+									ilbm->header.compression);
 			}
 		}
 
@@ -382,13 +440,14 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 						fake.Planes[plane] = (PLANEPTR)ilbm->image.planes.planes[plane];
 
 					// Decode body
-					L_DecodeILBM((char *)body,
-								 ilbm->header.w,
-								 ilbm->header.h,
-								 ilbm->header.nPlanes,
-								 &fake,
-								 (ilbm->header.masking == 1) ? DIF_MASK : 0,
-								 ilbm->header.compression);
+					decode_ilbm_bounded((char *)body,
+										body_size,
+										ilbm->header.w,
+										ilbm->header.h,
+										ilbm->header.nPlanes,
+										&fake,
+										(ilbm->header.masking == 1) ? DIF_MASK : 0,
+										ilbm->header.compression);
 
 					// Set flag to say we've got planes
 					ilbm->flags |= ILBMF_GOT_PLANES;
@@ -404,7 +463,7 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 	}
 
 	// Are we an animation?
-	if (ilbm->flags & ILBMF_IS_ANIM)
+	if (ilbm->flags & ILBMF_IS_ANIM && ilbm->anim && !IsListEmpty((struct List *)&ilbm->anim->frames))
 	{
 		// Initialise current frame
 		ilbm->anim->current = (ANIMFrame *)ilbm->anim->frames.mlh_Head;
@@ -456,19 +515,33 @@ void LIBFUNC L_DecodeILBM(REG(a0, char *source),
 						  REG(d3, unsigned long flags),
 						  REG(d4, char comp))
 {
+	decode_ilbm_bounded(source, 0, width, height, planes, dest, flags, comp);
+}
+
+static void decode_ilbm_bounded(char *source,
+								unsigned long source_size,
+								unsigned short width,
+								unsigned short height,
+								unsigned short planes,
+								struct BitMap *dest,
+								unsigned long flags,
+								char comp)
+{
 	register short bpr;
 	unsigned short plane, row;
-	unsigned short dest_rows, dest_depth, bufsize = 0;
+	unsigned short dest_rows, dest_depth;
+	unsigned long bufsize = 0;
 	unsigned long bmoffset = 0;
 	struct RastPort rp, temprp;
 	struct BitMap *tempbm = 0;
 	UBYTE *buffer = 0;
 	signed char *src = (signed char *)source;  // needed for signedness issue
+	signed char *src_end = (source_size > 0) ? (src + source_size) : 0;
 	BOOL dest_is_p96, dest_is_cgx;
 	unsigned short colour_planes;
 
 	// Check valid source and destination
-	if (!source || !dest)
+	if (!source || !dest || width == 0 || height == 0 || planes == 0)
 		return;
 
 	// `planes` arrives as the BMHD nPlanes (colour planes only). DIF_MASK
@@ -547,12 +620,13 @@ void LIBFUNC L_DecodeILBM(REG(a0, char *source),
 			// `buffer` NULL so DIF_WRITEPIX gets cleared below and the
 			// decoder falls back to the legacy planar copy path.
 			if (dest_is_p96 || dest_is_cgx)
-				buffer = AllocVec((bufsize = bpr * 24), 0);
+				buffer = AllocVec((bufsize = (unsigned long)bpr * 24UL), 0);
 		}
-		// 8bpp path: RTG write or planar tempbm fallback
-		else if (dest_is_p96 || dest_is_cgx || (tempbm = L_NewBitMap(width, 1, dest_depth, 0, 0)))
+		// 8bpp path: RTG write or planar tempbm fallback (guard <= 8 planes)
+		else if (colour_planes <= 8 &&
+				 (dest_is_p96 || dest_is_cgx || (tempbm = L_NewBitMap(width, 1, dest_depth, 0, 0))))
 		{
-			buffer = AllocVec((bufsize = bpr << 3), 0);
+			buffer = AllocVec((bufsize = (unsigned long)bpr << 3), 0);
 		}
 
 		// Got buffer?
@@ -582,7 +656,7 @@ void LIBFUNC L_DecodeILBM(REG(a0, char *source),
 			// Write pixel?
 			if (flags & DIF_WRITEPIX)
 			{
-				short col;
+				unsigned long col;
 
 				// Clear buffer
 				for (col = 0; col < bufsize; col++)
@@ -645,10 +719,15 @@ void LIBFUNC L_DecodeILBM(REG(a0, char *source),
 					// Go through columns
 					for (col = 0; col < bpr;)
 					{
+						if (src_end && src >= src_end)
+							goto decode_done;
+
 						// >=0 bytes copied
 						if ((count = *src++) >= 0)
 						{
 							copy = count + 1;
+							if (copy > bpr - col || (src_end && (unsigned long)(src_end - src) < (unsigned long)copy))
+								goto decode_done;
 							col += copy;
 							if (flags & DIF_WRITEPIX)
 							{
@@ -685,6 +764,8 @@ void LIBFUNC L_DecodeILBM(REG(a0, char *source),
 						else if (count != -128)
 						{
 							copy = 1 - count;
+							if (copy > bpr - col || (src_end && src >= src_end))
+								goto decode_done;
 							col += copy;
 							if (flags & DIF_WRITEPIX)
 							{
@@ -728,15 +809,22 @@ void LIBFUNC L_DecodeILBM(REG(a0, char *source),
 
 					for (col = 0; col < bpr;)
 					{
+						if (src_end && src >= src_end)
+							goto decode_done;
+
 						if ((count = *src++) >= 0)
 						{
 							copy = count + 1;
+							if (copy > bpr - col || (src_end && (unsigned long)(src_end - src) < (unsigned long)copy))
+								goto decode_done;
 							col += copy;
 							src += copy;
 						}
 						else if (count != -128)
 						{
 							copy = 1 - count;
+							if (copy > bpr - col || (src_end && src >= src_end))
+								goto decode_done;
 							col += copy;
 							++src;
 						}
@@ -809,13 +897,15 @@ void LIBFUNC L_DecodeILBM(REG(a0, char *source),
 		{
 			if (flags & DIF_WRITEPIX)
 			{
-				short col;
+				unsigned long col;
 				for (col = 0; col < bufsize; col++)
 					buffer[col] = 0;
 			}
 
 			for (plane = 0; plane < planes; plane++)
 			{
+				if (src_end && (unsigned long)(src_end - src) < (unsigned long)bpr)
+					goto decode_done;
 				// Same gating rule as the comp == 1 branch above:
 				//   DIF_WRITEPIX colour-plane (plane < colour_planes) -> decode
 				//                into chunky buffer (regardless of dest_depth,
@@ -931,6 +1021,7 @@ void LIBFUNC L_DecodeILBM(REG(a0, char *source),
 	}
 
 	// Free buffers, etc
+decode_done:
 	if (tempbm)
 		L_DisposeBitMap(tempbm);
 	if (buffer)
@@ -980,12 +1071,18 @@ void LIBFUNC L_DecodeRLE(REG(a0, RLEinfo *rle))
 	unsigned long bmoffset;
 	PLANEPTR *planeptrs;
 
+	if (!rle || !rle->sourceptr || !rle->destplanes)
+		return;
+
 	planes = rle->imagedepth;
 	if (rle->masking == 1)
 		++planes;
 	source = (char *)rle->sourceptr;
 	bpr = rle->imagebpr;
 	destbpr = rle->destbpr;
+
+	if (bpr <= 0)
+		return;
 
 	// Get height to do
 	if (rle->imageheight > rle->destheight)
@@ -1030,6 +1127,8 @@ void LIBFUNC L_DecodeRLE(REG(a0, RLEinfo *rle))
 						if ((count = *source++) >= 0)
 						{
 							copy = count + 1;
+							if (copy > bpr - col)
+								break;
 							col += copy;
 							while (copy--)
 								*dest++ = *source++;
@@ -1039,6 +1138,8 @@ void LIBFUNC L_DecodeRLE(REG(a0, RLEinfo *rle))
 						else if (count != -128)
 						{
 							copy = 1 - count;
+							if (copy > bpr - col)
+								break;
 							col += copy;
 							while (copy--)
 								*dest++ = *source;
@@ -1057,12 +1158,16 @@ void LIBFUNC L_DecodeRLE(REG(a0, RLEinfo *rle))
 						if ((count = *source++) >= 0)
 						{
 							copy = count + 1;
+							if (copy > bpr - col)
+								break;
 							col += copy;
 							source += copy;
 						}
 						else if (count != -128)
 						{
 							copy = 1 - count;
+							if (copy > bpr - col)
+								break;
 							col += copy;
 							++source;
 						}
@@ -1102,6 +1207,9 @@ ILBMHandle *LIBFUNC L_FakeILBM(REG(a0, UWORD *imagedata),
 {
 	ILBMHandle *ilbm;
 
+	if (width <= 0 || height <= 0 || depth <= 0 || !imagedata)
+		return 0;
+
 	// Allocate new ILBM handle
 	if (!(ilbm = AllocVec(sizeof(ILBMHandle), MEMF_CLEAR)) ||
 		!(ilbm->memory = L_NewMemHandle(1024, sizeof(ANIMHandle) + sizeof(ANIMFrame), MEMF_CLEAR)))
@@ -1122,17 +1230,20 @@ ILBMHandle *LIBFUNC L_FakeILBM(REG(a0, UWORD *imagedata),
 		// Palette?
 		if (palette)
 		{
-			long chunksize;
+			ULONG pal_entries = palette[0] >> 16;
 
-			// Get size
-			chunksize = (palette[0] >> 16) * 3;
-
-			// Allocate palette data
-			if ((ilbm->palette = L_AllocMemH(ilbm->memory, (chunksize + 2) * sizeof(ULONG))))
+			// Guard against overflow in (count * 3 + 2) * sizeof(ULONG)
+			if (pal_entries <= 32766 / 3)
 			{
-				// Copy palette
-				CopyMem((char *)palette, (char *)ilbm->palette, (chunksize + 2) * sizeof(ULONG));
-				ilbm->flags |= ILBMF_GOT_PALETTE;
+				ULONG chunksize = pal_entries * 3;
+
+				// Allocate palette data
+				if ((ilbm->palette = L_AllocMemH(ilbm->memory, (chunksize + 2) * sizeof(ULONG))))
+				{
+					// Copy palette
+					CopyMem((char *)palette, (char *)ilbm->palette, (chunksize + 2) * sizeof(ULONG));
+					ilbm->flags |= ILBMF_GOT_PALETTE;
+				}
 			}
 		}
 	}
