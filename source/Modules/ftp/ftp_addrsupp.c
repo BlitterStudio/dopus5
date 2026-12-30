@@ -206,84 +206,136 @@ void cleanup_config(BPTR cfp)
  * these two fns return TRUE if write OK, FALSE if failure
  */
 
+static BOOL write_entry_append(char *buf, size_t bufsize, size_t *pos, const char *text)
+{
+	size_t len = strlen(text);
+
+	if (len >= bufsize - *pos)
+		return FALSE;
+
+	memcpy(buf + *pos, text, len);
+	*pos += len;
+	buf[*pos] = 0;
+	return TRUE;
+}
+
+static BOOL write_entry_append_arg(char *buf, size_t bufsize, size_t *pos, const char *value)
+{
+	BOOL need_quote = FALSE;
+	const char *p;
+
+	if (!value)
+		value = "";
+
+	for (p = value; *p; ++p)
+	{
+		if (*p == ' ' || *p == '\t' || *p == '"' || *p == '*')
+		{
+			need_quote = TRUE;
+			break;
+		}
+	}
+
+	if (need_quote && !write_entry_append(buf, bufsize, pos, "\""))
+		return FALSE;
+
+	for (p = value; *p; ++p)
+	{
+		char ch = *p;
+
+		if (ch == '\r' || ch == '\n')
+			ch = ' ';
+
+		if (need_quote && (ch == '"' || ch == '*'))
+		{
+			if (*pos + 2 >= bufsize)
+				return FALSE;
+			buf[(*pos)++] = '*';
+			buf[(*pos)++] = ch;
+		}
+		else
+		{
+			if (*pos + 1 >= bufsize)
+				return FALSE;
+			buf[(*pos)++] = ch;
+		}
+	}
+	buf[*pos] = 0;
+
+	if (need_quote && !write_entry_append(buf, bufsize, pos, "\""))
+		return FALSE;
+
+	return TRUE;
+}
+
 static BOOL write_entry(BPTR cf, struct site_entry *e)
 {
-	static char num[16];
-	char buf[LINEBUFLEN]; /* Buffer for each line writen */
+	char num[16];
+	char buf[1024]; /* Enough for all max-length fields plus ReadArgs quoting */
+	size_t pos = 0;
 
-	char *p;
+	buf[0] = 0;
 
-	*buf = 0;
-
-	strcpy(buf, e->se_anon ? "ANON " : "ACCT ");
+	if (!write_entry_append(buf, sizeof(buf), &pos, e->se_anon ? "ANON " : "ACCT "))
+		return FALSE;
 
 	if (*e->se_name && strcmp(e->se_name, e->se_host))
 	{
-		strcat(buf, "NAME ");
-
-		// check if user has puts in spaces!
-
-		if ((p = strchr(e->se_name, ' ')))
-			strcat(buf, "\"");
-
-		strcat(buf, e->se_name);
-
-		if (p)
-			strcat(buf, "\"");
-
-		strcat(buf, " ");
+		if (!write_entry_append(buf, sizeof(buf), &pos, "NAME ") ||
+			!write_entry_append_arg(buf, sizeof(buf), &pos, e->se_name) ||
+			!write_entry_append(buf, sizeof(buf), &pos, " "))
+			return FALSE;
 	}
 
-	strcat(buf, "HOST ");
-	strcat(buf, e->se_host);
-	strcat(buf, " ");
+	if (!write_entry_append(buf, sizeof(buf), &pos, "HOST ") ||
+		!write_entry_append_arg(buf, sizeof(buf), &pos, e->se_host) ||
+		!write_entry_append(buf, sizeof(buf), &pos, " "))
+		return FALSE;
 
 	if (e->se_protocol != FTP_PROTOCOL_FTP)
 	{
-		strcat(buf, "PROTO ");
-		strcat(buf, ftp_protocol_name(e->se_protocol));
-		strcat(buf, " ");
+		if (!write_entry_append(buf, sizeof(buf), &pos, "PROTO ") ||
+			!write_entry_append(buf, sizeof(buf), &pos, ftp_protocol_name(e->se_protocol)) ||
+			!write_entry_append(buf, sizeof(buf), &pos, " "))
+			return FALSE;
 	}
 
 	if (e->se_port != ftp_protocol_default_port(e->se_protocol))
 	{
-		sprintf(num, "%ld", (long)e->se_port);  // se_port is LONG
-		// stcul_d(num, e->se_port);
-		strcat(buf, "PORT ");
-		strcat(buf, num);
-		strcat(buf, " ");
+		snprintf(num, sizeof(num), "%ld", (long)e->se_port);
+		if (!write_entry_append(buf, sizeof(buf), &pos, "PORT ") ||
+			!write_entry_append(buf, sizeof(buf), &pos, num) ||
+			!write_entry_append(buf, sizeof(buf), &pos, " "))
+			return FALSE;
 	}
 
 	if (!e->se_anon)
 	{
-		strcat(buf, "USER ");
-		strcat(buf, e->se_user);
-		strcat(buf, " ");
+		if (!write_entry_append(buf, sizeof(buf), &pos, "USER ") ||
+			!write_entry_append_arg(buf, sizeof(buf), &pos, e->se_user) ||
+			!write_entry_append(buf, sizeof(buf), &pos, " "))
+			return FALSE;
 
 		if (*e->se_pass)
 		{
-			strcat(buf, "PASS ");
-			strcat(buf, e->se_pass);
-			strcat(buf, " ");
+			if (!write_entry_append(buf, sizeof(buf), &pos, "PASS ") ||
+				!write_entry_append_arg(buf, sizeof(buf), &pos, e->se_pass) ||
+				!write_entry_append(buf, sizeof(buf), &pos, " "))
+				return FALSE;
 		}
 	}
 
 	if (*e->se_path)
 	{
-		strcat(buf, "DIR ");
-
-		if ((p = strchr(e->se_path, ' ')))
-			strcat(buf, "\"");
-
-		strcat(buf, e->se_path);
-
-		if (p)
-			strcat(buf, "\"");
+		if (!write_entry_append(buf, sizeof(buf), &pos, "DIR ") ||
+			!write_entry_append_arg(buf, sizeof(buf), &pos, e->se_path))
+			return FALSE;
 	}
 
-	strcat(buf, "\n");
+	if (!write_entry_append(buf, sizeof(buf), &pos, "\n"))
+		return FALSE;
 
-	if (Write(cf, buf, strlen(buf)) < 0)
+	if (Write(cf, buf, pos) < 0)
 		return (FALSE);
 
 	return (TRUE);
@@ -348,7 +400,7 @@ static BOOL do_filereq(struct Window *win, char *path, int title, ULONG flags)
 	BOOL ok;
 
 	char *ptr = 0;
-	char file[40];
+	char file[256];
 
 	if (!win)
 		return (FALSE);
@@ -360,7 +412,7 @@ static BOOL do_filereq(struct Window *win, char *path, int title, ULONG flags)
 	// Get filename
 	else if ((ptr = FilePart(path)))
 	{
-		strcpy(file, ptr);
+		stccpy(file, ptr, sizeof(file));
 		*ptr = 0;
 		ptr = file;
 	}
@@ -380,7 +432,7 @@ static BOOL do_filereq(struct Window *win, char *path, int title, ULONG flags)
 							 TAG_END)))
 	{
 		// Get new path
-		strcpy(path, DATA(win)->request->fr_Drawer);
+		stccpy(path, DATA(win)->request->fr_Drawer, 256);
 		AddPart(path, DATA(win)->request->fr_File, 256);
 	}
 
@@ -526,6 +578,9 @@ static struct ftp_config *do_read_options_iff(char *filename, int opt_type, LONG
 
 			if (ok)
 			{
+				conf->oc_logname[sizeof(conf->oc_logname) - 1] = 0;
+				conf->oc_anonpass[sizeof(conf->oc_anonpass) - 1] = 0;
+				conf->oc_env.e_toolbar[sizeof(conf->oc_env.e_toolbar) - 1] = 0;
 #ifdef __AROS__
 				conf->bitfield1 = AROS_LONG2BE(conf->bitfield1);
 
@@ -793,7 +848,6 @@ static Att_List *do_read_sites_iff(struct opusftp_globals *og, char *filename, L
 				if ((chunksize < size) && (size - chunksize == 84))
 				{
 					if (!(err = (chunksize != IFFReadChunkBytes(iff, (char *)e, chunksize))))
-						;
 					{
 						char patterns[82] = {'\0'};
 						int i = 0;
@@ -812,6 +866,12 @@ static Att_List *do_read_sites_iff(struct opusftp_globals *og, char *filename, L
 
 				if (!err)
 				{
+					e->se_name[sizeof(e->se_name) - 1] = 0;
+					e->se_host[sizeof(e->se_host) - 1] = 0;
+					e->se_user[sizeof(e->se_user) - 1] = 0;
+					e->se_pass[sizeof(e->se_pass) - 1] = 0;
+					e->se_path[sizeof(e->se_path) - 1] = 0;
+					e->se_env_private.e_toolbar[sizeof(e->se_env_private.e_toolbar) - 1] = 0;
 #ifdef __AROS__
 					e->se_anon = AROS_BE2WORD(e->se_anon);
 					e->se_port = AROS_BE2LONG(e->se_port);
@@ -1235,6 +1295,8 @@ static BOOL read_addrbook(struct opusftp_globals *ogp, IPCData *ipc)
 	return (ok);
 }
 
+#define IMPORT_LINEBUFLEN 1024
+
 static Att_List *do_import_sites(struct opusftp_globals *og, char *path)
 {
 	FuncArgs *fa;
@@ -1244,7 +1306,7 @@ static Att_List *do_import_sites(struct opusftp_globals *og, char *path)
 	char *buf;
 	Att_List *list = NULL;
 
-	if (!(buf = AllocVec(TMPBUFLEN, MEMF_CLEAR)))
+	if (!(buf = AllocVec(IMPORT_LINEBUFLEN, MEMF_CLEAR)))
 	{
 		DisplayBeep(NULL);
 		return (NULL);
@@ -1254,7 +1316,7 @@ static Att_List *do_import_sites(struct opusftp_globals *og, char *path)
 	{
 		if ((cf = Open(path, MODE_OLDFILE)))
 		{
-			while (FGets(cf, buf, TMPBUFLEN))
+			while (FGets(cf, buf, IMPORT_LINEBUFLEN))
 			{
 				if (*buf == '#' || *buf == '\n')
 					continue;
