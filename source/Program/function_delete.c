@@ -336,7 +336,7 @@ DOPUS_FUNC(function_delete)
 			else
 				while (ret)
 				{
-					short err_code;
+					LONG err_code;
 
 					// Delete file
 					ret = DOpusDeleteFile(source_file, handle, delete_cmd, (entry->entry) ? 1 : 0);
@@ -419,6 +419,8 @@ DOPUS_FUNC(function_delete)
 						// Try to unprotect file
 						if ((ret = SetProtection(source_file, 0)))
 							ret = 1;
+						else if ((ret = function_error(handle, entry->name, MSG_DELETING, IoErr())) == -1)
+							break;
 					}
 
 					// Another error

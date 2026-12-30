@@ -46,13 +46,14 @@ DOPUS_FUNC(function_getsizes)
 		buffer = function_path_buffer(handle->source_paths.current);
 
 	// Get source lister block size
-	if ((slock = Lock(buffer->buf_Path, ACCESS_READ)))
+	if (buffer && (slock = Lock(buffer->buf_Path, ACCESS_READ)))
 	{
 		// Get info
-		Info(slock, sinfo);
+		if (Info(slock, sinfo) && sinfo->id_BytesPerBlock > 0)
+			handle->source_block_size = sinfo->id_BytesPerBlock;
+		else
+			handle->source_block_size = 512;
 		UnLock(slock);
-		// Source block size
-		handle->source_block_size = sinfo->id_BytesPerBlock;
 	}
 	else
 	{
@@ -92,7 +93,11 @@ DOPUS_FUNC(function_getsizes)
 	{
 		// Zero destination blocks
 		total_blocks = 0;
+#ifdef USE_64BIT
+		dest_blocks = (UQUAD)-1;
+#else
 		dest_blocks = -1;
+#endif
 
 		// Got a destination path (for checkfit)?
 		if (path && command->function == FUNC_CHECKFIT)
@@ -117,15 +122,19 @@ DOPUS_FUNC(function_getsizes)
 			else if ((lock = Lock(path->path, ACCESS_READ)))
 			{
 				// Get info
-				Info(lock, info);
-				UnLock(lock);
-
-				// Number of blocks free
+				if (Info(lock, info) && info->id_BytesPerBlock > 0)
 				{
+					// Number of blocks free
 					ULONG num_blocks = (ULONG)info->id_NumBlocks;
 					ULONG used_blocks = (ULONG)info->id_NumBlocksUsed;
 					dest_blocks = (used_blocks < num_blocks) ? (num_blocks - used_blocks) : 0;
 				}
+				else
+				{
+					info->id_BytesPerBlock = 512;
+					info->id_DiskType = ID_FFS_DISK;
+				}
+				UnLock(lock);
 			}
 
 			// Couldn't lock; assume FFS
@@ -251,13 +260,16 @@ DOPUS_FUNC(function_getsizes)
 
 						// Calculate block size of file
 						fileListEntries = (handle->dest_block_size >> 2) - 56;
-						dataBlocks =
-							(dirent->de_Size + handle->dest_data_block_size - 1) / handle->dest_data_block_size;
-						fileLists = (dataBlocks + fileListEntries - 1) / fileListEntries;
-						totalBlocks = dataBlocks + fileLists;
+						if (handle->dest_data_block_size > 0 && fileListEntries > 0)
+						{
+							dataBlocks =
+								(dirent->de_Size + handle->dest_data_block_size - 1) / handle->dest_data_block_size;
+							fileLists = (dataBlocks + fileListEntries - 1) / fileListEntries;
+							totalBlocks = dataBlocks + fileLists;
 
-						// Increment count
-						total_blocks += totalBlocks;
+							// Increment count
+							total_blocks += totalBlocks;
+						}
 					}
 				}
 			}
@@ -274,7 +286,11 @@ DOPUS_FUNC(function_getsizes)
 		if (req_text)
 		{
 			// Got available blocks?
+#ifdef USE_64BIT
+			if (dest_blocks != (UQUAD)-1)
+#else
 			if (dest_blocks != -1)
+#endif
 			{
 #ifdef USE_64BIT
 				int percent;

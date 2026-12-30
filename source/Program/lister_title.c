@@ -103,7 +103,11 @@ void lister_show_name(Lister *lister)
 		}
 
 		// Displaying free space? Only at root of a volume (path ends with ':')
+#ifdef USE_64BIT
+		if (buffer->buf_TotalDiskSpace64 > 0 && !(lister->more_flags & LISTERF_TITLEBARRED) &&
+#else
 		if (buffer->buf_TotalDiskSpace > 0 && !(lister->more_flags & LISTERF_TITLEBARRED) &&
+#endif
 			strlen(buffer->buf_Path) > 0 && buffer->buf_Path[strlen(buffer->buf_Path) - 1] == ':')
 		{
 			char space_buf[50], *ptr;

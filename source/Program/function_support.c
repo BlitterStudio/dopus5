@@ -73,6 +73,31 @@ int check_file_destination(FunctionHandle *handle, FunctionEntry *entry, char *d
 	// Get destination info
 	Examine(lock, handle->d_info);
 
+	// Refuse to delete/overwrite the source file itself (e.g. via assign,
+	// different case, or link)
+	if (handle->d_info->fib_DirEntryType < 0 && entry->type < 0)
+	{
+		BPTR src_lock;
+
+		function_build_source(handle, entry, handle->work_buffer);
+		if ((src_lock = Lock(handle->work_buffer, ACCESS_READ)))
+		{
+			LONG same = SameLock(src_lock, lock);
+
+			UnLock(src_lock);
+			if (same == LOCK_SAME)
+			{
+				UnLock(lock);
+				function_request(handle,
+								 GetString(&locale, MSG_CANT_OVERCOPY_FILES),
+								 0,
+								 (IPTR)GetString(&locale, MSG_CONTINUE),
+								 0);
+				return 0;
+			}
+		}
+	}
+
 	// Get parent directory if we need it
 	if (handle->d_info->fib_DirEntryType < 0 && entry->type < 0 && !(confirm & COPYF_SKIP_ALL) &&
 		!(confirm & COPYF_DELETE_ALL))

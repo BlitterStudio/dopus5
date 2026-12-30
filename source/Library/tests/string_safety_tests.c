@@ -561,6 +561,148 @@ static void test_simplereq_button_reflow(void)
 		assert(l1 + w3[1] + gad_x_space <= l2);
 		assert(l2 + w3[2] <= win_inner_w - 3);
 	}
+	/* Verify 2-4 GB fib_Size (signed LONG) converts without sign extension */
+	{
+		int32_t fib_size_2_5gb = (int32_t)0xA0000000U;
+		UQUAD wrong = (UQUAD)fib_size_2_5gb;
+		UQUAD fixed = (UQUAD)(ULONG)fib_size_2_5gb;
+		assert(wrong == 0xFFFFFFFFA0000000ULL);
+		assert(fixed == 0x00000000A0000000ULL);
+	}
+}
+
+typedef struct
+{
+	const char *input;
+	size_t input_len;
+	size_t input_pos;
+	long short_write_cap;
+	char *buffer;
+	long buffer_size;
+	long write_total;
+	long file_pos;
+} MockBufFile;
+
+static long mock_flush_buf(MockBufFile *f)
+{
+	long total = 0;
+
+	if (f->write_total > 0)
+	{
+		long pending = f->write_total;
+		total = (f->short_write_cap >= 0 && f->short_write_cap < pending) ? f->short_write_cap : pending;
+		if (total > 0)
+			f->file_pos += total;
+		if (total >= 0 && total < pending)
+			total = -1;
+	}
+	f->write_total = 0;
+	return total;
+}
+
+static long mock_write_buf(MockBufFile *f, const char *data, long size)
+{
+	long write_size;
+
+	if (size == -1)
+		size = (long)strlen(data);
+	else if (size < 0)
+		return -1;
+	if (size == 0)
+		return 0;
+
+	write_size = f->buffer_size - f->write_total;
+	if (write_size > size)
+		write_size = size;
+	memcpy(f->buffer + f->write_total, data, (size_t)write_size);
+	f->write_total += write_size;
+
+	if (f->write_total >= f->buffer_size)
+	{
+		long err = mock_flush_buf(f);
+		if (err < 0)
+			return err;
+		if (write_size < size)
+		{
+			memcpy(f->buffer, data + write_size, (size_t)(size - write_size));
+			f->write_total += size - write_size;
+		}
+	}
+	return size;
+}
+
+static long mock_read_buf_line(MockBufFile *f, char *data, long size)
+{
+	long read_size = 0;
+
+	if (size < 1)
+		return -1;
+	*data = 0;
+	while (1)
+	{
+		char ch;
+		if (f->input_pos >= f->input_len)
+		{
+			if (read_size == 0)
+				read_size = -1;
+			break;
+		}
+		ch = f->input[f->input_pos++];
+		if (ch == '\n')
+			break;
+		if (read_size < size - 1)
+		{
+			*(data++) = ch;
+			*data = 0;
+			++read_size;
+		}
+	}
+	return read_size;
+}
+
+static void test_buffered_io_bounds_and_short_writes(void)
+{
+	char *line1 = malloc(1);
+	char *line5 = malloc(5);
+	char *wbuf = malloc(4);
+	MockBufFile f;
+
+	memset(&f, 0, sizeof(f));
+	f.input = "0123456789\nnext\n";
+	f.input_len = strlen(f.input);
+	assert(mock_read_buf_line(&f, line1, 1) == 0 && strcmp(line1, "") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == -1);
+
+	/* Over-capacity line is truncated while consuming newline so next line reads cleanly */
+	f.input_pos = 0;
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "0123") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == -1);
+
+	/* Exact-capacity line (size - 1 chars before '\n') consumes '\n' */
+	f.input = "0123\nnext\n";
+	f.input_len = strlen(f.input);
+	f.input_pos = 0;
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "0123") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == -1);
+
+	memset(&f, 0, sizeof(f));
+	f.buffer = wbuf;
+	f.buffer_size = 4;
+	f.short_write_cap = 2; /* simulate disk full short write */
+	assert(mock_write_buf(&f, "abcdef", 6) == -1);
+	assert(f.write_total == 0);
+
+	f.short_write_cap = -1; /* normal write */
+	f.file_pos = 0;
+	assert(mock_write_buf(&f, "abcdef", 6) == 6);
+	assert(f.file_pos == 4 && f.write_total == 2);
+
+	free(line1);
+	free(line5);
+	free(wbuf);
 }
 
 int main(void)
@@ -571,6 +713,7 @@ int main(void)
 	test_misc_and_eliza();
 	test_secure_insert_paste();
 	test_simplereq_button_reflow();
+	test_buffered_io_bounds_and_short_writes();
 	printf("ALL STRING SAFETY TESTS PASSED\n");
 	return 0;
 }

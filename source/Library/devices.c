@@ -286,7 +286,7 @@ BOOL LIBFUNC L_GetDeviceUnit(REG(a0, BPTR dol_Startup), REG(a1, char *device), R
 
 		// Assume it's valid
 		if (device)
-			strcpy(device, devptr);
+			stccpy(device, devptr, 32);
 		if (unit)
 			*unit = fssm->fssm_Unit;
 

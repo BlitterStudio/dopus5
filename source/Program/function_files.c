@@ -32,23 +32,22 @@ LONG MatchNext64Plus(struct AnchorPath *panchor, ULONG blocksize)
 
 	error = MatchNext(panchor);
 #if !defined(__MORPHOS__) && !defined(__AROS__)
-	((FileInfoBlock64 *)&panchor->ap_Info)->fib_Size64 = (UQUAD)panchor->ap_Info.fib_Size;
+	if (!error)
+		((FileInfoBlock64 *)&panchor->ap_Info)->fib_Size64 = (UQUAD)(ULONG)panchor->ap_Info.fib_Size;
 #endif
 
 #ifdef __amigaos4__
 	if (blocksize == 0)
 		blocksize = 512;
-	if (!error && panchor->ap_Info.fib_DirEntryType < 0 &&
+	if (!error && panchor->ap_Info.fib_DirEntryType < 0 && panchor->ap_Current &&
 		!(panchor->ap_Info.fib_NumBlocks < (4194304 / (blocksize / 512))))
 	{
 		BPTR flock;
 		struct ExamineData *exdata;
 		char buf[512];
 
-		NameFromLock(panchor->ap_Current->an_Lock, buf, sizeof(buf));
-		AddPart(buf, panchor->ap_Info.fib_FileName, sizeof(buf));
-
-		if ((flock = Lock(buf, ACCESS_READ)))
+		if (NameFromLock(panchor->ap_Current->an_Lock, buf, sizeof(buf)) &&
+			AddPart(buf, panchor->ap_Info.fib_FileName, sizeof(buf)) && (flock = Lock(buf, ACCESS_READ)))
 		{
 			if ((exdata = ExamineObjectTags(EX_FileLockInput, flock, TAG_END)))
 			{
@@ -992,7 +991,11 @@ FunctionEntry *function_get_entry(FunctionHandle *handle)
 			if (handle->anchor->ap_Info.fib_DirEntryType < 0 || !(handle->anchor->ap_Flags & APF_DIDDIR))
 			{
 				// Fill out path
-				strcpy(handle->recurse_path, handle->anchor_path + strlen(handle->source_path));
+				{
+					size_t src_len = strlen(handle->source_path);
+					size_t anc_len = strlen(handle->anchor_path);
+					stccpy(handle->recurse_path, (anc_len >= src_len) ? (handle->anchor_path + src_len) : "", 256);
+				}
 				AddPart(handle->recurse_path, handle->anchor->ap_Info.fib_FileName, 256);
 
 				// Do we want this entry?
@@ -1028,28 +1031,38 @@ FunctionEntry *function_get_entry(FunctionHandle *handle)
 							handle->recurse_bytes += GETFIBSIZE(&handle->anchor->ap_Info);
 
 							// Calculate block size?
-							if (handle->dest_block_size)
+							if (handle->dest_block_size && handle->dest_data_block_size > 0)
 							{
 								long fileListEntries;
+#ifdef USE_64BIT
+								UQUAD dataBlocks;
+								UQUAD fileLists;
+								UQUAD totalBlocks;
+#else
 								long dataBlocks;
 								long fileLists;
 								long totalBlocks;
+#endif
 
 								// Calculate block size of file
 								fileListEntries = (handle->dest_block_size >> 2) - 56;
-								dataBlocks = (long)
+								if (fileListEntries > 0)
+								{
 #ifdef USE_64BIT
-									((GETFIBSIZE(&handle->anchor->ap_Info) + (UQUAD)handle->dest_data_block_size - 1) /
-									 (UQUAD)handle->dest_data_block_size);
+									dataBlocks = ((GETFIBSIZE(&handle->anchor->ap_Info) +
+												   (UQUAD)handle->dest_data_block_size - 1) /
+												  (UQUAD)handle->dest_data_block_size);
+									fileLists = (dataBlocks + (UQUAD)fileListEntries - 1) / (UQUAD)fileListEntries;
 #else
-												 (handle->anchor->ap_Info.fib_Size + handle->dest_data_block_size - 1) /
-											 handle->dest_data_block_size;
+									dataBlocks = (handle->anchor->ap_Info.fib_Size + handle->dest_data_block_size - 1) /
+												 handle->dest_data_block_size;
+									fileLists = (dataBlocks + fileListEntries - 1) / fileListEntries;
 #endif
-								fileLists = (dataBlocks + fileListEntries - 1) / fileListEntries;
-								totalBlocks = dataBlocks + fileLists;
+									totalBlocks = dataBlocks + fileLists;
 
-								// Increment count
-								handle->dest_recurse_blocks += totalBlocks;
+									// Increment count
+									handle->dest_recurse_blocks += totalBlocks;
+								}
 							}
 						}
 					}
@@ -1088,11 +1101,11 @@ FunctionEntry *function_get_entry(FunctionHandle *handle)
 					{
 						char *ptr;
 
-						// Strip new filename
+						// Strip new filename (preserve trailing ':')
 						ptr = FilePart(handle->anchor_path);
 						if (ptr)
 						{
-							if (ptr > handle->anchor_path)
+							if (ptr > handle->anchor_path && ptr[-1] == '/')
 								ptr--;
 							*ptr = 0;
 						}
@@ -1127,7 +1140,11 @@ FunctionEntry *function_get_entry(FunctionHandle *handle)
 						char *ptr;
 
 						// Fill out path
-						strcpy(handle->recurse_path, handle->anchor_path + strlen(handle->source_path));
+						{
+							size_t src_len = strlen(handle->source_path);
+							size_t anc_len = strlen(handle->anchor_path);
+							stccpy(handle->recurse_path, (anc_len >= src_len) ? (handle->anchor_path + src_len) : "", 256);
+						}
 						AddPart(handle->recurse_path, handle->anchor->ap_Info.fib_FileName, 256);
 
 						// Point to dummy entry
@@ -1550,13 +1567,16 @@ ExternalEntry *new_external_entry(FunctionHandle *handle, char *path)
 	short len;
 
 	// Allocate new entry
-	if (!(entry = AllocMemH(handle->memory, sizeof(ExternalEntry) + (len = strlen(path)))))
+	if (!path || !(entry = AllocMemH(handle->memory, sizeof(ExternalEntry) + (len = strlen(path)))))
 		return 0;
 
 	// Copy path
 	strcpy(entry->path, path);
 	entry->name = entry->path;
 	entry->type = -1;
+
+	if (len == 0)
+		return entry;
 
 	// Get pointer to end of path
 	ptr = entry->path + len - 1;

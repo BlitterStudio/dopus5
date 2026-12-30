@@ -27,6 +27,7 @@ For more information on Directory Opus for Windows please see:
 
 #define COPY_INITIAL_BUFFER 8192
 #define COPY_MIN_BUFFER 2048
+#define COPY_MAX_BUFFER (1024 * 1024)
 #define COPY_LOW_THRESH 500000
 #define COPY_HIGH_THRESH 1000000
 
@@ -343,7 +344,7 @@ DOPUS_FUNC(function_copy)
 		BOOL file_ok = 1;
 
 		// Is source a device (in drag'n'drop operation)?
-		if (!(entry->flags & FUNCENTF_EXITED) && entry->name[strlen(entry->name) - 1] == ':' && dragdrop)
+		if (!(entry->flags & FUNCENTF_EXITED) && entry->name[0] && entry->name[strlen(entry->name) - 1] == ':' && dragdrop)
 		{
 			BPTR lock;
 
@@ -872,9 +873,9 @@ DOPUS_FUNC(function_copy)
 									{
 										// Examine it
 #ifdef USE_64BIT
-										ExamineLock64(lock, (FileInfoBlock64 *)handle->d_info);
+										ExamineLock64(dest, (FileInfoBlock64 *)handle->d_info);
 #else
-										Examine(lock, handle->d_info);
+										Examine(dest, handle->d_info);
 #endif
 										UnLock(dest);
 
@@ -1040,11 +1041,15 @@ DOPUS_FUNC(function_copy)
 							AddPart(filepath, top_name, sizeof(filepath));
 
 							// Add remainder of destination path
-							file = strchr(entry->name, '/');
-							strcat(filepath, file);
+							if ((file = strchr(entry->name, '/')))
+							{
+								int used = strlen(filepath);
+								if (used < (int)sizeof(filepath) - 1)
+									stccpy(filepath + used, file, (int)sizeof(filepath) - used);
 
-							// Set the directory date
-							SetFileDate((CONST_STRPTR)filepath, &handle->recurse_info.fib_Date);
+								// Set the directory date
+								SetFileDate((CONST_STRPTR)filepath, &handle->recurse_info.fib_Date);
+							}
 						}
 					}
 				}
@@ -1091,7 +1096,7 @@ DOPUS_FUNC(function_copy)
 			// Loop while unsuccessful
 			while (!suc)
 			{
-				short err_code;
+				LONG err_code;
 
 				// Delete file (or icon)
 				if (icon)
@@ -1475,10 +1480,12 @@ int function_copy_file(struct FileInfoBlock *s_info,
 					}
 
 					// Or a larger one
-					else if (copytime < COPY_LOW_THRESH)
+					else if (copytime < COPY_LOW_THRESH && buffer_size < COPY_MAX_BUFFER)
 					{
 						// Double buffer size
 						buffer_size <<= 1;
+						if (buffer_size > COPY_MAX_BUFFER)
+							buffer_size = COPY_MAX_BUFFER;
 
 						// Try for larger buffer
 						new_buf = 1;
@@ -1509,13 +1516,6 @@ int function_copy_file(struct FileInfoBlock *s_info,
 					// Read data
 					if ((size = Read(in_file, file_buffer, read_size)) < 1)
 						break;
-
-					// Did we get back less than we asked for?
-					if (size < read_size)
-					{
-						// Reduce file size by the difference
-						file_size -= read_size - size;
-					}
 
 					// Save read size
 					read_size = size;
@@ -1604,7 +1604,7 @@ int function_copy_file(struct FileInfoBlock *s_info,
 			}
 		}
 
-		// Store error code
+		// Store error code before closing handles can overwrite IoErr()
 		*err_code = IoErr();
 
 		// Close in file
@@ -1614,13 +1614,23 @@ int function_copy_file(struct FileInfoBlock *s_info,
 		// Get destination file information
 		if (out_file)
 		{
+			BOOL close_ok;
+
 			// Close out file; if top level, use original function
 			if (copy_flags & COPY_TOP_LEVEL)
-				OriginalClose(out_file);
+				close_ok = OriginalClose(out_file);
 
 			// Otherwise, allow patched function to be used
 			else
-				Close(out_file);
+				close_ok = Close(out_file);
+
+			// Treat a failed Close() (e.g. flush error on full disk) as a copy failure
+			if (!close_ok)
+			{
+				if (!*err_code)
+					*err_code = IoErr();
+				ret_code = COPY_FAILED;
+			}
 
 			// Re-lock out-file
 			if ((lock = Lock(dest_file, ACCESS_READ)))

@@ -124,7 +124,7 @@ static BOOL disk_eject_target(char *name, EjectTarget *target)
 
 	// An assign doesn't own the medium it points into; RAM: and network
 	// handlers have no startup message naming an exec device
-	if (!(proc->dvp_Flags & DVPF_ASSIGN) && (dos = DeviceFromHandler(proc->dvp_Port, 0)) &&
+	if (!(proc->dvp_Flags & DVPF_ASSIGN) && proc->dvp_Port && (dos = DeviceFromHandler(proc->dvp_Port, 0)) &&
 		GetDeviceUnit(dos->dol_misc.dol_handler.dol_Startup, 0, 0))
 	{
 		if (target)
