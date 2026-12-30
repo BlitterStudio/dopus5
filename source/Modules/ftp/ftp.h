@@ -149,6 +149,7 @@ enum {
 	FTP_NO_MDTM = 1 << 28,	 // Doesn't support 'MDTM' command - last modified time of file
 	FTP_NO_CHMOD = 1 << 27,	 // Doesn't support 'SITE CHMOD' command - set protection bits
 	FTP_NO_EPSV = 1 << 26,	 // Doesn't support 'EPSV' command - extended passive transfers
+	FTP_NO_PORT = 1 << 25,	 // Can't open active connections to us - use passive transfers
 
 	FTP_FEAT_MLST = 1 << 16,		  // Supports 'MLSD' and 'MLST'
 	FTP_FEAT_REST_STREAM = 1 << 17,  // Supports 'REST STREAM'
@@ -215,12 +216,14 @@ enum {
 
 // Internal getreply() flags
 #define GETREPLY_QUIET (1 << 0)	 // Don't overwrite iobuf
+#define GETREPLY_ABOR (1 << 1)	 // rec_ftp_getreply() only: read everything the server answers after ABOR
 
 int gethost(struct opusftp_globals *, struct sockaddr_in *, char *);
 
 int ftp(struct ftp_info *, const char *cmd);
 int ftpa(struct ftp_info *, const char *fmt, ...);
 int getreply(struct ftp_info *);
+int ftp_read_abor_replies(struct ftp_info *);
 
 // Internal version of some commands supporting flags
 int _ftpa(struct ftp_info *, unsigned long flags, const char *fmt, ...);

@@ -38,6 +38,7 @@ struct modlaunch_data
 {
 	IPCData *mld_ftp_ipc;  // dopus_ftp's ipc
 	BOOL mld_okay;		   // proc_init() sets this to TRUE so it can be checked after calling IPC_Launch() */
+	BPTR mld_log_fp;	   // Log file opened by proc_init()
 
 	struct Screen *mld_screen;	// Screen we're on
 	IPCData *mld_opus_ipc;		// The main Opus process's ipc

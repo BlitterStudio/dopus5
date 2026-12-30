@@ -347,6 +347,17 @@ void ftp_tls_session_init(struct ftp_tls_session *session)
 	session->last_error = FTP_TLS_ERROR_NONE;
 }
 
+// Close without telling the other side that all data was sent
+void ftp_tls_session_set_quiet(struct ftp_tls_session *session)
+{
+#if defined(FTP_TLS_HAVE_OPENSSL_API)
+	if (session && session->ssl)
+		SSL_set_quiet_shutdown((SSL *)session->ssl, 1);
+#else
+	(void)session;
+#endif
+}
+
 void ftp_tls_session_cleanup(struct ftp_tls_session *session)
 {
 #if defined(FTP_TLS_HAVE_OPENSSL_API)

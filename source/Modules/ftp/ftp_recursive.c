@@ -506,7 +506,7 @@ static int rec_retry_put(struct hook_rec_data *hc, struct entry_info *entry, cha
 			//	hc->hc_dest->ep_setnote( hc->hc_dest, destname, entry->ei_comment );
 
 			// Set source archive bit?
-			if (options & COPY_ARC)
+			if ((options & COPY_ARC) && !hc->hc_dest->ep_ftpnode->fn_ftp.fi_aborted)
 				hc->hc_source->ep_setprot(hc->hc_source, entry->ei_name, FIBF_ARCHIVE);
 
 			break;
@@ -1557,58 +1557,50 @@ static unsigned int recursive_getput(endpoint *source,
 								(*updatefn)(updateinfo, total, 1);
 
 							// Abort detected by either end?
-							// Don't abort if either side has completed though
-							if ((srcselectresult != 1 && dstselectresult != 1 && srcselectresult == -1) ||
-								dstselectresult == -1)
+							if (srcselectresult == -1 || dstselectresult == -1)
 							{
 								D(bug("*** getput() CTRL-D SIGNAL ***\n"));
 								source->ep_ftpnode->fn_ftp.fi_aborted = 1;
+								aborted = 1;
 
-								// Send ABOR
+								// Stop both ends. The destination comes first, or it would
+								// take the end of the data for the end of the file
+								dest->ep_abor(dest);
 								source->ep_abor(source);
 
-								// Get reply to ABOR (426)
-								// Reply to RETR might be arriving first though (225)
-								reply = source->ep_getreply(source, 0);
-
-								if (reply == 225)
-								{
-									D(bug("** ABOR sent but RETR already completed\n"));
-								}
-								else
-								{
-									aborted = 1;
-								}
+								source->ep_getreply(source, GETREPLY_ABOR);
+								dest->ep_getreply(dest, GETREPLY_ABOR);
+								break;
 							}
 						}
 
-						// Get 2nd reply to RETR (226)
-						// Reply to ABOR might be here if it was sent late (225)
-						reply = source->ep_getreply(source, 0);
-
-						if (reply != 225 && reply != 226)
+						if (aborted)
+							bytes = REC_GETPUT_ABORTED;
+						else
 						{
-							source->ep_ftpnode->fn_ftp.fi_errno |= FTPERR_XFER_SRCERR;
-							stccpy(source->ep_ftpnode->fn_ftp.fi_serverr,
-								   source->ep_ftpnode->fn_ftp.fi_iobuf,
-								   IOBUFSIZE + 1);
-							bytes = REC_GETPUT_ERROR_END;
-						}
+							// Get 2nd reply to RETR (226)
+							reply = source->ep_getreply(source, 0);
 
-						// Get 2nd reply to STOR
-						if (dest->ep_getreply(dest, 0) != 226)
-						{
-							dest->ep_ftpnode->fn_ftp.fi_errno |= FTPERR_XFER_DSTERR;
-							stccpy(
-								dest->ep_ftpnode->fn_ftp.fi_serverr, dest->ep_ftpnode->fn_ftp.fi_iobuf, IOBUFSIZE + 1);
-							bytes = REC_GETPUT_ERROR_END;
-						}
+							if (reply != 225 && reply != 226)
+							{
+								source->ep_ftpnode->fn_ftp.fi_errno |= FTPERR_XFER_SRCERR;
+								stccpy(source->ep_ftpnode->fn_ftp.fi_serverr,
+									   source->ep_ftpnode->fn_ftp.fi_iobuf,
+									   IOBUFSIZE + 1);
+								bytes = REC_GETPUT_ERROR_END;
+							}
 
-						if (bytes != REC_GETPUT_ERROR_END)
-						{
-							if (aborted)
-								bytes = REC_GETPUT_ABORTED;
-							else
+							// Get 2nd reply to STOR
+							if (dest->ep_getreply(dest, 0) != 226)
+							{
+								dest->ep_ftpnode->fn_ftp.fi_errno |= FTPERR_XFER_DSTERR;
+								stccpy(dest->ep_ftpnode->fn_ftp.fi_serverr,
+									   dest->ep_ftpnode->fn_ftp.fi_iobuf,
+									   IOBUFSIZE + 1);
+								bytes = REC_GETPUT_ERROR_END;
+							}
+
+							if (bytes != REC_GETPUT_ERROR_END)
 								bytes = REC_GETPUT_OK;
 						}
 
@@ -3455,6 +3447,15 @@ int rec_ftp_getreply(endpoint *ep, ULONG flags)
 
 		// Ask the appropriate lister to do it for us
 		return rec_ask_lister_favour(FAVOUR_GETREPLY, ep, (void *)(IPTR)flags, 0);
+
+	if (flags & GETREPLY_ABOR)
+	{
+		// The abort signal can reach both listers. It must not interrupt reading the replies
+		ep->ep_ftpnode->fn_ftp.fi_abortsignals = 0;
+		SetSignal(0L, SIGBREAKF_CTRL_D);
+
+		return ftp_read_abor_replies(&ep->ep_ftpnode->fn_ftp);
+	}
 
 	return _getreply(&ep->ep_ftpnode->fn_ftp, flags, 0, 0);
 }

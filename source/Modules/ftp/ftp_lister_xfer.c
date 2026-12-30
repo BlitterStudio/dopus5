@@ -72,9 +72,10 @@ void init_xfer_time(struct update_info *ui)
 #endif
 }
 
+// sprintf() comes from amiga.lib on OS3, where %d reads only 16 bits
 static void time_from_seconds(char *buf, ULONG seconds)
 {
-	int hrs, mins, secs;
+	long hrs, mins, secs;
 
 	hrs = seconds / 3600;
 
@@ -83,9 +84,9 @@ static void time_from_seconds(char *buf, ULONG seconds)
 	secs = seconds % 60;
 
 	if (hrs)
-		sprintf(buf, " %d:%02d:%02d", hrs, mins, secs);
+		sprintf(buf, " %ld:%02ld:%02ld", hrs, mins, secs);
 	else
-		sprintf(buf, " %02d:%02d", mins, secs);
+		sprintf(buf, " %02ld:%02ld", mins, secs);
 }
 /********************************/
 
@@ -469,6 +470,27 @@ int replace_requester(struct hook_rec_data *hc, ULONG flags, struct entry_info *
 
 /********************************/
 
+// Shortest time between two progress bar updates during a transfer
+#define PROGRESS_INTERVAL_MICROS 250000
+
+//
+//	Is it time to redraw the progress display?
+//	Each redraw waits for Opus to answer ARexx messages, so doing it for
+//	every block slows down fast transfers.
+//	A clock that was set back makes the difference wrap, which counts as due.
+//
+static BOOL progress_due(const struct update_info *ui)
+{
+	ULONG secs = ui->ui_curr.tv_secs - ui->ui_last.tv_secs;
+
+	if (secs > 1)
+		return TRUE;
+
+	return (LONG)(secs * 1000000 + ui->ui_curr.tv_micro - ui->ui_last.tv_micro) >= PROGRESS_INTERVAL_MICROS;
+}
+
+/********************************/
+
 static int transfer_aborted(struct update_info *ui)
 {
 	if (!ui)
@@ -493,6 +515,7 @@ int xfer_update(void *update_arg, unsigned int total, unsigned int bytes)
 	struct update_info *ui = update_arg;
 	char info_bytes[256];
 	char info_time[256];
+	BOOL redraw = FALSE;
 #if defined(__AROS__) || defined(__amigaos3__)
 	struct Device *TimerBase = (struct Device *)GetTimerBase();
 #else
@@ -515,6 +538,7 @@ int xfer_update(void *update_arg, unsigned int total, unsigned int bytes)
 	// If total and bytes are both 0xffffffff this means REST failed
 	if (!(ui->ui_flags & UI_FIRSTDONE))
 	{
+		redraw = TRUE;
 		if (total == 0xffffffff && bytes == 0xffffffff)
 		{
 			lister_request_tags(ui->ui_ftpnode, FR_MsgNum, MSG_RESUME_FAILURE, TAG_DONE);
@@ -528,22 +552,24 @@ int xfer_update(void *update_arg, unsigned int total, unsigned int bytes)
 
 	// On final callback, Show progress bar at 100%
 	else if (bytes == 0)
+	{
 		ui->ui_bytes_so_far = ui->ui_total_bytes;
+		redraw = TRUE;
+	}
 
 	// Update progress bar
 	if (ui->ui_ftpnode)
 	{
-		lister_prog_bytes(ui->ui_ftpnode, ui->ui_total_bytes, ui->ui_bytes_so_far);
+		GetSysTime(&ui->ui_curr);
 
-		// want an expanded display?
-		// -ve flag 0=TRUE
-		if (!ui->ui_info_type)
+		if (redraw || progress_due(ui))
 		{
-			GetSysTime(&ui->ui_curr);
-			// gettimeofday(&ui->ui_curr, NULL);
+			lister_prog_bytes(ui->ui_ftpnode, ui->ui_total_bytes, ui->ui_bytes_so_far);
 
-			// Need to update?
-			if (ui->ui_curr.tv_secs - ui->ui_last.tv_secs >= 1)
+			// want an expanded display?
+			// -ve flag 0=TRUE
+			// The text lines change once a second
+			if (!ui->ui_info_type && ui->ui_curr.tv_secs != ui->ui_last.tv_secs)
 			{
 				char buf[80];
 				int percent = 0, remain, time, rate;
@@ -563,12 +589,15 @@ int xfer_update(void *update_arg, unsigned int total, unsigned int bytes)
 				else
 				{
 					cat_bytes(info_bytes, ui->ui_total_bytes);
-					if (ui->ui_total_bytes > 0)
+					// 100 * bytes overflows 32 bits above 42 MB
+					if (ui->ui_total_bytes > 0xffffffff / 100)
+						percent = ui->ui_bytes_so_far / (ui->ui_total_bytes / 100);
+					else if (ui->ui_total_bytes > 0)
 						percent = (100 * ui->ui_bytes_so_far) / ui->ui_total_bytes;
 
 					if (percent)
 					{
-						sprintf(buf, " %d%%", percent);
+						sprintf(buf, " %ld%%", (long)percent);
 						strcat(info_bytes, buf);
 					}
 				}
@@ -1395,7 +1424,8 @@ void lister_xfer(struct ftp_node *remotenode, IPCMessage *msg)
 												 comment ? comment : "");
 
 									// Re-add entry to source if needed
-									if (msg->command == IPC_PUT && l->hc.hc_options & COPY_ARC)
+									if (msg->command == IPC_PUT && l->hc.hc_options & COPY_ARC &&
+										!(prognode->fn_flags & LST_ABORT))
 										rexx_lst_add(remotenode->fn_opus,
 													 srchandle,
 													 ei.ei_name,
