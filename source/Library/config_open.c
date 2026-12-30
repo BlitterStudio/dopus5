@@ -521,11 +521,15 @@ Cfg_Button *LIBFUNC L_ReadButton(REG(a0, struct _IFFHandle *iff), REG(a1, APTR m
 
 		if (count < 0)
 			count = 0;
-		else if (count > 256)
-			count = 256;
 
-		// Read button names
+		// Read button names (bound count by available chunk payload bytes)
 		init_config_string(iff, &handle);
+		{
+			int max_entries = (button->button.flags & BUTNF_NEW_FORMAT) ? (handle.size / 2) : handle.size;
+
+			if (count > max_entries)
+				count = (short)max_entries;
+		}
 		for (a = 0; a < count; a++)
 		{
 			Cfg_ButtonFunction *func;

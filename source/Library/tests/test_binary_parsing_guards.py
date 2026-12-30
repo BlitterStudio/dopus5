@@ -52,6 +52,14 @@ class LibraryBinaryParsingGuardTests(unittest.TestCase):
         self.assertIn("sizeof(current_bank->backpic) - 1", func)
         self.assertIn("stccpy(current_bank->path, name, sizeof(current_bank->path));", func)
 
+    def test_read_button_bounds_count_by_chunk_payload_not_fixed_cap(self):
+        source = read_source(LIB / "config_open.c")
+        func = slice_between(source, "Cfg_Button *LIBFUNC L_ReadButton", "static APTR open_button_image")
+
+        self.assertIn("int max_entries = (button->button.flags & BUTNF_NEW_FORMAT) ? (handle.size / 2) : handle.size;", func)
+        self.assertIn("if (count > max_entries)", func)
+        self.assertNotIn("count > 256", func)
+
     def test_aros_raw_button_bank_avoids_chunk_size_overflow(self):
         source = read_source(LIB / "config_open.c")
         func = slice_between(source, "static Cfg_ButtonBank *aros_open_button_bank_raw", "// Read some filetype definitions")
