@@ -63,17 +63,23 @@ class RexxCriticalSafetyTests(unittest.TestCase):
         self.assertNotIn("strcpy(lister->cur_buffer->buf_ExpandedPath, args);", source)
         self.assertNotIn("strcpy(lister->cur_buffer->buf_ObjectName, FilePart(args));", source)
 
-    def test_lister_copy_is_synchronous_and_guards_self_copy(self):
+    def test_lister_copy_waits_without_holding_lister_list_lock(self):
         source = read_source("rexx_lister.c")
         start = source.index("case RXCMD_COPY:")
         end = source.index("case RXCMD_ICONIFY:", start)
         block = source[start:end]
 
         self.assertIn("if (dest_lister == lister)\n\t\t\t\tbreak;", block)
+        self.assertIn("copy_reply->mp_Node.ln_Pri = PORT_ASYNC_MAGIC;", block)
         self.assertIn(
-            "IPC_Command(dest_lister->ipc, LISTER_COPY_BUFFER, 0, lister->cur_buffer, 0, REPLY_NO_PORT);",
+            "IPC_Command(dest_lister->ipc, LISTER_COPY_BUFFER, 0, lister->cur_buffer, 0, copy_reply)",
             block,
         )
+        self.assertIn("unlock_listlock(&GUI->lister_list);", block)
+        self.assertIn("WaitPort(copy_reply);", block)
+        self.assertLess(block.index("unlock_listlock(&GUI->lister_list);"), block.index("WaitPort(copy_reply);"))
+        self.assertIn("if (reply_msg->command == IPC_ABORT)", block)
+        self.assertNotIn("REPLY_NO_PORT", block)
         self.assertNotIn("buffer_lock(lister->cur_buffer, FALSE);", block)
 
     def test_lister_requester_does_not_pass_raw_lister_window(self):

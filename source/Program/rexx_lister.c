@@ -1481,11 +1481,38 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 				break;
 			if (rexx_lister_valid(dest_lister))
 			{
-				// Copy buffer synchronously so the source lister stays alive while
-				// buffer_copy() validates and locks source via GUI->buffer_list.
-				// Do not hold buffer_lock(source) across the sync IPC to avoid
-				// Exec shared-behind-exclusive semaphore deadlocks.
-				IPC_Command(dest_lister->ipc, LISTER_COPY_BUFFER, 0, lister->cur_buffer, 0, REPLY_NO_PORT);
+				struct MsgPort *copy_reply;
+
+				// Enqueue while holding GUI->lister_list so dest_ipc->command_port
+				// is valid, then release the list lock before waiting so a quitting
+				// destination can reach ipc_remove_list()/IPC_Flush() without
+				// deadlocking. buffer_copy() validates and locks source via
+				// GUI->buffer_list.
+				if ((copy_reply = CreateMsgPort()))
+				{
+					copy_reply->mp_Node.ln_Pri = PORT_ASYNC_MAGIC;
+					if (IPC_Command(dest_lister->ipc, LISTER_COPY_BUFFER, 0, lister->cur_buffer, 0, copy_reply))
+					{
+						IPCMessage *reply_msg;
+
+						unlock_listlock(&GUI->lister_list);
+						WaitPort(copy_reply);
+						if ((reply_msg = (IPCMessage *)GetMsg(copy_reply)))
+						{
+							if (reply_msg->command == IPC_ABORT)
+								rc = RXERR_INVALID_HANDLE;
+							reply_msg->msg.mn_ReplyPort = 0;
+							IPC_Reply(reply_msg);
+						}
+						DeleteMsgPort(copy_reply);
+
+						if (rc != -1 && msg)
+							rexx_set_return(msg, rc, result);
+						return ret;
+					}
+					DeleteMsgPort(copy_reply);
+				}
+				rc = RXERR_NO_MEMORY;
 			}
 
 			else
