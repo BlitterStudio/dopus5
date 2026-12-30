@@ -114,16 +114,17 @@ int main(void) {{
         self.assertIn("if (in)\n\t\t\tCloseBuf(in);", convert_fn)
         self.assertIn("if (sounds)\n\t\t\tAtt_RemList(sounds, REMLIST_FREEDATA);", convert_fn)
         self.assertIn("themes_copy_str(wallpaper, sizeof(wallpaper), buf);", convert_fn)
-        self.assertIn("themes_append_sanitized(buf, sizeof(buf), wallpaper);", convert_fn)
-        self.assertIn("themes_append_sanitized(buf, sizeof(buf), name);", convert_fn)
+        self.assertIn("themes_write_sanitized(file, wallpaper);", convert_fn)
+        self.assertIn("themes_write_sanitized(file, (char *)node->data);", convert_fn)
         self.assertNotIn("strcpy(wallpaper, buf);", convert_fn)
+        self.assertIn("void convert_theme_file(char *file, size_t file_size)", src)
 
     def test_diskinfo_and_format_bounded(self):
         diskinfo_src = DISKINFO_C.read_text(encoding="utf-8", errors="replace")
         format_src = FORMAT_C.read_text(encoding="utf-8", errors="replace")
         self.assertIn("while (i + 1 < sizeof(data->title) && data->buffer[i])", diskinfo_src)
         self.assertNotIn('lsprintf(trash_name, "%sTrashcan"', format_src)
-        self.assertIn("while (i + 1 < sizeof(trash_name) && s && s[i])", format_src)
+        self.assertIn("if (slen + 8 < sizeof(trash_name))", format_src)
 
 
 if __name__ == "__main__":

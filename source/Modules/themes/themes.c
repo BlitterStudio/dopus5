@@ -77,6 +77,30 @@ static void themes_append_sanitized(char *dst, size_t dst_size, const char *src)
 	dst[len] = 0;
 }
 
+static void themes_write_sanitized(APTR file, const char *src)
+{
+	char chunk[64];
+	size_t n = 0;
+
+	if (!file || !src)
+		return;
+
+	while (*src)
+	{
+		char ch = *src++;
+		if (ch == '\'' || ch == '"' || ch == '\r' || ch == '\n')
+			ch = ' ';
+		chunk[n++] = ch;
+		if (n == sizeof(chunk))
+		{
+			WriteBuf(file, chunk, n);
+			n = 0;
+		}
+	}
+	if (n > 0)
+		WriteBuf(file, chunk, n);
+}
+
 static void themes_append_theme_suffix(char *dst, size_t dst_size)
 {
 	size_t len;
@@ -118,12 +142,15 @@ int LIBFUNC L_Module_Entry(REG(a0, char *argstring),
 	filename[0] = 0;
 	if ((args = ParseArgs(func_templates[mod_id], argstring)) && args->FA_Arguments[0])
 	{
-		themes_copy_str(filename, sizeof(filename), (char *)args->FA_Arguments[0]);
-		if (!strchr(filename, '/') && !strchr(filename, ':'))
+		const char *arg0 = (const char *)args->FA_Arguments[0];
+
+		if (!strchr(arg0, '/') && !strchr(arg0, ':'))
 		{
 			themes_copy_str(filename, sizeof(filename), "D5THEMES:");
-			themes_append_str(filename, sizeof(filename), (char *)args->FA_Arguments[0]);
+			themes_append_str(filename, sizeof(filename), arg0);
 		}
+		else
+			themes_copy_str(filename, sizeof(filename), arg0);
 		if (mod_id != CONVERTTHEME)
 			themes_append_theme_suffix(filename, sizeof(filename));
 	}
@@ -395,12 +422,15 @@ int LIBFUNC L_Module_Entry(REG(a0, char *argstring),
 			dest[0] = 0;
 			if ((args = ParseArgs(func_templates[mod_id], argstring)) && args->FA_Arguments[1])
 			{
-				themes_copy_str(dest, sizeof(dest), (char *)args->FA_Arguments[1]);
-				if (!strchr(dest, '/') && !strchr(dest, ':'))
+				const char *arg1 = (const char *)args->FA_Arguments[1];
+
+				if (!strchr(arg1, '/') && !strchr(arg1, ':'))
 				{
 					themes_copy_str(dest, sizeof(dest), "D5THEMES:");
 					themes_append_str(dest, sizeof(dest), (char *)args->FA_Arguments[0]);
 				}
+				else
+					themes_copy_str(dest, sizeof(dest), arg1);
 			}
 
 			// Ask for path?
@@ -1138,7 +1168,7 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 		if (strnicmp(buf, "Wallpaper=", 10) == 0)
 		{
 			// Write wallpaper information
-			convert_theme_file(buf);
+			convert_theme_file(buf, sizeof(buf));
 			themes_copy_str(wallpaper, sizeof(wallpaper), buf);
 		}
 
@@ -1165,7 +1195,7 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 		else if (strnicmp(buf, "DefaultValue=", 13) == 0 && node)
 		{
 			// Save filename for later
-			convert_theme_file(buf);
+			convert_theme_file(buf, sizeof(buf));
 			if ((node->data = (IPTR)AllocVec(strlen(buf) + 1, MEMF_CLEAR)))
 				strcpy((char *)node->data, buf);
 			node = 0;
@@ -1178,15 +1208,14 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 	WriteBuf(file, "\tdopus  set  background on\n", -1);
 	if (wallpaper[0])
 	{
-		themes_copy_str(buf, sizeof(buf), "\tdopus  set  background \"'");
-		themes_append_sanitized(buf, sizeof(buf), wallpaper);
-		themes_append_str(buf, sizeof(buf), "'\" desktop ");
-		themes_append_str(buf, sizeof(buf), (stretch) ? "stretch" : (tile) ? "tile" : "center");
-		themes_append_str(buf, sizeof(buf), " precision exact\n");
+		WriteBuf(file, "\tdopus  set  background \"'", -1);
+		themes_write_sanitized(file, wallpaper);
+		WriteBuf(file, "'\" desktop ", -1);
+		WriteBuf(file, (stretch) ? "stretch" : (tile) ? "tile" : "center", -1);
+		WriteBuf(file, " precision exact\n", -1);
 	}
 	else
-		themes_copy_str(buf, sizeof(buf), "\tdopus clear background desktop\n");
-	WriteBuf(file, buf, -1);
+		WriteBuf(file, "\tdopus clear background desktop\n", -1);
 	WriteBuf(file, "\tdopus clear background lister\n", -1);
 	WriteBuf(file, "\tdopus clear background req\n", -1);
 	WriteBuf(file, "end\n\n", -1);
@@ -1212,27 +1241,22 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 			// Find this sound
 			node = (Att_Node *)FindNameI(&sounds->list, buf);
 
-			// Default to no sound
-			themes_copy_str(buf, sizeof(buf), "\tdopus clear sound \"'");
-			themes_append_sanitized(buf, sizeof(buf), sound_lookup[num]);
-			themes_append_str(buf, sizeof(buf), "'\"\n");
-
 			// Sound found?
-			if (node)
+			if (node && node->data && *(char *)node->data)
 			{
-				char *name = (char *)node->data;
-				if (name && *name)
-				{
-					themes_copy_str(buf, sizeof(buf), "\tdopus  set  sound \"'");
-					themes_append_sanitized(buf, sizeof(buf), sound_lookup[num]);
-					themes_append_str(buf, sizeof(buf), "'\" \"'");
-					themes_append_sanitized(buf, sizeof(buf), name);
-					themes_append_str(buf, sizeof(buf), "'\" 64\n");
-				}
+				WriteBuf(file, "\tdopus  set  sound \"'", -1);
+				themes_write_sanitized(file, sound_lookup[num]);
+				WriteBuf(file, "'\" \"'", -1);
+				themes_write_sanitized(file, (char *)node->data);
+				WriteBuf(file, "'\" 64\n", -1);
 			}
-
-			// Write string
-			WriteBuf(file, buf, -1);
+			else
+			{
+				// Default to no sound
+				WriteBuf(file, "\tdopus clear sound \"'", -1);
+				themes_write_sanitized(file, sound_lookup[num]);
+				WriteBuf(file, "'\"\n", -1);
+			}
 		}
 
 		WriteBuf(file, "end\n\n", -1);
@@ -1252,7 +1276,7 @@ short convert_theme(DOpusCallbackInfo *info, char *source, char *dest)
 	return err;
 }
 
-void convert_theme_file(char *file)
+void convert_theme_file(char *file, size_t file_size)
 {
 	char buf[512], *ptr;
 	short pos = 0;
@@ -1270,7 +1294,7 @@ void convert_theme_file(char *file)
 				++ptr;
 		}
 		themes_copy_str(buf, sizeof(buf), ptr);
-		themes_copy_str(file, 500, buf);
+		themes_copy_str(file, file_size, buf);
 	}
 	for (ptr = file; *ptr; ptr++)
 	{

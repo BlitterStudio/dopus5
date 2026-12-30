@@ -63,7 +63,7 @@ Att_List *theme_build_list(char *path);
 void write_theme_intro(APTR, char *);
 void write_theme_outro(APTR);
 short convert_theme(DOpusCallbackInfo *, char *, char *);
-void convert_theme_file(char *);
+void convert_theme_file(char *file, size_t file_size);
 
 extern char *pen_settings[];
 
