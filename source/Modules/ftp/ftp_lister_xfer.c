@@ -1424,7 +1424,8 @@ void lister_xfer(struct ftp_node *remotenode, IPCMessage *msg)
 												 comment ? comment : "");
 
 									// Re-add entry to source if needed
-									if (msg->command == IPC_PUT && l->hc.hc_options & COPY_ARC)
+									if (msg->command == IPC_PUT && l->hc.hc_options & COPY_ARC &&
+										!(prognode->fn_flags & LST_ABORT))
 										rexx_lst_add(remotenode->fn_opus,
 													 srchandle,
 													 ei.ei_name,
