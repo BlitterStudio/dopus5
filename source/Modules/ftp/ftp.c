@@ -705,6 +705,19 @@ static void ftp_close_data_socket(struct ftp_tls_session *tls_session, int socke
 	CloseSocket(socket);
 }
 
+//
+//	Close the data connection of an unfinished upload. A normal close tells the
+//	server that the file is complete, so reset the connection instead.
+//
+static void ftp_reset_data_socket(struct ftp_tls_session *tls_session, int socket)
+{
+	struct linger linger = {1, 0};
+
+	ftp_tls_session_set_quiet(tls_session);
+	setsockopt(socket, SOL_SOCKET, SO_LINGER, (char *)&linger, sizeof(linger));
+	ftp_close_data_socket(tls_session, socket);
+}
+
 static const char *ftp_data_mode_name(int mode)
 {
 	switch (mode)
@@ -2138,15 +2151,31 @@ unsigned int put(struct ftp_info *info,
 			if (!info->fi_aborted && !info->fi_errno && updatefn)
 				(*updatefn)(updateinfo, 0xffffffff, 0);
 
-			// Close data socket
-			// D(bug( "--> close(%ld)\n", ds ));
-			ftp_close_data_socket(&data_tls, ds);
-
-			// Get reply to socket closure -  Can TIMEOUT
-			if (getreply(info) / 100 != COMPLETE)
+			// Aborted, or the local file could not be read
+			if (info->fi_aborted || (info->fi_errno & FTPERR_XFER_SRCERR))
 			{
-				info->fi_errno |= FTPERR_XFER_DSTERR;
-				stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);
+				ftp_abor(info);
+				ftp_reset_data_socket(&data_tls, ds);
+
+				// Only a lost connection is an error here
+				if (ftp_read_abor_replies(info) == 421 && !(info->fi_errno & FTPERR_XFER_SRCERR))
+				{
+					info->fi_errno |= FTPERR_XFER_DSTERR;
+					stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);
+				}
+			}
+			else
+			{
+				// Close data socket
+				// D(bug( "--> close(%ld)\n", ds ));
+				ftp_close_data_socket(&data_tls, ds);
+
+				// Get reply to socket closure -  Can TIMEOUT
+				if (getreply(info) / 100 != COMPLETE)
+				{
+					info->fi_errno |= FTPERR_XFER_DSTERR;
+					stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);
+				}
 			}
 		}
 		CloseBuf(f);

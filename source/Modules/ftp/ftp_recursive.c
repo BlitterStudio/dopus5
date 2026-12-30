@@ -506,7 +506,7 @@ static int rec_retry_put(struct hook_rec_data *hc, struct entry_info *entry, cha
 			//	hc->hc_dest->ep_setnote( hc->hc_dest, destname, entry->ei_comment );
 
 			// Set source archive bit?
-			if (options & COPY_ARC)
+			if ((options & COPY_ARC) && !hc->hc_dest->ep_ftpnode->fn_ftp.fi_aborted)
 				hc->hc_source->ep_setprot(hc->hc_source, entry->ei_name, FIBF_ARCHIVE);
 
 			break;

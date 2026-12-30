@@ -1,3 +1,11 @@
+[dopus5 next] Tell the FTP server when an upload was aborted
+ftp.module change; version bump deferred.
+
+- Aborting an upload, or failing to read the local file, tells the FTP
+  server that the file is incomplete. The server used to take the
+  partial file for a complete one.
+- An aborted upload no longer sets the archive bit of the local file.
+
 [dopus5 next] Keep the FTP connection after aborting a download
 ftp.module change; version bump deferred.
 
