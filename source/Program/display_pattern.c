@@ -324,7 +324,7 @@ static short display_get_pattern_once(BOOL use_custom, BOOL *restart)
 
 					// Allocate space for chunk
 					chunk_size = IFFChunkSize(iff);
-					if (chunk_size >= sizeof(struct WBPatternPrefs) && (prefs = AllocVec(chunk_size, MEMF_CLEAR)))
+					if (chunk_size >= (LONG)sizeof(struct WBPatternPrefs) && (prefs = AllocVec(chunk_size, MEMF_CLEAR)))
 					{
 						// Read chunk
 						if (IFFReadChunkBytes(iff, prefs, chunk_size) != chunk_size)

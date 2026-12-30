@@ -493,10 +493,9 @@ static struct ftp_config *do_read_options_iff(char *filename, int opt_type, LONG
 
 				if (chunk == ID_OPTIONS)
 				{
-					if ((chunksize < size) && (size - chunksize == 84))
+					if ((chunksize >= 0) && (chunksize < size) && (size - chunksize == 84))
 					{
 						if ((ok = (chunksize == IFFReadChunkBytes(iff, (char *)conf, chunksize))))
-							;
 						{
 							char patterns[82] = {'\0'};
 							int i = 0;
