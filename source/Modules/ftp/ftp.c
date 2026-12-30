@@ -1017,6 +1017,24 @@ static int opendataconn(struct opusftp_globals *ogp, struct ftp_info *info)
 }
 
 //
+//	Does another reply arrive on the control connection within a few seconds?
+//
+static BOOL ftp_reply_follows(struct ftp_info *info, int secs)
+{
+	struct timeval timer = {0};
+	fd_set rd;
+
+	if (ftp_tls_session_active(&info->fi_control_tls) && ftp_tls_pending(&info->fi_control_tls) > 0)
+		return TRUE;
+
+	timer.tv_sec = secs;
+	FD_ZERO(&rd);
+	FD_SET(info->fi_cs, &rd);
+
+	return WaitSelect(info->fi_cs + 1, &rd, NULL, NULL, &timer, NULL) > 0;
+}
+
+//
 //	Wait for the server to open the active data connection. Closes ts.
 //	The server can also say on the control connection that it gave up.
 //
@@ -1032,7 +1050,7 @@ static int ftp_accept_data(struct ftp_info *info, int ts)
 	fd_set rd;
 	ULONG flags;
 	BOOL have_reply = ftp_tls_session_active(&info->fi_control_tls) && ftp_tls_pending(&info->fi_control_tls) > 0;
-	int ds, ready;
+	int ds, ready, reply;
 
 	for (;;)
 	{
@@ -1078,9 +1096,11 @@ static int ftp_accept_data(struct ftp_info *info, int ts)
 		return -2;
 	}
 
-	// Stop the transfer. The server answers the transfer command and then ABOR, or only ABOR
+	// Stop the transfer. The server answers the transfer command and then ABOR, or only ABOR.
+	// 225 always belongs to ABOR, but 226 can also mean that the transfer has just finished.
 	ftp_abor(info);
-	if (getreply(info) / 100 != COMPLETE && info->fi_reply != 421)
+	reply = getreply(info);
+	if (reply != 421 && (reply / 100 != COMPLETE || (reply == 226 && ftp_reply_follows(info, 2))))
 		getreply(info);
 
 	if (!info->fi_aborted)
