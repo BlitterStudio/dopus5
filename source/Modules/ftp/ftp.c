@@ -744,7 +744,13 @@ static void ftp_ipv4_to_string(struct in_addr addr, char *buffer)
 	unsigned int octets[4];
 
 	ftp_ipv4_to_octets(addr, octets);
-	sprintf(buffer, "%u.%u.%u.%u", octets[0], octets[1], octets[2], octets[3]);
+	// sprintf() comes from amiga.lib on OS3, where %u reads only 16 bits
+	sprintf(buffer,
+			"%lu.%lu.%lu.%lu",
+			(unsigned long)octets[0],
+			(unsigned long)octets[1],
+			(unsigned long)octets[2],
+			(unsigned long)octets[3]);
 }
 
 static BOOL ftp_get_control_peer_address(struct ftp_info *info, struct sockaddr_in *peer_addr)
@@ -1251,14 +1257,10 @@ unsigned int get(struct ftp_info *info,
 		// get connected  - bytes is a market flag 0/x for RETR/REST
 		if ((ds = dataconna(info, &data_tls, bytes, FALSE, "RETR %s", remote_path)) < 0)
 		{
-			// Source (server error)?
+			// If there was no data connection (-1), fi_serverr already has any reason
+			info->fi_errno |= FTPERR_XFER_SRCERR;
 			if (ds == -2 || ds == -3)
-			{
-				info->fi_errno |= FTPERR_XFER_SRCERR;
 				stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);
-			}
-			else
-				info->fi_errno |= FTPERR_XFER_RARERR;
 		}
 		else
 		{
@@ -1891,14 +1893,10 @@ unsigned int put(struct ftp_info *info,
 		// Can TIMEOUT
 		if ((ds = dataconna(info, &data_tls, restart, FALSE, "STOR %s", remote_path)) < 0)
 		{
-			// Destination (server) error?
+			// If there was no data connection (-1), fi_serverr already has any reason
+			info->fi_errno |= FTPERR_XFER_DSTERR;
 			if (ds == -2 || ds == -3)
-			{
-				info->fi_errno |= FTPERR_XFER_DSTERR;
 				stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);
-			}
-			else
-				info->fi_errno |= FTPERR_XFER_RARERR;
 		}
 		else
 		{
@@ -2552,7 +2550,6 @@ BOOL pasv_to_address(struct sockaddr_in *address, const char *buf)
 {
 	unsigned int values[6];
 	int port;
-	char data_ip_addr[16];
 
 	if (!address || !buf)
 		return FALSE;
@@ -2560,14 +2557,13 @@ BOOL pasv_to_address(struct sockaddr_in *address, const char *buf)
 	if (!ftp_parse_pasv_tuple(buf, values))
 		return FALSE;
 
-	sprintf(data_ip_addr, "%u.%u.%u.%u", values[0], values[1], values[2], values[3]);
 	port = (values[4] << 8) + values[5];
 
 	if (port <= 0 || port > 65535)
 		return FALSE;
 
 	address->sin_family = AF_INET;
-	address->sin_addr.s_addr = inet_addr(data_ip_addr);
+	address->sin_addr.s_addr = htonl((values[0] << 24) | (values[1] << 16) | (values[2] << 8) | values[3]);
 	address->sin_port = htons(port);
 
 	return TRUE;

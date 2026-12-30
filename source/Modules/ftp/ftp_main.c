@@ -3015,6 +3015,9 @@ IPC_StartupCode(dopus_ftp_init, struct modlaunch_data *, mldata)
 	// Store IPC pointer
 	mldata->mld_ftp_ipc = ipc;
 
+	// Read the options before the launcher goes on: it copies them for the first connection
+	mldata->mld_log_fp = setup_config(mldata->mld_og);
+
 	mldata->mld_okay = TRUE;
 
 	return 1;
@@ -3181,8 +3184,7 @@ void dopus_ftp(void)
 			// Module_Entry already queried the launcher for the Opus ARexx port.
 			stccpy(med.med_opus, og->og_opusname, PORTNAMELEN + 1);
 
-			// Scan configuration file
-			med.med_log_fp = setup_config(og);
+			med.med_log_fp = mldata->mld_log_fp;
 
 			// Make sure the script file has been created
 			check_script_file();
