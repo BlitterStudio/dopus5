@@ -56,6 +56,19 @@ ftp.module change; version bump deferred.
   minutes in place of seconds. On all systems the percentage was wrong
   for files over 42 MB.
 
+[dopus5 next] Fix wide requesters, password fields and buffer overruns
+Program, library and filetype.module change; version bump deferred.
+
+- A requester whose buttons are too wide for the screen puts them on
+  several rows. It used to stay closed and count as Abort, for example
+  the Polish Replace requester on a screen 640 pixels wide.
+- Typing or inserting text in the middle of a password field keeps the
+  rest of the password. The stored password used to come out wrong.
+- Long paths, names, comments and translated texts are cut to fit. They
+  could overwrite other memory.
+- Fixes memory leaks and accesses to missing data in listers, lists and
+  the icon cache.
+
 [dopus5 next] Add SFTP to the AROS aarch64 build
 Build-system, ftp.module and release archive change; version bump deferred.
 
