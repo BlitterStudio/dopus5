@@ -66,7 +66,7 @@ IPTR LIBFUNC button_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1, M
 		// String gadget?
 		if (cl->cl_UserData == CLASS_STRINGGAD)
 		{
-			short bufsize = 42;
+			long bufsize = 42;
 			struct TagItem *tag;
 			short got_buffers = 0;
 
@@ -88,7 +88,11 @@ IPTR LIBFUNC button_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1, M
 				// Find buffer size needed
 				else if ((tag = FindTagItem(GTST_MaxChars, tags)) || (tag = FindTagItem(GTIN_MaxChars, tags)) ||
 						 (tag = FindTagItem(STRINGA_MaxChars, tags)))
-					bufsize = tag->ti_Data + 1;
+					bufsize = (long)tag->ti_Data + 1;
+				if (bufsize < 1)
+					bufsize = 1;
+				if (bufsize > 32766)
+					bufsize = 32766;
 
 				// Allocate buffer
 				if (!(buffer = AllocVec((bufsize + 1) * 3, MEMF_CLEAR)))
@@ -329,8 +333,11 @@ IPTR LIBFUNC button_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1, M
 				// Number?
 				if (tag->ti_Tag == GTIN_Number)
 				{
-					// Build number string
-					lsprintf(((struct StringInfo *)gadget->SpecialInfo)->Buffer, "%ld", tag->ti_Data);
+					// Build number string safely within MaxChars
+					struct StringInfo *si = (struct StringInfo *)gadget->SpecialInfo;
+
+					if (si && si->Buffer && si->MaxChars > 0)
+						snprintf(si->Buffer, si->MaxChars, "%ld", (long)tag->ti_Data);
 				}
 
 				// View number?
@@ -344,23 +351,30 @@ IPTR LIBFUNC button_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1, M
 				// String?
 				else if (tag->ti_Tag == GTTX_Text)
 				{
-					// Free existing text
-					FreeVec(data->data);
-
-					// Allocate new text
-					if ((data->data = AllocVec(strlen((char *)tag->ti_Data) + 1, 0)))
-						strcpy(data->data, (char *)tag->ti_Data);
+					// Only valid on view gadgets (BUTTONF_STRING does not free data->data)
+					if (data->flags & BUTTONF_VIEW)
+					{
+						FreeVec(data->data);
+						data->data = 0;
+						data->flags &= ~BUTTONF_VIEW_NUM;
+						if (tag->ti_Data && (data->data = AllocVec(strlen((char *)tag->ti_Data) + 1, 0)))
+							strcpy(data->data, (char *)tag->ti_Data);
+					}
 				}
 
 				// Store string value
-				else if (tag->ti_Data)
-					stccpy(((struct StringInfo *)gadget->SpecialInfo)->Buffer,
-						   (char *)tag->ti_Data,
-						   ((struct StringInfo *)gadget->SpecialInfo)->MaxChars);
+				else if (gadget->SpecialInfo)
+				{
+					struct StringInfo *si = (struct StringInfo *)gadget->SpecialInfo;
 
-				// Clear buffer
-				else
-					*((struct StringInfo *)gadget->SpecialInfo)->Buffer = 0;
+					if (si->Buffer && si->MaxChars > 0)
+					{
+						if (tag->ti_Data)
+							stccpy(si->Buffer, (char *)tag->ti_Data, si->MaxChars);
+						else
+							*si->Buffer = 0;
+					}
+				}
 
 				// Trigger redraw
 				redraw = 1;
@@ -372,7 +386,7 @@ IPTR LIBFUNC button_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1, M
 				retval = DoSuperMethodA(cl, obj, msg);
 
 			// Redraw needed?
-			if (redraw)
+			if (msg->MethodID == OM_SET && redraw)
 			{
 				struct RastPort *rp;
 
@@ -1025,8 +1039,11 @@ void button_render(Class *cl, struct Gadget *gadget, ButtonData *data, struct gp
 		SetAPen(rp, bgpen);
 		RectFill(rp, box.Left + 1, box.Top, box.Left + 3, box.Top + box.Height - 2);
 		RectFill(rp, box.Left + box.Width - 4, box.Top, box.Left + box.Width - 2, box.Top + box.Height - 2);
-		RectFill(rp, box.Left + 4, box.Top, box.Width - 5, box.Top + 1);
-		RectFill(rp, box.Left + 4, box.Top + box.Height - 3, box.Width - 5, box.Top + box.Height - 2);
+		if (box.Width >= 9)
+		{
+			RectFill(rp, box.Left + 4, box.Top, box.Left + box.Width - 5, box.Top + 1);
+			RectFill(rp, box.Left + 4, box.Top + box.Height - 3, box.Left + box.Width - 5, box.Top + box.Height - 2);
+		}
 
 		// Shift box in to get interior
 		box.Left += 4;

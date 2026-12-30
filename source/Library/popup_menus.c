@@ -298,7 +298,7 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 			data->bullet_data[i] = AROS_BE2WORD(data->bullet_data[i]);
 		}
 
-		if (sub == SUB_SMALL_LO || bullet == SUB_SMALL_LO)
+		if (sub == SUB_SMALL_LO || sub == SUB_SMALL_HI)
 			numwords = 5;
 		else if (sub == SUB_BIG_LO)
 			numwords = 7;
@@ -313,7 +313,11 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 #endif
 
 	// Get drawinfo and pens to use
-	data->drawinfo = GetScreenDrawInfo(window->WScreen);
+	if (!(data->drawinfo = GetScreenDrawInfo(window->WScreen)))
+	{
+		popup_cleanup(data);
+		return (UWORD)-1;
+	}
 	data->fpen = (menu->flags & POPUPMF_USE_PEN) ? POPUPMF_GET_PEN(menu->flags) : data->drawinfo->dri_Pens[TEXTPEN];
 	data->bpen = data->drawinfo->dri_Pens[BACKGROUNDPEN];
 	data->fpen_sel = (data->menu->flags & POPUPMF_BACKFILL && data->menu->backfill)
@@ -354,6 +358,7 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 
 	// Install port, set flags
 	window->UserPort = data->port;
+	data->port_installed = TRUE;
 	ModifyIDCMP(window,
 				IDCMP_CHANGEWINDOW | IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_NEWSIZE | IDCMP_INACTIVEWINDOW |
 					IDCMP_RAWKEY | IDCMP_REFRESHWINDOW);
@@ -423,7 +428,8 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 						{
 							// Item with sub-items?
 							if (data->menu_list[data->menu_current].sel_item->flags & POPUPF_SUB &&
-								data->menu_list[data->menu_current].sel_item->data)
+								data->menu_list[data->menu_current].sel_item->data &&
+								data->menu_current < MENU_DEPTH - 1)
 							{
 								// Set item list pointer
 								data->menu_list[data->menu_current + 1].item_list =
@@ -485,13 +491,14 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 				for (item = (PopUpItem *)data->menu_list[data->menu_current].item_list->mlh_Head, count = 0;
 					 item->node.mln_Succ && count < data->menu_list[data->menu_current].top_item;
 					 item = (PopUpItem *)item->node.mln_Succ, count++)
+					;
 
-					// Failure?
-					if (!item->node.mln_Succ)
-					{
-						data->menu_list[data->menu_current].scroll_dir = 0;
-						break;
-					}
+				// Failure?
+				if (!item->node.mln_Succ)
+				{
+					data->menu_list[data->menu_current].scroll_dir = 0;
+					break;
+				}
 
 				// Scrolling up?
 				if (data->menu_list[data->menu_current].scroll_dir == -1)
@@ -578,11 +585,13 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 				// Got callback?
 				if (data->menu->flags & POPUPMF_REFRESH && data->menu->callback)
 				{
+					ULONG msg_class = msg->Class;
+
 					// Reply
 					ReplyMsg((struct Message *)msg);
 
 					// Call callback
-					REFCALL(data->menu->callback, msg->Class, window, (APTR)data->menu->userdata);
+					REFCALL(data->menu->callback, msg_class, window, (APTR)data->menu->userdata);
 				}
 
 				// Otherwise, pass it on for later
@@ -665,7 +674,8 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 					{
 						// Item with sub-items?
 						if (data->menu_list[data->menu_current].sel_item->flags & POPUPF_SUB &&
-							data->menu_list[data->menu_current].sel_item->data)
+							data->menu_list[data->menu_current].sel_item->data &&
+							data->menu_current < MENU_DEPTH - 1)
 						{
 							// Set item list pointer
 							data->menu_list[data->menu_current + 1].item_list =
@@ -772,7 +782,7 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 									for (old = which + 1; old <= data->menu_current; old++)
 									{
 										// Remove wait bit
-										data->wait_bits &= ~(1 << data->menu_list[which].window->UserPort->mp_SigBit);
+										data->wait_bits &= ~(1UL << data->menu_list[old].window->UserPort->mp_SigBit);
 
 										// Close menu display
 										popup_close_display(&data->menu_list[old]);
@@ -815,12 +825,35 @@ void popup_cleanup(PopUpData *data)
 	{
 		struct Message *msg;
 
-		// Install the old port
-		Forbid();
-		data->parent_window->UserPort = data->old_port;
-		ModifyIDCMP(data->parent_window, data->old_idcmp);
-		data->parent_window->Flags = data->old_flags;
-		Permit();
+		// Only touch parent_window if we actually installed our port on it
+		if (data->port_installed)
+		{
+			struct IntuiMessage *imsg, *next;
+
+			Forbid();
+
+			// Strip and reply any remaining messages belonging to parent_window
+			for (imsg = (struct IntuiMessage *)data->port->mp_MsgList.lh_Head; imsg->ExecMessage.mn_Node.ln_Succ;
+				 imsg = next)
+			{
+				next = (struct IntuiMessage *)imsg->ExecMessage.mn_Node.ln_Succ;
+				if (imsg->IDCMPWindow == data->parent_window)
+				{
+					Remove((struct Node *)imsg);
+					ReplyMsg((struct Message *)imsg);
+				}
+			}
+
+			data->parent_window->UserPort = data->old_port;
+			data->parent_window->Flags = (data->parent_window->Flags & ~(WFLG_REPORTMOUSE | WFLG_RMBTRAP)) |
+										   (data->old_flags & (WFLG_REPORTMOUSE | WFLG_RMBTRAP));
+			Permit();
+
+			if (data->old_port && data->old_idcmp)
+				ModifyIDCMP(data->parent_window, data->old_idcmp);
+			else if (!data->old_port)
+				ModifyIDCMP(data->parent_window, 0);
+		}
 
 		// Flush port
 		while ((msg = GetMsg(data->port)))
@@ -1722,6 +1755,7 @@ BOOL popup_init_list(PopUpData *data, short which)
 							 data->menu->backfill,
 							 TAG_END)))
 	{
+		popup_close_display(&data->menu_list[which]);
 		return 0;
 	}
 
@@ -1774,6 +1808,15 @@ void popup_close_display(PopUpList *list)
 		list->bottom_bitmap = 0;
 	}
 	list->sel_item = 0;
+	list->item_count = 0;
+	list->sep_count = 0;
+	list->top_item = 0;
+	list->bottom_item = 0;
+	list->scroll = 0;
+	list->scroll_dir = 0;
+	list->h_pad_left_extra = 0;
+	list->bottom_y = 0;
+	list->sel_item_y = 0;
 }
 
 void LIBFUNC L_GetPopUpImageSize(REG(a0, struct Window *window),

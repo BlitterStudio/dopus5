@@ -207,7 +207,7 @@ struct Gadget *LIBFUNC L_AddScrollBars(REG(a0, struct Window *window),
 												  GA_Width,
 												  window->BorderRight,
 												  GA_Height,
-												  image[0]->Height,
+												  image[3]->Height,
 												  GA_Immediate,
 												  TRUE,
 												  GA_RelVerify,
@@ -305,7 +305,7 @@ struct Gadget *LIBFUNC L_AddScrollBars(REG(a0, struct Window *window),
 												  GA_Previous,
 												  gadget,
 												  GA_RelRight,
-												  -(window->BorderRight + image[0]->Width - 1),
+												  -(window->BorderRight + image[2]->Width - 1),
 												  GA_RelBottom,
 												  -(window->BorderBottom - 1),
 												  GA_Width,
@@ -348,15 +348,39 @@ struct Gadget *LIBFUNC L_FindBOOPSIGadget(REG(a0, struct List *list), REG(d0, UW
 	return 0;
 }
 
-// Free a boopsi list
+// Free a boopsi list (reverse order so gadgets referencing images go first)
 void LIBFUNC L_BOOPSIFree(REG(a0, struct List *list))
 {
 	APTR object_ptr;
 	Object *object;
+	ULONG count = 0;
 
 	object_ptr = list->lh_Head;
 	while ((object = NextObject((APTR)&object_ptr)))
-		DisposeObject(object);
+		++count;
+
+	if (count > 0)
+	{
+		Object **items;
+
+		if ((items = AllocVec(count * sizeof(Object *), 0)))
+		{
+			ULONG i = 0;
+
+			object_ptr = list->lh_Head;
+			while ((object = NextObject((APTR)&object_ptr)) && i < count)
+				items[i++] = object;
+			while (i > 0)
+				DisposeObject(items[--i]);
+			FreeVec(items);
+		}
+		else
+		{
+			object_ptr = list->lh_Head;
+			while ((object = NextObject((APTR)&object_ptr)))
+				DisposeObject(object);
+		}
+	}
 	NewList(list);
 }
 

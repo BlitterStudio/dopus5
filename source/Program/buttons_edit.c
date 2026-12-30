@@ -265,10 +265,17 @@ void buttons_stop_drag(Buttons *buttons, short x, short y)
 			// Copy current button
 			if ((button = CopyButton(buttons->button_drag_button, 0, -1)))
 			{
-				// Send button
-				IPC_Command(ipc, BUTTONEDIT_CLIP_BUTTON, 0, button, pos, 0);
-				ok = 1;
+				// Send button; free both if IPC_Command fails
+				if (IPC_Command(ipc, BUTTONEDIT_CLIP_BUTTON, 0, button, pos, 0))
+				{
+					pos = 0;
+					button = 0;
+					ok = 1;
+				}
+				else
+					FreeButton(button);
 			}
+			FreeVec(pos);
 		}
 
 		// Permit now we've sent the message
@@ -280,8 +287,8 @@ void buttons_stop_drag(Buttons *buttons, short x, short y)
 	{
 		Cfg_Button *swap;
 
-		// Lock bank
-		GetSemaphore(&buttons->bank->lock, SEMF_SHARED, 0);
+		// Lock bank exclusively while swapping nodes
+		GetSemaphore(&buttons->bank->lock, SEMF_EXCLUSIVE, 0);
 
 		// Get swap button
 		if ((swap = button_from_point(buttons, &x, &y)))
@@ -435,6 +442,7 @@ void buttons_edit(IPCData *my_ipc, buttons_edit_packet *packet)
 	{
 		if (ConfigOpusBase)
 			CloseLibrary(ConfigOpusBase);
+		GUI->flags &= ~GUIF_BUTTON_EDITOR;
 		return;
 	}
 

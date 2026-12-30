@@ -217,6 +217,8 @@ void image_draw(Class *cl, struct Image *image, BoopsiImageData *data, struct im
 		unsigned short x, y, w, h, a;
 
 		// Get size and x/y offset
+		if (box.Width < 12 || box.Height < 9)
+			break;
 		w = box.Width - 12;
 		h = box.Height - 9;
 		x = box.Left + 6;

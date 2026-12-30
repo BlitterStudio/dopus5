@@ -151,7 +151,7 @@ BOOL backdrop_popup(BackdropInfo *info, short x, short y, UWORD qual, long bpfla
 		else
 		{
 			// Is it a disk?
-			if (!entry && filename[strlen(filename) - 1] == ':')
+			if (!entry && *filename && filename[strlen(filename) - 1] == ':')
 			{
 				// Get disk information
 				diskinfo = GetDiskInfo(filename, infodata);
@@ -1080,7 +1080,7 @@ BOOL popup_get_filetype(PopUpHandle *menu,
 	}
 
 	// Restore directory
-	if (old)
+	if (lock)
 		UnLock(CurrentDir(old));
 
 	return ftype;

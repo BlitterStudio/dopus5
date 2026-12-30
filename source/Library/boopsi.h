@@ -283,7 +283,7 @@ struct gpRenderExt
 	long value;
 };
 
-#define GREDRAW_EXTRA (0x380)
+#define GREDRAW_EXTRA (0x300)
 
 #ifndef __amigaos3__
 	#pragma pack()

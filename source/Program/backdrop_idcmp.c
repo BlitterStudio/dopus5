@@ -508,6 +508,10 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 						object = (BackdropObject *)info->objects.list.lh_TailPred;
 					else
 						object = (BackdropObject *)info->objects.list.lh_Head;
+
+					// Empty list?
+					if (!object->node.ln_Succ || !object->node.ln_Pred)
+						object = 0;
 				}
 
 				// New object different from last?
@@ -599,7 +603,9 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 
 		// Page up/Page down
 		case PAGEUP:
-		case PAGEDOWN: {
+		case PAGEDOWN:
+			if (info->vert_scroller)
+			{
 			IPTR oldpos, pos;
 			long newpos, diff;
 
@@ -636,7 +642,9 @@ BOOL backdrop_idcmp(BackdropInfo *info, struct IntuiMessage *msg, unsigned short
 
 		// Home/End
 		case HOME:
-		case END: {
+		case END:
+			if (info->horiz_scroller)
+			{
 			IPTR oldpos, pos;
 			long diff;
 

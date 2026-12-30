@@ -105,8 +105,8 @@ struct Menu *LIBFUNC L_BuildMenuStrip(REG(a0, const MenuData *menudata), REG(a1,
 		// End of a level?
 		if (data->type == NM_TITLE || data->type == NM_END || (data->type == NM_ITEM && level == 1))
 		{
-			// Valid level?
-			if (level > -1)
+			// Unwind open submenu/item levels cleanly
+			while (level > -1)
 			{
 				short num, count;
 
@@ -135,6 +135,8 @@ struct Menu *LIBFUNC L_BuildMenuStrip(REG(a0, const MenuData *menudata), REG(a1,
 				// Clear exclude
 				exclude_total[level] = 0;
 				--level;
+				if (data->type == NM_ITEM)
+					break;
 			}
 		}
 
@@ -215,7 +217,8 @@ struct Menu *LIBFUNC L_BuildMenuStrip(REG(a0, const MenuData *menudata), REG(a1,
 			short a, twice, k;
 			char key, menkey;
 
-			// Go through label twice
+			// Go through label twice (guard NULL and NM_BARLABEL)
+			if (new_menu[count].nm_Label && new_menu[count].nm_Label != NM_BARLABEL)
 			for (twice = 0; twice < 2; twice++)
 			{
 				for ((k = 0); (menkey = new_menu[count].nm_Label[k]); k++)

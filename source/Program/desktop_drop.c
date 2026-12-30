@@ -45,10 +45,13 @@ void desktop_drop(BackdropInfo *info, DOpusAppMessage *msg, UWORD qual)
 			char pathname[256];
 
 			// Get path of first file
-			GetWBArgPath(&msg->da_Msg.am_ArgList[0], pathname, 256);
+			if (msg->da_Msg.am_NumArgs > 0)
+			{
+				GetWBArgPath(&msg->da_Msg.am_ArgList[0], pathname, 256);
 
-			// Replace the image
-			backdrop_replace_icon_image(info, pathname, drop_obj);
+				// Replace the image
+				backdrop_replace_icon_image(info, pathname, drop_obj);
+			}
 
 			// Reply the message
 			ReplyAppMessage(msg);
@@ -75,7 +78,10 @@ void desktop_drop(BackdropInfo *info, DOpusAppMessage *msg, UWORD qual)
 
 	// Get buffer
 	if (!(name = AllocVec(1024, MEMF_CLEAR)))
+	{
+		ReplyAppMessage(msg);
 		return;
+	}
 	source_path = name + 512;
 
 	// Popup menu?
@@ -100,6 +106,7 @@ void desktop_drop(BackdropInfo *info, DOpusAppMessage *msg, UWORD qual)
 		{
 			// Cancelled
 			FreeVec(name);
+			ReplyAppMessage(msg);
 			return;
 		}
 
@@ -111,6 +118,7 @@ void desktop_drop(BackdropInfo *info, DOpusAppMessage *msg, UWORD qual)
 
 			// Cancelled
 			FreeVec(name);
+			ReplyAppMessage(msg);
 			return;
 		}
 
@@ -140,7 +148,7 @@ void desktop_drop(BackdropInfo *info, DOpusAppMessage *msg, UWORD qual)
 			GetWBArgPath(&msg->da_Msg.am_ArgList[arg], name, 512);
 
 			// Ignore if it's an icon or a disk
-			if (!(isicon(name)) && name[strlen(name) - 1] != ':')
+			if (*name && !(isicon(name)) && name[strlen(name) - 1] != ':')
 			{
 				short len, perm = 0;
 				BackdropObject *icon;
@@ -163,7 +171,7 @@ void desktop_drop(BackdropInfo *info, DOpusAppMessage *msg, UWORD qual)
 
 				// Strip trailing /
 				len = strlen(name) - 1;
-				if (name[len] == '/')
+				if (len >= 0 && name[len] == '/')
 					name[len] = 0;
 
 				// Leave this out
@@ -298,14 +306,19 @@ BOOL desktop_drop_on_object(BackdropInfo *info, DOpusAppMessage **msg, BackdropO
 			port = WB_AppWindowData(
 				(struct AppWindow *)drop_obj->misc_data, &(*msg)->da_Msg.am_ID, &(*msg)->da_Msg.am_UserData);
 
-			// Fix reply port
-			(*msg)->da_Msg.am_Message.mn_ReplyPort = GUI->appmsg_port;
+			if (port)
+			{
+				// Fix reply port
+				(*msg)->da_Msg.am_Message.mn_ReplyPort = GUI->appmsg_port;
 
-			// Send the message on
-			PutMsg(port, (struct Message *)*msg);
+				// Send the message on
+				PutMsg(port, (struct Message *)*msg);
 
-			// Zero message pointer
-			*msg = 0;
+				// Zero message pointer
+				*msg = 0;
+			}
+			else
+				ret = 0;
 		}
 	}
 
@@ -411,7 +424,7 @@ BOOL desktop_drop_on_object(BackdropInfo *info, DOpusAppMessage **msg, BackdropO
 		struct ArgArray *arg_array;
 
 		// Get arg array
-		if ((arg_array = AppArgArray(*msg, AAF_ALLOW_DIRS)))
+		if ((*msg)->da_Msg.am_NumArgs > 0 && (arg_array = AppArgArray(*msg, AAF_ALLOW_DIRS)))
 		{
 			BPTR lock;
 
@@ -464,6 +477,8 @@ BOOL desktop_drop_on_object(BackdropInfo *info, DOpusAppMessage **msg, BackdropO
 								0,
 								(Buttons *)CopyAppMessage(*msg, global_memory_pool));
 			}
+			else
+				FreeArgArray(arg_array);
 		}
 	}
 	else

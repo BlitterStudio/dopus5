@@ -532,7 +532,7 @@ void backdrop_add_leftouts(BackdropInfo *info)
 					{
 						// Store position
 						object->flags |= BDOF_LEFTOUT_POS;
-						object->custom_pos = (left->icon_x << 16) | left->icon_y;
+						object->custom_pos = ((ULONG)(UWORD)left->icon_x << 16) | (UWORD)left->icon_y;
 					}
 
 					// Copy label, store entry pointer
@@ -671,13 +671,16 @@ void backdrop_unique_name(char *name)
 	char *ptr = 0;
 
 	// Does name already have a count?
-	if (name[strlen(name) - 1] == ')')
+	if (*name && name[strlen(name) - 1] == ')')
 	{
 		// Find start of number
 		ptr = name + strlen(name) - 1;
 		while (ptr > name)
+		{
+			--ptr;
 			if (!(is_digit(*ptr)))
 				break;
+		}
 
 		// Found it?
 		if (ptr > name && is_digit(*(ptr + 1)))

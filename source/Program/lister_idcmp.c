@@ -931,7 +931,9 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 
 					// Get text and length to display
 					text = lister_title_string(lister->cur_buffer, lister->title_boxes[item].tb_ItemNum);
-					tlen = TextFit(rp, text, strlen(text), &extent, 0, 1, RECTWIDTH(&rect) - 8, rp->TxHeight);
+					tlen = (RECTWIDTH(&rect) > 8)
+							   ? TextFit(rp, text, strlen(text), &extent, 0, 1, RECTWIDTH(&rect) - 8, rp->TxHeight)
+							   : 0;
 
 					// Show text
 					SetAPen(rp, GUI->draw_info->dri_Pens[TEXTPEN]);
@@ -1184,9 +1186,9 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 			GUI->current_lister = 0;
 		Permit();
 
-		// Left button up
+		// Release held button (toolbar RMB/MMB or left button)
 		msg->Class = IDCMP_MOUSEBUTTONS;
-		msg->Code = SELECTUP;
+		msg->Code = (lister->tool_sel != -1 && lister->tool_button) ? (lister->tool_button | IECODE_UP_PREFIX) : SELECTUP;
 		msg->Qualifier = 0xffff;
 
 		// End a direct edit
@@ -1242,7 +1244,18 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 					short num, pos, left;
 
 					// Cache item type, get new position
-					num = lister->cur_buffer->buf_ListFormat.display_pos[lister->title_click];
+					if (lister->title_click < 0 || lister->title_click >= DISPLAY_LAST)
+					{
+						lister->title_click = -1;
+						break;
+					}
+					num = lister->title_boxes[lister->title_click].tb_Item;
+					if (num < 0 || num >= DISPLAY_LAST)
+					{
+						lister_title_highlight(lister, lister->title_click, -1);
+						lister->title_click = -1;
+						break;
+					}
 					left = lister->title_boxes[lister->title_click].tb_Right - lister->cur_buffer->buf_FieldWidth[num];
 					pos = lister->title_drag_x - left + 1;
 

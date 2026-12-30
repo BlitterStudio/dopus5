@@ -256,6 +256,14 @@ void lister_display_dir(Lister *lister)
 		// Convert x coordinates to characters
 		draw_offset = (draw_offset + buffer->buf_HorizOffset) / lister->text_area.rast.TxWidth;
 		draw_width = draw_width / lister->text_area.rast.TxWidth;
+		if (draw_offset < 0)
+			draw_offset = 0;
+		if (draw_offset >= MAXDISPLAYLENGTH - 1)
+			draw_offset = MAXDISPLAYLENGTH - 2;
+		if (draw_width < 0)
+			draw_width = 0;
+		if (draw_offset + draw_width > MAXDISPLAYLENGTH - 1)
+			draw_width = (MAXDISPLAYLENGTH - 1) - draw_offset;
 	}
 
 	// Go through the lines we need to render
@@ -357,9 +365,16 @@ void lister_draw_entry(Lister *lister, DirEntry *entry, short x, short y, short 
 		// Build string to display
 		builddisplaystring(entry, lister->display_buf, lister, lister->cur_buffer);
 
-		// Display entry
+		// Display entry (clamp to display_buf bounds)
 		Move(&lister->text_area.rast, x, y);
-		Text(&lister->text_area.rast, lister->display_buf + offset, width);
+		if (offset < 0)
+			offset = 0;
+		if (offset < MAXDISPLAYLENGTH - 1 && width > 0)
+		{
+			if (offset + width > MAXDISPLAYLENGTH - 1)
+				width = (MAXDISPLAYLENGTH - 1) - offset;
+			Text(&lister->text_area.rast, lister->display_buf + offset, width);
+		}
 	}
 
 	// Erase edges of lister
@@ -599,9 +614,15 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 					col = atoi(ptr + 2);
 					for (ptr += 2; *ptr && *ptr != '\b'; ptr++)
 						;
+					if (!*ptr)
+						break;
 
 					// Advance to column position
 					col /= lister->text_area.rast.TxWidth;
+					if (col < 0)
+						col = 0;
+					else if (col >= MAXDISPLAYLENGTH)
+						col = MAXDISPLAYLENGTH - 1;
 					pos = col;
 				}
 
@@ -610,11 +631,13 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 				{
 					// Advance to next tab
 					pos = ((pos + LISTER_TABSIZE) / LISTER_TABSIZE) * LISTER_TABSIZE;
+					if (pos >= MAXDISPLAYLENGTH)
+						pos = MAXDISPLAYLENGTH - 1;
 				}
 			}
 
 			// Normal character
-			else
+			else if (pos >= 0 && pos < MAXDISPLAYLENGTH - 1)
 				display_buf[pos++] = *ptr;
 		}
 
@@ -668,6 +691,8 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 		display_item = buffer->buf_ListFormat.display_pos[item];
 		if (display_item < 0 || display_item >= DISPLAY_LAST)
 			break;
+		if (buf_ptr >= end_ptr)
+			break;
 
 		// Look at item type
 		switch (display_item)
@@ -680,12 +705,12 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 			if ((src_ptr = entry->de_Node.dn_Name))
 			{
 				// Copy name into buffer
-				while (*src_ptr && len-- > 0)
+				while (*src_ptr && len-- > 0 && buf_ptr < end_ptr)
 					*buf_ptr++ = *src_ptr++;
 			}
 
 			// Pad name with spaces
-			while (len-- > 0)
+			while (len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = ' ';
 			break;
 
@@ -700,18 +725,19 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 				src_ptr = size_buf;
 
 				// Pad with spaces
-				while (len > size_len + 1)
+				while (len > size_len + 1 && buf_ptr < end_ptr)
 				{
 					*buf_ptr++ = ' ';
 					--len;
 				}
 
 				// Copy size into buffer
-				while (*src_ptr && len-- > 0)
+				while (*src_ptr && len-- > 0 && buf_ptr < end_ptr)
 					*buf_ptr++ = *src_ptr++;
 
 				// Add an extra space
-				*buf_ptr++ = ' ';
+				if (buf_ptr < end_ptr)
+					*buf_ptr++ = ' ';
 			}
 			break;
 
@@ -723,9 +749,9 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 			len = buffer->buf_FieldWidth[DISPLAY_PROTECT] / lister->text_area.rast.TxWidth;
 
 			// Copy protection into buffer. Add a space on the end
-			while (*src_ptr && len-- > 1)
+			while (*src_ptr && len-- > 1 && buf_ptr < end_ptr)
 				*buf_ptr++ = *src_ptr++;
-			while (len-- > 0)
+			while (len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = ' ';
 			break;
 
@@ -737,11 +763,11 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 			src_ptr = entry->de_DateBuf;
 
 			// Copy date into buffer
-			while (*src_ptr && len-- > 1)
+			while (*src_ptr && len-- > 1 && buf_ptr < end_ptr)
 				*buf_ptr++ = *src_ptr++;
 
 			// Pad date with spaces (including extra space)
-			while (len-- > 0)
+			while (len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = ' ';
 			break;
 
@@ -757,12 +783,12 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 				if ((src_ptr = (char *)GetTagData(DE_Comment, 0, entry->de_Tags)))
 				{
 					// Copy comment into buffer
-					while (*src_ptr && len-- > 1)
+					while (*src_ptr && len-- > 1 && buf_ptr < end_ptr)
 						*buf_ptr++ = *src_ptr++;
 				}
 
 				// Pad with spaces
-				while (len-- > 0)
+				while (len-- > 0 && buf_ptr < end_ptr)
 					*buf_ptr++ = ' ';
 			}
 			break;
@@ -782,7 +808,8 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 				if (entry->de_Flags & ENTF_FAKE)
 				{
 					// Fake string
-					*buf_ptr++ = '1';
+					if (buf_ptr < end_ptr)
+						*buf_ptr++ = '1';
 					--len;
 				}
 
@@ -800,19 +827,19 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 					version_len = strlen((src_ptr = version_buf));
 
 					// Pad with spaces on left
-					while (len > version_len + 1)
+					while (len > version_len + 1 && buf_ptr < end_ptr)
 					{
 						*buf_ptr++ = ' ';
 						--len;
 					}
 
 					// Copy version into buffer
-					while (*src_ptr && len-- > 1)
+					while (*src_ptr && len-- > 1 && buf_ptr < end_ptr)
 						*buf_ptr++ = *src_ptr++;
 				}
 
 				// Pad with spaces
-				while (len-- > 0)
+				while (len-- > 0 && buf_ptr < end_ptr)
 					*buf_ptr++ = ' ';
 			}
 			break;
@@ -829,12 +856,12 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 				if ((src_ptr = (char *)GetTagData(DE_Filetype, 0, entry->de_Tags)))
 				{
 					// Copy filetype into buffer
-					while (*src_ptr && len-- > 1)
+					while (*src_ptr && len-- > 1 && buf_ptr < end_ptr)
 						*buf_ptr++ = *src_ptr++;
 				}
 
 				// Pad with spaces
-				while (len-- > 0)
+				while (len-- > 0 && buf_ptr < end_ptr)
 					*buf_ptr++ = ' ';
 			}
 			break;
@@ -852,11 +879,11 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 				src_ptr = string_no_owner;
 
 			// Copy into buffer
-			while (*src_ptr && len-- > 0)
+			while (*src_ptr && len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = *src_ptr++;
 
 			// Pad with spaces
-			while (len-- > 0)
+			while (len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = ' ';
 			break;
 
@@ -873,11 +900,11 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 				src_ptr = string_no_group;
 
 			// Copy into buffer
-			while (*src_ptr && len-- > 0)
+			while (*src_ptr && len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = *src_ptr++;
 
 			// Pad with spaces
-			while (len-- > 0)
+			while (len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = ' ';
 			break;
 
@@ -894,11 +921,11 @@ void builddisplaystring(DirEntry *entry, char *display_buf, Lister *lister, DirB
 				src_ptr = "--------";
 
 			// Copy into buffer
-			while (*src_ptr && len-- > 0)
+			while (*src_ptr && len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = *src_ptr++;
 
 			// Pad with spaces
-			while (len-- > 0)
+			while (len-- > 0 && buf_ptr < end_ptr)
 				*buf_ptr++ = ' ';
 			break;
 		}
@@ -1226,7 +1253,7 @@ struct BitMap *builddisplaystring_prop(DirEntry *entry, char *display_buf, Liste
 {
 	NetworkInfo *network = 0;
 	VersionInfo *info;
-	char size_buf[20], version_buf[40], *src_ptr;
+	char size_buf[27], version_buf[40], *src_ptr;
 	register short pos;
 	register short item;
 	DirBuffer *buffer = lister->cur_buffer;
@@ -1460,9 +1487,12 @@ struct BitMap *builddisplaystring_prop(DirEntry *entry, char *display_buf, Liste
 			tlen = strlen(src_ptr);
 			if (buffer->buf_CustomWidthFlags & (1 << num))
 			{
+				short avail;
+
 				if (right)
 					used += rp->TxWidth;
-				tlen = TextFit(rp, src_ptr, tlen, &ex, 0, 1, buffer->buf_FieldWidth[num] - used, rp->TxHeight);
+				avail = buffer->buf_FieldWidth[num] - used;
+				tlen = (avail > 0) ? TextFit(rp, src_ptr, tlen, &ex, 0, 1, avail, rp->TxHeight) : 0;
 			}
 
 			// Text to display?

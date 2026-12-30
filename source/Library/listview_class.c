@@ -362,7 +362,7 @@ IPTR LIBFUNC listview_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1,
 	case OM_UPDATE:
 	case OM_SET: {
 		struct TagItem *tag, *tags;
-		unsigned short old;
+		short old;
 		struct Node *node;
 		short item;
 		short redraw = 0;
@@ -695,7 +695,7 @@ IPTR LIBFUNC listview_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1,
 		{
 		// Selected
 		case DLV_Selected:
-			*get->opg_Storage = (ULONG)data->last_selection;
+			*get->opg_Storage = (IPTR)data->last_selection;
 			break;
 
 		// Top
@@ -727,7 +727,7 @@ IPTR LIBFUNC listview_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1,
 			fake.gpi_Mouse.Y = y - gadget->TopEdge;
 
 			// Get selection
-			*get->opg_Storage = (ULONG)listview_get_sel(cl, gadget, data, &fake, 0);
+			*get->opg_Storage = (IPTR)listview_get_sel(cl, gadget, data, &fake, 0);
 		}
 		break;
 
@@ -750,13 +750,8 @@ IPTR LIBFUNC listview_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1,
 
 	// Kill an instance
 	case OM_DISPOSE: {
-		APTR object_ptr;
-		Object *object;
-
-		// Free BOOPSI objects
-		object_ptr = data->boopsi_list.lh_Head;
-		while ((object = NextObject((APTR)&object_ptr)))
-			DisposeObject(object);
+		// Free BOOPSI objects in reverse order (gadgets before images)
+		L_BOOPSIFree(&data->boopsi_list);
 
 		// Free font
 		if (data->flags & LVF_GOT_FONT)
@@ -998,9 +993,11 @@ IPTR LIBFUNC listview_dispatch(REG(a0, Class *cl), REG(a2, Object *obj), REG(a1,
 				// No button; mouse moved
 				case IECODE_NOBUTTON: {
 					short sel;
+					short list_x =
+						input->gpi_Mouse.X - ((data->flags & LVF_SCROLLER_LEFT) ? data->scroller_width : 0);
 
 					// Is mouse outside of lister?
-					if (input->gpi_Mouse.X < 0 || input->gpi_Mouse.X >= data->list_dims.Width)
+					if (list_x < 0 || list_x >= data->list_dims.Width)
 					{
 						// Drag notify?
 						if (data->flags & LVF_DRAG_NOTIFY)
@@ -1853,7 +1850,10 @@ void listview_get_dims(Class *cl, ListViewData *data)
 	data->scroller_dims.Height = data->dims.Height - (data->arrow_height << 1);
 
 	// Get number of lines in lister
-	data->lines = UDivMod32((data->list_dims.Height - 2), data->list_font->tf_YSize);
+	if (data->list_dims.Height > 2 && data->list_font->tf_YSize > 0)
+		data->lines = UDivMod32((data->list_dims.Height - 2), data->list_font->tf_YSize);
+	else
+		data->lines = 0;
 
 	// Calculate text area
 	data->text_dims.Width = data->list_dims.Width - ((data->flags & LVF_THIN_BORDER) ? 2 : 4);
@@ -1939,6 +1939,8 @@ char *lv_FilePart(char *name)
 	char *ptr;
 
 	// Get pointer to end of string
+	if (!*name)
+		return name;
 	ptr = name + strlen(name) - 1;
 
 	// String too short?

@@ -214,6 +214,9 @@ void LIBFUNC L_SetConfigWindowLimits(REG(a0, struct Window *window),
 {
 	short minwidth = 0, minheight = 0, maxwidth = 0, maxheight = 0;
 
+	if (!window)
+		return;
+
 	// Calculate minimum size
 	if (mindims)
 	{
@@ -229,10 +232,9 @@ void LIBFUNC L_SetConfigWindowLimits(REG(a0, struct Window *window),
 	}
 
 	// Set size
-	if (window)
-		WindowLimits(window,
-					 (mindims) ? minwidth : 0,
-					 (mindims) ? minheight : 0,
-					 (maxdims) ? maxwidth : 0,
-					 (maxdims) ? maxheight : 0);
+	WindowLimits(window,
+				 (mindims) ? minwidth : 0,
+				 (mindims) ? minheight : 0,
+				 (maxdims) ? maxwidth : 0,
+				 (maxdims) ? maxheight : 0);
 }

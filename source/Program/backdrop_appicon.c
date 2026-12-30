@@ -108,13 +108,13 @@ BackdropObject *backdrop_add_appicon(AppEntry *appicon, BackdropInfo *info, shor
 		if (flags & BDAF_CHANGE)
 		{
 			// Has name changed?
-			if (strcmp(object->name, appicon->text))
+			if (appicon->text && strcmp(object->name, appicon->text))
 			{
 				// Erase object label
 				backdrop_render_object(info, object, BRENDERF_CLEAR | BRENDERF_CLIP | BRENDERF_LABEL);
 
 				// Get new name
-				strcpy(object->name, appicon->text);
+				stccpy(object->name, appicon->text, GUI->def_filename_length + 1);
 			}
 
 			// Update locked state
@@ -171,7 +171,7 @@ BackdropObject *backdrop_add_appicon(AppEntry *appicon, BackdropInfo *info, shor
 		lock_listlock(&GUI->positions, FALSE);
 
 		// Look for entry for icon
-		for (left = (leftout_record *)&GUI->positions.list.lh_Head; left->node.ln_Succ;
+		for (left = (leftout_record *)GUI->positions.list.lh_Head; left->node.ln_Succ;
 			 left = (leftout_record *)left->node.ln_Succ)
 		{
 			// Leftout?
@@ -384,6 +384,7 @@ DOpusAppMessage *backdrop_appmessage(BackdropInfo *info, BOOL need_obj)
 							strcpy(name, object->name);
 							strcat(name, ".info");
 							SetWBArg(msg, arg, 0, name, global_memory_pool);
+							FreeVec(name);
 						}
 					}
 
@@ -436,7 +437,10 @@ void backdrop_drop_appwindow(BackdropInfo *info, struct AppWindow *appwindow, sh
 		port = WB_AppWindowData(appwindow, &msg->da_Msg.am_ID, &msg->da_Msg.am_UserData);
 
 		// Send the message
-		PutMsg(port, (struct Message *)msg);
+		if (port)
+			PutMsg(port, (struct Message *)msg);
+		else
+			FreeAppMessage(msg);
 	}
 }
 
@@ -498,5 +502,8 @@ void backdrop_appicon_message(BackdropObject *object, unsigned short flags)
 	port = WB_AppWindowData((struct AppWindow *)object->misc_data, &msg->ap_msg.am_ID, &msg->ap_msg.am_UserData);
 
 	// Send the message
-	PutMsg(port, (struct Message *)msg);
+	if (port)
+		PutMsg(port, (struct Message *)msg);
+	else
+		FreeMemH(msg);
 }

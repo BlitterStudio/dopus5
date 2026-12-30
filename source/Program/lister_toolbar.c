@@ -735,6 +735,10 @@ void lister_new_toolbar(Lister *lister, char *name, ToolBarInfo *bank)
 	// Free existing custom toolbar
 	FreeToolBar(lister->toolbar_alloc);
 	lister->toolbar_alloc = 0;
+	lister->tool_sel = -1;
+	lister->tool_sel_button = 0;
+	lister->tool_selected = 0;
+	lister->tool_button = 0;
 
 	// Given a toolbar?
 	if (bank)
