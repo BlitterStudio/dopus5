@@ -218,7 +218,7 @@ int LIBFUNC L_SaveButtonBank(REG(a0, Cfg_ButtonBank *bank), REG(a1, char *name),
 
 		// Get bank path name
 		if (!(NameFromFH(L_FHFromBuf(L_IFFFileHandle(iff)), bank->path, 256)))
-			strcpy(bank->path, name);
+			stccpy(bank->path, name, sizeof(bank->path));
 
 			// Write header chunk
 #ifdef __AROS__

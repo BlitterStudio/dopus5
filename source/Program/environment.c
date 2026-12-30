@@ -834,6 +834,11 @@ int environment_save(Cfg_Environment *env, char *name, short snapshot, CFG_ENVR 
 	struct OpenEnvironmentData *opendata = 0;
 	BOOL old_env_valid = FALSE;
 	CFG_ENVR *env_be;
+#ifdef __AROS__
+	CFG_DESK *desk_be;
+	Cfg_Desktop *entry;
+	long desk_size = sizeof(CFG_DESK);
+#endif
 
 	// Invalid name?
 	if (!name || !*name)
@@ -846,6 +851,22 @@ int environment_save(Cfg_Environment *env, char *name, short snapshot, CFG_ENVR 
 	// The copy that goes to disk (big-endian, eight pens or fewer in palette_count)
 	if (!(env_be = AllocVec(sizeof(CFG_ENVR), MEMF_CLEAR)))
 		return ERROR_NO_FREE_STORE;
+
+#ifdef __AROS__
+	// Room to byte-swap the largest desktop entry. Get it now, because opening
+	// the file for writing discards the saved environment.
+	for (entry = (Cfg_Desktop *)env->desktop.mlh_Head; entry->node.mln_Succ;
+		 entry = (Cfg_Desktop *)entry->node.mln_Succ)
+	{
+		if (entry->data.dt_Size > desk_size)
+			desk_size = entry->data.dt_Size;
+	}
+	if (!(desk_be = AllocVec(desk_size, 0)))
+	{
+		FreeVec(env_be);
+		return ERROR_NO_FREE_STORE;
+	}
+#endif
 
 	// Update main window position
 	if (snapshot & ENVSAVE_WINDOW)
@@ -1325,8 +1346,8 @@ int environment_save(Cfg_Environment *env, char *name, short snapshot, CFG_ENVR 
 			 desk = (Cfg_Desktop *)desk->node.mln_Succ)
 		{
 #ifdef __AROS__
-			char buffer[64];  // 12 bytes CFG_DESK + 34 bytes device name + 18 bytes extra
-			CFG_DESK *desk_be = (CFG_DESK *)buffer;
+			if (desk->data.dt_Size < sizeof(CFG_DESK))
+				continue;
 
 			CopyMem(&desk->data, desk_be, desk->data.dt_Size);
 
@@ -1390,6 +1411,9 @@ int environment_save(Cfg_Environment *env, char *name, short snapshot, CFG_ENVR 
 		IFFClose(iff);
 
 	FreeVec(env_be);
+#ifdef __AROS__
+	FreeVec(desk_be);
+#endif
 
 	// Write icon if successful (and enabled)
 	if ((!success) && (GUI->flags & GUIF_SAVE_ICONS))
@@ -1462,7 +1486,7 @@ IPC_EntryCode(environment_proc)
 		(locked = environment_lock_load(&load_request, load_port)) && (path = AllocVec(256, 0)))
 	{
 		// Get name, either from packet or current env name
-		strcpy(path, (packet->type == -1) ? packet->name : environment->path);
+		stccpy(path, (packet->type == -1) ? packet->name : environment->path, 256);
 
 		// Save layout?
 		if (packet->type == MENU_SAVE_LAYOUT)
@@ -1494,6 +1518,10 @@ IPC_EntryCode(environment_proc)
 				// Read first word
 				if (Read(file, (char *)test, sizeof(test)) == sizeof(test))
 				{
+#ifdef __AROS__
+					test[0] = AROS_BE2WORD(test[0]);
+					test[1] = AROS_BE2WORD(test[1]);
+#endif
 					// Old style configuration?
 					if (test[0] >= NEW_CONFIG_VERSION && test[1] == CONFIG_MAGIC)
 					{
@@ -1557,7 +1585,7 @@ IPC_EntryCode(environment_proc)
 				char edit_path[256];
 
 				// Configure environment
-				strcpy(edit_path, environment->path);
+				stccpy(edit_path, environment->path, sizeof(edit_path));
 				if ((change = Config_Environment(environment,
 												 GUI->screen_pointer,
 												 GUI->pens,
@@ -1569,8 +1597,8 @@ IPC_EntryCode(environment_proc)
 												 script_list)))
 				{
 					// Save path
-					strcpy(environment->path, edit_path);
-					strcpy(path, edit_path);
+					stccpy(environment->path, edit_path, sizeof(environment->path));
+					stccpy(path, edit_path, 256);
 
 					// Update priority
 					IPC_Command(&main_ipc,
@@ -1653,7 +1681,7 @@ IPC_EntryCode(environment_proc)
 				// Try to save with new name
 				if ((err = environment_save(environment, path, save_layout, 0)) == 0)
 				{
-					strcpy(environment->path, path);
+					stccpy(environment->path, path, sizeof(environment->path));
 					break;
 				}
 

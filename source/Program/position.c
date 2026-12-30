@@ -43,17 +43,32 @@ void GetPositions(struct ListLock *list, APTR memory, char *name)
 	while ((id = IFFNextChunk(iff, 0)))
 	{
 		struct Node *entry;
+		long chunk_size;
+		long min_size;
 
 		// Valid chunk?
-		if (id != ID_POSI && id != ID_LOUT && id != ID_ICON && id != ID_STRT)
+		if (id == ID_POSI)
+			min_size = (long)(sizeof(position_rec) - sizeof(struct Node));
+		else if (id == ID_LOUT || id == ID_ICON)
+			min_size = (long)(sizeof(leftout_record) - sizeof(struct Node));
+		else
 			continue;
 
-		// Allocate record
-		if (!(entry = AllocMemH(memory, IFFChunkSize(iff) + sizeof(struct Node))))
+		chunk_size = IFFChunkSize(iff);
+		if (chunk_size < min_size || chunk_size >= 0x7fff0000L)
+			continue;
+
+		// Allocate record (extra byte guarantees NUL-terminated name)
+		if (!(entry = AllocMemH(memory, (ULONG)chunk_size + sizeof(struct Node) + 1)))
 			continue;
 
 		// Read chunk data
-		IFFReadChunkBytes(iff, (APTR)(entry + 1), -1);
+		if (IFFReadChunkBytes(iff, (APTR)(entry + 1), chunk_size) != chunk_size)
+		{
+			FreeMemH(entry);
+			continue;
+		}
+		((char *)(entry + 1))[chunk_size] = 0;
 
 		// Set type and name pointer
 		if (id == ID_POSI)
@@ -179,51 +194,56 @@ void SavePositions(struct List *list, char *name)
 			}
 
 #ifdef __AROS__
-			if ((node_be = AllocVec(sizeof(struct Node) + size + strlen(node->ln_Name) + 1, MEMF_CLEAR)))
 			{
-				CopyMem(node, node_be, sizeof(struct Node) + size + strlen(node->ln_Name) + 1);
+				const char *entry_name = (node->ln_Name) ? node->ln_Name : "";
+				ULONG name_len = strlen(entry_name);
 
-				if (node->ln_Type == PTYPE_POSITION)
+				if ((node_be = AllocVec(sizeof(struct Node) + size + name_len + 1, MEMF_CLEAR)))
 				{
-					position_rec *rec_be = (position_rec *)node_be;
+					CopyMem(node, node_be, sizeof(struct Node) + size + name_len + 1);
 
-					rec_be->icon_x = AROS_WORD2BE(rec_be->icon_x);
-					rec_be->icon_y = AROS_WORD2BE(rec_be->icon_y);
+					if (node->ln_Type == PTYPE_POSITION)
+					{
+						position_rec *rec_be = (position_rec *)node_be;
 
-					rec_be->text_dims.Left = AROS_WORD2BE(rec_be->text_dims.Left);
-					rec_be->text_dims.Top = AROS_WORD2BE(rec_be->text_dims.Top);
-					rec_be->text_dims.Width = AROS_WORD2BE(rec_be->text_dims.Width);
-					rec_be->text_dims.Height = AROS_WORD2BE(rec_be->text_dims.Height);
-					rec_be->icon_dims.Left = AROS_WORD2BE(rec_be->icon_dims.Left);
-					rec_be->icon_dims.Top = AROS_WORD2BE(rec_be->icon_dims.Top);
-					rec_be->icon_dims.Width = AROS_WORD2BE(rec_be->icon_dims.Width);
-					rec_be->icon_dims.Height = AROS_WORD2BE(rec_be->icon_dims.Height);
+						rec_be->icon_x = AROS_WORD2BE(rec_be->icon_x);
+						rec_be->icon_y = AROS_WORD2BE(rec_be->icon_y);
 
-					rec_be->code = AROS_WORD2BE(rec_be->code);
-					rec_be->qual = AROS_WORD2BE(rec_be->qual);
-					rec_be->qual_mask = AROS_WORD2BE(rec_be->qual_mask);
-					rec_be->qual_same = AROS_WORD2BE(rec_be->qual_same);
-					rec_be->flags = AROS_LONG2BE(rec_be->flags);
+						rec_be->text_dims.Left = AROS_WORD2BE(rec_be->text_dims.Left);
+						rec_be->text_dims.Top = AROS_WORD2BE(rec_be->text_dims.Top);
+						rec_be->text_dims.Width = AROS_WORD2BE(rec_be->text_dims.Width);
+						rec_be->text_dims.Height = AROS_WORD2BE(rec_be->text_dims.Height);
+						rec_be->icon_dims.Left = AROS_WORD2BE(rec_be->icon_dims.Left);
+						rec_be->icon_dims.Top = AROS_WORD2BE(rec_be->icon_dims.Top);
+						rec_be->icon_dims.Width = AROS_WORD2BE(rec_be->icon_dims.Width);
+						rec_be->icon_dims.Height = AROS_WORD2BE(rec_be->icon_dims.Height);
+
+						rec_be->code = AROS_WORD2BE(rec_be->code);
+						rec_be->qual = AROS_WORD2BE(rec_be->qual);
+						rec_be->qual_mask = AROS_WORD2BE(rec_be->qual_mask);
+						rec_be->qual_same = AROS_WORD2BE(rec_be->qual_same);
+						rec_be->flags = AROS_LONG2BE(rec_be->flags);
+					}
+					else
+					{
+						leftout_record *rec_be = (leftout_record *)node_be;
+
+						rec_be->icon_x = AROS_WORD2BE(rec_be->icon_x);
+						rec_be->icon_y = AROS_WORD2BE(rec_be->icon_y);
+						rec_be->flags = AROS_LONG2BE(rec_be->flags);
+					}
+
+					if ((IFFWriteChunk(iff, (APTR)(node_be + 1), id, size + name_len)))
+						okay = TRUE;
+
+					FreeVec(node_be);
 				}
-				else
-				{
-					leftout_record *rec_be = (leftout_record *)node_be;
-
-					rec_be->icon_x = AROS_WORD2BE(rec_be->icon_x);
-					rec_be->icon_y = AROS_WORD2BE(rec_be->icon_y);
-					rec_be->flags = AROS_LONG2BE(rec_be->flags);
-				}
-
-				if ((IFFWriteChunk(iff, (APTR)(node_be + 1), id, size + strlen(node_be->ln_Name))))
-					okay = TRUE;
-
-				FreeVec(node_be);
 			}
 
 			if (!okay)
 #else
 			// Write chunk
-			if (!(IFFWriteChunk(iff, (APTR)(node + 1), id, size + strlen(node->ln_Name))))
+			if (!(IFFWriteChunk(iff, (APTR)(node + 1), id, size + (node->ln_Name ? strlen(node->ln_Name) : 0))))
 #endif
 			{
 				// Mark failure
@@ -312,7 +332,7 @@ position_rec *GetListerPosition(char *path,
 	{
 		// Look for device
 		search = (struct List *)&GUI->positions;
-		while ((entry = FindNameI(search, path)))
+		while ((entry = FindNameI(search, device)))
 		{
 			// Position info?
 			if (entry->ln_Type == PTYPE_POSITION)
@@ -650,7 +670,10 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 		{
 			// Fail?
 			if (flags & POSUPF_FAIL)
+			{
+				unlock_listlock(&GUI->positions);
 				return 0;
+			}
 
 			// Allocate new entry
 			if (!(pos = AllocMemH(GUI->position_memory,
@@ -1128,23 +1151,28 @@ void CopyPositions(struct ListLock *source, struct List *dest, APTR memory)
 		else
 			size = sizeof(leftout_record);
 
-		// Allocate copy
-		if ((new = AllocMemH(memory, size + 256)))
+		// Allocate copy sized for full name
 		{
-			// Copy data across
-			CopyMem((char *)node, (char *)new, size);
+			const char *name = (node->ln_Name) ? node->ln_Name : "";
+			ULONG name_len = strlen(name);
 
-			// Set name pointer
-			if (node->ln_Type == PTYPE_POSITION)
-				new->ln_Name = ((position_rec *)new)->name;
-			else
-				new->ln_Name = ((leftout_record *)new)->name;
+			if ((new = AllocMemH(memory, (ULONG)size + name_len + 1)))
+			{
+				// Copy data across
+				CopyMem((char *)node, (char *)new, size);
 
-			// Copy name
-			strcpy(new->ln_Name, node->ln_Name);
+				// Set name pointer
+				if (node->ln_Type == PTYPE_POSITION)
+					new->ln_Name = ((position_rec *)new)->name;
+				else
+					new->ln_Name = ((leftout_record *)new)->name;
 
-			// Add to new list
-			AddTail(dest, new);
+				// Copy name
+				strcpy(new->ln_Name, name);
+
+				// Add to new list
+				AddTail(dest, new);
+			}
 		}
 	}
 

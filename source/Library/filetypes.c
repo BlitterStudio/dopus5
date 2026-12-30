@@ -159,21 +159,23 @@ APTR LIBFUNC L_GetMatchHandle(REG(a0, char *name), REG(a6, struct MyLibrary *lib
 			}
 
 			// Read first three longwords
-			L_ReadBuf(handle->file, (char *)longs, sizeof(ULONG) * 3);
+			memset(longs, 0, sizeof(longs));
+			if (L_ReadBuf(handle->file, (char *)longs, sizeof(ULONG) * 3) == sizeof(ULONG) * 3)
+			{
 #ifdef __AROS__
-			longs[0] = AROS_BE2LONG(longs[0]);
-			longs[1] = AROS_BE2LONG(longs[1]);
-			longs[2] = AROS_BE2LONG(longs[2]);
+				longs[0] = AROS_BE2LONG(longs[0]);
+				longs[1] = AROS_BE2LONG(longs[1]);
+				longs[2] = AROS_BE2LONG(longs[2]);
 #endif
+				// Store IFF form if appropriate
+				if (longs[0] == ID_FORM)
+					handle->iff_form = longs[2];
+
+				// Executable?
+				else if ((longs[0] == 0x000003f3) || (longs[0] == 0x7f454c46))
+					handle->flags |= MATCHF_EXECUTABLE;
+			}
 			L_SeekBuf(handle->file, 0, OFFSET_BEGINNING);
-
-			// Store IFF form if appropriate
-			if (longs[0] == ID_FORM)
-				handle->iff_form = longs[2];
-
-			// Executable?
-			else if ((longs[0] == 0x000003f3) || (longs[0] == 0x7f454c46))
-				handle->flags |= MATCHF_EXECUTABLE;
 		}
 	}
 
@@ -473,6 +475,11 @@ BOOL LIBFUNC L_MatchFiletype(REG(a0, MatchHandle *handle), REG(a1, Cfg_Filetype 
 						// Bump pointer
 						if ((ptr = strchr((char *)handle->buffer, ' ')))
 							++ptr;
+						else
+						{
+							match_okay = 0;
+							break;
+						}
 					}
 
 					// Do the search
@@ -595,10 +602,21 @@ BOOL LIBFUNC L_MatchFiletype(REG(a0, MatchHandle *handle), REG(a1, Cfg_Filetype 
 							break;
 						}
 
-						// Seek to skip over chunk
+						// Seek to skip over chunk (reject huge/wrapping sizes that would seek backwards or stall)
+						if (longs[1] >= 0x7fffffffUL)
+						{
+							L_SeekBuf(handle->file, old_pos, OFFSET_BEGINNING);
+							match_okay = 0;
+							break;
+						}
 						if (longs[1] % 2)
 							++longs[1];
-						L_SeekBuf(handle->file, longs[1], OFFSET_CURRENT);
+						if (L_SeekBuf(handle->file, (long)longs[1], OFFSET_CURRENT) == -1)
+						{
+							L_SeekBuf(handle->file, old_pos, OFFSET_BEGINNING);
+							match_okay = 0;
+							break;
+						}
 					}
 				}
 				else
@@ -890,25 +908,33 @@ BOOL filetype_match_chars(MatchHandle *handle, BOOL nocase)
 	// Look at initial character, to find length we need to check for
 	switch (handle->buffer[0])
 	{
-	// Hex
+	// Hex (reject empty/incomplete byte or >256-byte signatures)
 	case '$':
+		if (match_len < 3 || ((match_len - 1) & 1))
+			return 0;
 		check_len = (match_len - 1) >> 1;
+		if (check_len > 256)
+			return 0;
 		break;
 
-	// Binary
+	// Binary (reject empty/incomplete byte signatures)
 	case '%':
+		if (match_len < 2 || ((match_len - 1) & 7))
+			return 0;
 		check_len = (match_len - 1) >> 3;
+		if (check_len > 256)
+			return 0;
 		break;
 
 	// Normal
 	default:
+		if (match_len < 1)
+			return 0;
 		check_len = match_len;
+		if (check_len > 256)
+			check_len = 256;
 		break;
 	}
-
-	// Can't match more than 256 characters
-	if (check_len > 256)
-		check_len = 256;
 
 	// Read bytes
 	if ((L_ReadBuf(handle->file, (char *)handle->wild_buf, check_len)) < check_len)
@@ -921,7 +947,7 @@ BOOL filetype_match_chars(MatchHandle *handle, BOOL nocase)
 	case '$':
 
 		// Go through match buffer
-		for (match_pos = 1; match_pos < match_len; match_pos += 2, check_pos++)
+		for (match_pos = 1; match_pos < match_len && check_pos < check_len; match_pos += 2, check_pos++)
 		{
 			// Not a wildcard
 			if (handle->buffer[match_pos] != '?')
@@ -938,7 +964,7 @@ BOOL filetype_match_chars(MatchHandle *handle, BOOL nocase)
 		short bit_num = 0;
 
 		// Go through match buffer
-		for (match_pos = 1; match_pos < match_len; match_pos++)
+		for (match_pos = 1; match_pos < match_len && check_pos < check_len; match_pos++)
 		{
 			// Not a wildcard
 			if (handle->buffer[match_pos] != '?')
@@ -966,7 +992,7 @@ BOOL filetype_match_chars(MatchHandle *handle, BOOL nocase)
 	default:
 
 		// Go through match buffer
-		for (match_pos = 0; match_pos < match_len; match_pos++, check_pos++)
+		for (match_pos = 0; match_pos < match_len && check_pos < check_len; match_pos++, check_pos++)
 		{
 			// If not a wildcard, see if it matches
 			if (handle->buffer[match_pos] != '?')
@@ -1025,6 +1051,8 @@ BOOL filetype_match_chars(MatchHandle *handle, BOOL nocase)
 					return 0;
 			}
 		}
+		if (match_pos < match_len)
+			return 0;
 		break;
 	}
 

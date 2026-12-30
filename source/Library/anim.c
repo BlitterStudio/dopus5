@@ -32,6 +32,9 @@ void LIBFUNC L_AnimDecodeRIFFXor(REG(a0, unsigned char *delta),
 	register unsigned short opcount;
 	unsigned short column;
 
+	if (!delta || !plane)
+		return;
+
 	// Go through image columns
 	for (column = 0; column < sourcebytes; column++)
 	{
@@ -95,6 +98,9 @@ void LIBFUNC L_AnimDecodeRIFFSet(REG(a0, unsigned char *delta),
 	register unsigned char ch, *data;
 	register unsigned short opcount;
 	unsigned short column;
+
+	if (!delta || !plane)
+		return;
 
 	// Go through image columns
 	for (column = 0; column < sourcebytes; column++)

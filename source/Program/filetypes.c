@@ -647,7 +647,7 @@ Cfg_Filetype *filetype_identify(char *file, short match_type, char *name, unsign
 
 		// Name from filetype?
 		if (type)
-			strcpy(name, type->type.name);
+			stccpy(name, type->type.name, 32);
 	}
 
 	// Unlock filetype lists

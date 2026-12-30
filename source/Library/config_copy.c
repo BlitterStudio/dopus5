@@ -43,8 +43,8 @@ Cfg_ButtonBank *LIBFUNC L_CopyButtonBank(REG(a0, Cfg_ButtonBank *orig))
 
 	// Copy bank details
 	bank->window = orig->window;
-	strcpy(bank->path, orig->path);
-	strcpy(bank->backpic, orig->backpic);
+	stccpy(bank->path, orig->path, sizeof(bank->path));
+	stccpy(bank->backpic, orig->backpic, sizeof(bank->backpic));
 
 	// Copy buttons
 	for (button = (Cfg_Button *)orig->buttons.lh_Head; button->node.ln_Succ;

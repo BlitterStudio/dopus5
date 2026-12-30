@@ -63,7 +63,7 @@ void buttons_saveas(Buttons *buttons)
 	char path[256];
 
 	// Get current path
-	strcpy(path, buttons->bank->path);
+	stccpy(path, buttons->bank->path, sizeof(path));
 
 	// Make window busy
 	buttons_busy(buttons);
@@ -82,8 +82,8 @@ void buttons_saveas(Buttons *buttons)
 		if (!(err = SaveButtonBank(buttons->bank, path)))
 		{
 			// Store path
-			strcpy(buttons->bank->path, path);
-			strcpy(buttons->last_saved, buttons->bank->path);
+			stccpy(buttons->bank->path, path, sizeof(buttons->bank->path));
+			stccpy(buttons->last_saved, buttons->bank->path, sizeof(buttons->last_saved));
 
 			// Clear changed flag
 			buttons->flags &= ~BUTTONF_CHANGED;
@@ -111,11 +111,11 @@ int buttons_load(Buttons *buttons, struct Screen *screen, char *name)
 
 	// Name supplied?
 	if (name)
-		strcpy(path, name);
+		stccpy(path, name, sizeof(path));
 
 	// Get current path
 	else if (buttons->bank && buttons->bank->path[0])
-		strcpy(path, buttons->bank->path);
+		stccpy(path, buttons->bank->path, sizeof(path));
 	else
 		path[0] = 0;
 
@@ -137,7 +137,7 @@ int buttons_load(Buttons *buttons, struct Screen *screen, char *name)
 		if ((bank = OpenButtonBank(path)))
 		{
 			// Store path
-			strcpy(bank->path, path);
+			stccpy(bank->path, path, sizeof(bank->path));
 			break;
 		}
 
@@ -188,7 +188,7 @@ int buttons_load(Buttons *buttons, struct Screen *screen, char *name)
 // See whether a button bank has been changed
 int buttons_check_change(Buttons *buttons, BOOL can_abort)
 {
-	char text[128];
+	char text[256];
 	short ret;
 
 	// Valid bank?
@@ -242,15 +242,15 @@ int buttons_request_file(Buttons *buttons, char *title, char *buffer, char *def,
 	char *path, *file = 0;
 	short ret;
 
-	// Allocate path
-	if (!(path = AllocVec(300, MEMF_CLEAR)))
+	// Allocate path (256 bytes drawer + 256 bytes filename)
+	if (!(path = AllocVec(512, MEMF_CLEAR)))
 		return 0;
 
 	// Get current path
 	if (buffer[0])
-		strcpy(path, buffer);
+		stccpy(path, buffer, 256);
 	else if (def)
-		strcpy(path, def);
+		stccpy(path, def, 256);
 
 	// Get file pointer
 	if (*path)
@@ -258,7 +258,7 @@ int buttons_request_file(Buttons *buttons, char *title, char *buffer, char *def,
 		file = FilePart(path);
 		if (file && file > path)
 		{
-			strcpy(path + 256, file);
+			stccpy(path + 256, file, 256);
 			*file = 0;
 			file = path + 256;
 		}
@@ -287,7 +287,7 @@ int buttons_request_file(Buttons *buttons, char *title, char *buffer, char *def,
 								TAG_END)))
 	{
 		// Build path
-		strcpy(buffer, ((struct FileRequester *)buttons->filereq)->fr_Drawer);
+		stccpy(buffer, ((struct FileRequester *)buttons->filereq)->fr_Drawer, 256);
 		AddPart(buffer, ((struct FileRequester *)buttons->filereq)->fr_File, 256);
 	}
 

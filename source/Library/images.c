@@ -312,8 +312,8 @@ short LIBFUNC L_RenderImage(REG(a0, struct RastPort *rp),
 	short width = 0, height = 0, mask_depth;
 	short ret = 1;
 
-	// Invalid image?
-	if (!image)
+	// Invalid image? (pre-OS3.5 NewIcons keep source depth 0 until remapped)
+	if (!image || image->width <= 0 || image->height <= 0 || image->depth < 0 || image->depth > 8)
 		return 0;
 
 	// Get state
@@ -393,6 +393,11 @@ short LIBFUNC L_RenderImage(REG(a0, struct RastPort *rp),
 	{
 		// Get depth
 		depth = image->remap_depth;
+		if (depth <= 0 || depth > 8)
+		{
+			L_FreeSemaphore(&image->lock);
+			return 0;
+		}
 		mask_depth = depth;
 
 		// Got remapped image?
@@ -438,8 +443,14 @@ short LIBFUNC L_RenderImage(REG(a0, struct RastPort *rp),
 	// Otherwise
 	else
 	{
+		if (depth <= 0 || depth > 8)
+		{
+			L_FreeSemaphore(&image->lock);
+			return 0;
+		}
+
 		// Set plane pointers in bitmap
-		for (plane = 0; plane < depth; plane++)
+		for (plane = 0; plane < depth && plane < 8; plane++)
 			bitmap.Planes[plane] = (PLANEPTR)image->planes[state][plane];
 		for (; plane < bitmap.Depth; plane++)
 			bitmap.Planes[plane] = 0;
@@ -861,7 +872,8 @@ Image_Data *read_image(char *name, OpenImageInfo *info)
 						image = obj->do_Gadget.GadgetRender;
 
 						// Allocate fake image data
-						if ((data = new_image(image->Width, image->Height, image->Depth)))
+						if (image && image->Width > 0 && image->Height > 0 && image->Depth > 0 && image->Depth <= 8 &&
+							(data = new_image(image->Width, image->Height, image->Depth)))
 						{
 							// Store icon pointer
 							data->new_diskobj = (struct NewDiskObject *)obj;
@@ -937,7 +949,8 @@ Image_Data *read_image(char *name, OpenImageInfo *info)
 					image = (struct Image *)obj->do_Gadget.GadgetRender;
 
 					// Allocate image data
-					if ((data = new_image(image->Width, image->Height, image->Depth)))
+					if (image && image->Width > 0 && image->Height > 0 && image->Depth > 0 && image->Depth <= 8 &&
+						(data = new_image(image->Width, image->Height, image->Depth)))
 					{
 						// Calculate plane size
 						planesize = ((image->Width + 15) >> 4) * image->Height;
@@ -1005,15 +1018,15 @@ Image_Data *read_image(char *name, OpenImageInfo *info)
 						  info->oi_Depth,
 						  ILBMF_GET_PLANES | ILBMF_ANIM_ONE_ONLY);
 
-	// Try to read it as ILBM
+	// Try to read it as ILBM (Image_Data supports up to 8 planes)
 	else
-		ilbm = L_ReadILBM(name, ILBMF_GET_PLANES | ILBMF_ANIM_ONE_ONLY);
+		ilbm = L_ReadILBM(name, ILBMF_GET_PLANES | ILBMF_ANIM_ONE_ONLY | ILBMF_NO_24BIT);
 
 	// Got ILBM handle?
 	if (ilbm)
 	{
 		// Did we get planes successfully?
-		if (ilbm->flags & ILBMF_GOT_PLANES)
+		if ((ilbm->flags & ILBMF_GOT_PLANES) && ilbm->header.nPlanes > 0 && ilbm->header.nPlanes <= 8)
 		{
 			// Allocate new image data
 			if ((data = new_image(ilbm->header.w, ilbm->header.h, ilbm->header.nPlanes)))
@@ -1036,7 +1049,7 @@ Image_Data *read_image(char *name, OpenImageInfo *info)
 				}
 
 				// Do we have an animation frame?
-				if (ilbm->flags & ILBMF_IS_ANIM_BRUSH && ilbm->anim->frame_count > 0)
+				if (ilbm->flags & ILBMF_IS_ANIM_BRUSH && ilbm->anim && ilbm->anim->frame_count > 0 && ilbm->anim->current)
 				{
 					long planesize;
 
@@ -1323,7 +1336,7 @@ void free_image(Image_Data *image)
 				// Primary plane?
 				if (image->planes[b] && image->planes[b][0])
 				{
-					for (a = 0; a < image->depth; a++)
+					for (a = 0; a < image->depth && a < 8; a++)
 					{
 						// For ILBM only free what FreeILBM would leave behind
 						if (b == 1 || !(image->flags & IMAGEF_ILBM))
@@ -1405,6 +1418,9 @@ BOOL copy_icon_image(struct Image *image, Image_Data *data, short state)
 	short plane;
 	long planesize;
 	BOOL in_chip = 0;
+
+	if (!image || image->Width <= 0 || image->Height <= 0 || image->Depth <= 0 || image->Depth > 8)
+		return FALSE;
 
 	// Calculate plane size
 	planesize = ((image->Width + 15) >> 4) * image->Height;
@@ -1714,7 +1730,8 @@ BOOL LIBFUNC L_RemapImage(REG(a0, Image_Data *image), REG(a1, struct Screen *scr
 	}
 
 	// Must have valid palette
-	if (!(palette = L_GetImagePalette(image)))
+	if (!(palette = L_GetImagePalette(image)) || image->width <= 0 || image->height <= 0 || image->depth <= 0 ||
+		image->depth > 8)
 		return 0;
 
 	// Not allowed to remap?
@@ -1779,6 +1796,7 @@ BOOL LIBFUNC L_RemapImage(REG(a0, Image_Data *image), REG(a1, struct Screen *scr
 	{
 		// Unlock image
 		L_FreeSemaphore(&image->lock);
+		FreeVec(pen_lookup);
 		return 1;
 	}
 

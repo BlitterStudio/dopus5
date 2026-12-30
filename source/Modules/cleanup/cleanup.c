@@ -73,20 +73,35 @@ int LIBFUNC L_Module_Entry(REG(a0, struct List *files),
 			while ((id = IFFNextChunk(iff, 0)))
 			{
 				struct Node *entry;
+				long chunk_size;
+				long min_size;
 
 				// Valid chunk?
-				if (id != ID_POSI && id != ID_LOUT && id != ID_ICON && id != ID_STRT)
+				if (id == ID_POSI)
+					min_size = (long)(sizeof(position_rec) - sizeof(struct Node));
+				else if (id == ID_LOUT || id == ID_ICON)
+					min_size = (long)(sizeof(leftout_record) - sizeof(struct Node));
+				else
 					continue;
 
-				// Allocate record
-				if (!(entry = AllocMemH(memory, IFFChunkSize(iff) + sizeof(struct Node))))
+				chunk_size = IFFChunkSize(iff);
+				if (chunk_size < min_size || chunk_size >= 0x7fff0000L)
+					continue;
+
+				// Allocate record (extra byte guarantees NUL-terminated name)
+				if (!(entry = AllocMemH(memory, (ULONG)chunk_size + sizeof(struct Node) + 1)))
 				{
 					ok = 0;
 					break;
 				}
 
 				// Read chunk data
-				IFFReadChunkBytes(iff, (APTR)(entry + 1), -1);
+				if (IFFReadChunkBytes(iff, (APTR)(entry + 1), chunk_size) != chunk_size)
+				{
+					FreeMemH(entry);
+					continue;
+				}
+				((char *)(entry + 1))[chunk_size] = 0;
 
 				// Set type and name pointer
 				if (id == ID_POSI)

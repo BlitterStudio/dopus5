@@ -501,6 +501,7 @@ static BOOL copy_scan_resident_version(char *name, short *version, short *revisi
 	while ((size = Read(file, buffer, VERSION_BUFFER_SIZE)) > -1)
 	{
 		short extra = 0;
+		short read_len = size;
 
 		if (size == 0)
 		{
@@ -538,20 +539,42 @@ static BOOL copy_scan_resident_version(char *name, short *version, short *revisi
 				else if (verflags & VERSIONF_GOT_EXE &&
 						 (word_read == VERSION_HEADER_CODE || word_read == VERSION_HEADER_DATA) && !headerstart)
 				{
-					verflags |= VERSIONF_GOT_HEADER;
-					headerstart = ((wordcount - 1) << 1) + 6;
-					CopyMem((char *)(buffer + pos + 1), (char *)&headerlength, sizeof(headerlength));
-					++headerlength;
-					headerlength <<= 1;
+					// On-disk hunk header length is a 32-bit big-endian longword
+					if (pos + 4 < read_len)
+					{
+						verflags |= VERSIONF_GOT_HEADER;
+						headerstart = ((wordcount - 1) << 1) + 6;
+						headerlength = ((unsigned long)(unsigned char)buffer[pos + 1] << 24) |
+									   ((unsigned long)(unsigned char)buffer[pos + 2] << 16) |
+									   ((unsigned long)(unsigned char)buffer[pos + 3] << 8) |
+									   ((unsigned long)(unsigned char)buffer[pos + 4]);
+						++headerlength;
+						headerlength <<= 1;
+					}
+					else
+						verflags |= VERSIONF_FAIL;
 				}
 				else if (verflags & VERSIONF_GOT_EXE && verflags & VERSIONF_GOT_HEADER &&
 						 word_read == VERSION_MATCHWORD)
 				{
-					struct Resident res;
-
-					CopyMem((char *)(buffer + pos - 1), (char *)&res, sizeof(struct Resident));
-					matchpos = ((long)res.rt_IdString) + headerstart - 1;
-					verflags |= VERSIONF_MATCH | VERSIONF_FAIL;
+					// On-disk m68k struct Resident is 26 bytes; rt_IdString is at offset 18 (32-bit BE).
+					if (pos >= 1 && pos + 24 < read_len)
+					{
+						unsigned long id_offset = ((unsigned long)(unsigned char)buffer[pos + 17] << 24) |
+												  ((unsigned long)(unsigned char)buffer[pos + 18] << 16) |
+												  ((unsigned long)(unsigned char)buffer[pos + 19] << 8) |
+												  ((unsigned long)(unsigned char)buffer[pos + 20]);
+						if (id_offset < 0x7fffffffUL && headerstart > 0 &&
+							headerstart < 0x7fffffffUL - id_offset)
+						{
+							matchpos = id_offset + headerstart - 1;
+							verflags |= VERSIONF_MATCH | VERSIONF_FAIL;
+						}
+						else
+							verflags |= VERSIONF_FAIL;
+					}
+					else
+						verflags |= VERSIONF_FAIL;
 				}
 				else if (headerstart)
 				{

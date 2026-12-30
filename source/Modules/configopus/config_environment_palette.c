@@ -567,17 +567,19 @@ BOOL get_palette_file(config_env_data *data, char *name)
 		if (IFFNextChunk(iff, ID_CMAP))
 		{
 			short num, pen;
+			long raw_size;
 			ColorRegister creg[16];
 
 			// Get count
-			num = IFFChunkSize(iff) / sizeof(ColorRegister);
+			raw_size = IFFChunkSize(iff);
+			num = (raw_size > 0) ? (short)(raw_size / (long)sizeof(ColorRegister)) : 0;
 
 			// Check not too many colours
 			if (num > 16)
 				num = 16;
 
 			// Read colours
-			if (IFFReadChunkBytes(iff, creg, num * sizeof(ColorRegister)) == num * sizeof(ColorRegister))
+			if (num > 0 && IFFReadChunkBytes(iff, creg, num * sizeof(ColorRegister)) == num * sizeof(ColorRegister))
 			{
 				// Convert colours
 				for (pen = 0; pen < num; pen++)
