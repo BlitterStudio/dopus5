@@ -200,6 +200,7 @@ BackdropObject *backdrop_leave_out(BackdropInfo *info, char *name, ULONG flags, 
 	BackdropObject *object;
 	struct List *search;
 	char path[262];
+	BOOL show = 0;
 
 	// Lock object
 	if (!(lock = Lock(name, ACCESS_READ)))
@@ -275,9 +276,7 @@ BackdropObject *backdrop_leave_out(BackdropInfo *info, char *name, ULONG flags, 
 			{
 				// Arrange new icon
 				backdrop_place_object(info, object);
-
-				// Show icons
-				backdrop_show_objects(info, BDSF_RECALC);
+				show = 1;
 			}
 		}
 	}
@@ -286,6 +285,10 @@ BackdropObject *backdrop_leave_out(BackdropInfo *info, char *name, ULONG flags, 
 
 	// Unlock backdrop list
 	unlock_listlock(&info->objects);
+
+	// Show icons, now that the list is unlocked
+	if (show)
+		backdrop_show_objects(info, BDSF_RECALC);
 
 	return object;
 }
@@ -431,9 +434,6 @@ void backdrop_putaway(BackdropInfo *info, BackdropObject *only_one)
 		object = next;
 	}
 
-	// Recalc virtual
-	backdrop_calc_virtual(info);
-
 	// Save leftouts?
 	if (save)
 		SavePositions(&GUI->positions.list, GUI->position_name);
@@ -443,6 +443,9 @@ void backdrop_putaway(BackdropInfo *info, BackdropObject *only_one)
 
 	// Unlock backdrop list
 	unlock_listlock(&info->objects);
+
+	// Recalc virtual, now that the lists are unlocked
+	backdrop_calc_virtual(info);
 }
 
 // Remove a left-out from the list
@@ -576,7 +579,8 @@ void backdrop_add_leftouts(BackdropInfo *info)
 						{
 							snprintf(buf, sizeof(wbl->path), "%s%s", object->name, leftout);
 #if 1
-							backdrop_leave_out(info, buf, BLOF_PERMANENT | BLOF_REFRESH, -1, -1);
+							// The list is locked; backdrop_get_objects() shows everything later
+							backdrop_leave_out(info, buf, BLOF_PERMANENT, -1, -1);
 #else
 							if ((newobject = backdrop_leftout_new(info, buf, 0, BLNF_CUSTOM_LABEL)))
 							{

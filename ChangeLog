@@ -1,3 +1,13 @@
+[dopus5 next] Update icon windows after unlocking their icon list
+Program change; version bump deferred.
+
+- Opus no longer updates the scroll bars and redraws the window while
+  the icon list is locked when you drag icons, leave icons out, put
+  them away or open a program group, or when the desktop folder
+  changes.
+- With Workbench left-outs shown, the desktop is drawn once after they
+  are loaded instead of once for each of them.
+
 [dopus5 next] Fix the scroll area after an icon is deleted
 Program change; version bump deferred.
 

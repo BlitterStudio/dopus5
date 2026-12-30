@@ -985,14 +985,8 @@ void backdrop_read_group_objects(GroupData *group)
 	// Clean up
 	FreeVec(buffer);
 
-	// Lock backdrop list
-	lock_listlock(&group->info->objects, 1);
-
 	// Update virtual size
 	backdrop_calc_virtual(group->info);
-
-	// Unlock backdrop list
-	unlock_listlock(&group->info->objects);
 }
 
 // Check for auto-open groups

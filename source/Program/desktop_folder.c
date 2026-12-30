@@ -176,16 +176,16 @@ short read_desktop_folder(BackdropInfo *info, BOOL show)
 		icon = next;
 	}
 
-	// Show icons?
-	if (show && count > 0)
-		backdrop_show_objects(info, BDSF_RECALC);
-
 	// Restart notification on the desktop
 	GUI->desktop_notify =
 		start_file_notify(environment->env->desktop_location, NOTIFY_DESKTOP_CHANGED, GUI->appmsg_port);
 
 	// Unlock icon list
 	unlock_listlock(&info->objects);
+
+	// Show icons, now that the list is unlocked
+	if (show && count > 0)
+		backdrop_show_objects(info, BDSF_RECALC);
 
 	return count;
 }
