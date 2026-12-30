@@ -110,6 +110,14 @@ class LibraryBinaryParsingGuardTests(unittest.TestCase):
         self.assertIn("image->depth > 8", remap_fn)
         self.assertRegex(remap_fn, r"if \(plane == colours\)\s*\{\s*// Unlock image\s*L_FreeSemaphore\(&image->lock\);\s*FreeVec\(pen_lookup\);")
 
+    def test_render_image_allows_zero_source_depth_when_remapped(self):
+        source = read_source(LIB / "images.c")
+        render_fn = slice_between(source, "short LIBFUNC L_RenderImage", "void LIBFUNC L_GetImageAttrs")
+
+        self.assertIn("image->depth < 0 || image->depth > 8", render_fn)
+        self.assertNotIn("image->depth <= 0 || image->depth > 8", render_fn)
+        self.assertGreaterEqual(render_fn.count("if (depth <= 0 || depth > 8)"), 2)
+
     def test_filetypes_guards_match_chars_seek_wrap_and_short_read(self):
         source = read_source(LIB / "filetypes.c")
         get_match = slice_between(source, "APTR LIBFUNC L_GetMatchHandle", "void LIBFUNC L_FreeMatchHandle")

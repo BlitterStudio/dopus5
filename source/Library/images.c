@@ -312,8 +312,8 @@ short LIBFUNC L_RenderImage(REG(a0, struct RastPort *rp),
 	short width = 0, height = 0, mask_depth;
 	short ret = 1;
 
-	// Invalid image?
-	if (!image || image->width <= 0 || image->height <= 0 || image->depth <= 0 || image->depth > 8)
+	// Invalid image? (pre-OS3.5 NewIcons keep source depth 0 until remapped)
+	if (!image || image->width <= 0 || image->height <= 0 || image->depth < 0 || image->depth > 8)
 		return 0;
 
 	// Get state
@@ -393,6 +393,11 @@ short LIBFUNC L_RenderImage(REG(a0, struct RastPort *rp),
 	{
 		// Get depth
 		depth = image->remap_depth;
+		if (depth <= 0 || depth > 8)
+		{
+			L_FreeSemaphore(&image->lock);
+			return 0;
+		}
 		mask_depth = depth;
 
 		// Got remapped image?
@@ -438,6 +443,12 @@ short LIBFUNC L_RenderImage(REG(a0, struct RastPort *rp),
 	// Otherwise
 	else
 	{
+		if (depth <= 0 || depth > 8)
+		{
+			L_FreeSemaphore(&image->lock);
+			return 0;
+		}
+
 		// Set plane pointers in bitmap
 		for (plane = 0; plane < depth && plane < 8; plane++)
 			bitmap.Planes[plane] = (PLANEPTR)image->planes[state][plane];
