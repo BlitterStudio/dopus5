@@ -1429,9 +1429,88 @@ int LIBFUNC L_BoundsCheckGadget(REG(a0, ObjectList *list), REG(d0, ULONG id), RE
 						Get a message from the window
  ****************************************************************************/
 
+// Find the list under the mouse pointer
+static struct Gadget *_layout_listview_at(struct Window *window, WORD x, WORD y)
+{
+	ObjectList *list;
+	GL_Object *object;
+
+	for (list = OBJLIST(window); list->node.mln_Succ; list = (ObjectList *)list->node.mln_Succ)
+	{
+		for (object = list->firstobject; object; object = object->next)
+		{
+			struct Gadget *gadget;
+
+			// The gadget covers the list, its scroller and the arrows
+			if (object->type == OD_GADGET && object->object_kind == MY_LISTVIEW_KIND && (gadget = GADGET(object)) &&
+				!(gadget->Flags & GFLG_DISABLED) && x >= gadget->LeftEdge && y >= gadget->TopEdge &&
+				x < gadget->LeftEdge + gadget->Width && y < gadget->TopEdge + gadget->Height)
+				return gadget;
+		}
+	}
+
+	return 0;
+}
+
+// Scroll the list under the pointer with the mouse wheel; TRUE if the message was used
+static BOOL _layout_wheel_message(struct IntuiMessage *msg, struct MyLibrary *lib)
+{
+	struct Gadget *gadget;
+	IPTR val = 0;
+	long notches = 0, top, step;
+
+	// Which way did the wheel turn?
+	if (msg->Class == IDCMP_RAWKEY)
+	{
+		if (msg->Code == RAWKEY_WHEEL_UP)
+			notches = -1;
+		else if (msg->Code == RAWKEY_WHEEL_DOWN)
+			notches = 1;
+	}
+#ifdef IDCMP_EXTENDEDMOUSE
+	else if (msg->Class == IDCMP_EXTENDEDMOUSE && msg->Code == IMSGCODE_INTUIWHEELDATA && msg->IAddress)
+		notches = ((struct IntuiWheelData *)msg->IAddress)->WheelY;
+#endif
+
+	if (!notches || !(gadget = _layout_listview_at(msg->IDCMPWindow, msg->MouseX, msg->MouseY)))
+		return FALSE;
+
+	// Control goes to an end, shift moves a page, as in a lister
+	if (msg->Qualifier & IEQUALIFIER_CONTROL)
+		top = (notches < 0) ? 0 : 32767;
+	else
+	{
+		if (msg->Qualifier & (IEQUALIFIER_LSHIFT | IEQUALIFIER_RSHIFT))
+		{
+			GetAttr(DLV_Lines, (Object *)gadget, &val);
+			step = (long)val - 1;
+		}
+		else if (!(step = (((struct LibData *)lib->ml_UserData)->flags & LIBDF_WHEEL_LINES_MASK) >>
+						  LIBDF_WHEEL_LINES_SHIFT))
+			step = 3;
+		if (step < 1)
+			step = 1;
+
+		GetAttr(DLV_Top, (Object *)gadget, &val);
+		top = (long)val + notches * step;
+		if (top < 0)
+			top = 0;
+		else if (top > 32767)
+			top = 32767;
+	}
+
+	// The list limits this to its last page
+	SetGadgetAttrs(gadget, msg->IDCMPWindow, 0, DLV_Top, top, TAG_END);
+	return TRUE;
+}
+
 struct IntuiMessage *LIBFUNC L_GetWindowMsg(REG(a0, struct MsgPort *port), REG(a6, struct MyLibrary *lib))
 {
 	struct IntuiMessage *msg;
+
+#if defined(__amigaos4__) || defined(__AROS__)
+	lib = dopuslibbase_global;
+#endif
 
 	// Get message
 	while ((msg = GT_GetIMsg(port)))
@@ -1469,6 +1548,13 @@ struct IntuiMessage *LIBFUNC L_GetWindowMsg(REG(a0, struct MsgPort *port), REG(a
 		// Otherwise
 		else
 		{
+			// Mouse wheel over a list?
+			if (_layout_wheel_message(msg, lib))
+			{
+				GT_ReplyIMsg(msg);
+				continue;
+			}
+
 			// Is it a key message?
 			if (msg->Class == IDCMP_VANILLAKEY || msg->Class == IDCMP_RAWKEY)
 			{

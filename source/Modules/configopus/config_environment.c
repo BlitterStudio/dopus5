@@ -1547,6 +1547,10 @@ unsigned long LIBFUNC L_Config_Environment(REG(a0, Cfg_Environment *env),
 		if (data->config->settings.popup_delay != env->env->settings.popup_delay)
 			change_flags[1] |= CONFIG_CHANGE_POPUP_DELAY;
 
+		// Mouse wheel lines changed?
+		if (data->config->env_wheel_scroll_lines != env->env->env_wheel_scroll_lines)
+			change_flags[1] |= CONFIG_CHANGE_WHEEL_LINES;
+
 		// See if sounds changed
 		{
 			Cfg_SoundEntry *sound;

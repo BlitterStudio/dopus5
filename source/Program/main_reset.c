@@ -376,6 +376,13 @@ void main_handle_reset(ULONG *flags, APTR data)
 		SetPopUpDelay(environment->env->settings.popup_delay);
 	}
 
+	// Mouse wheel lines changed?
+	if (flags[1] & CONFIG_CHANGE_WHEEL_LINES)
+	{
+		// Tell the library
+		SetLibraryFlags(LIBDF_WHEEL_LINES(environment->env->env_wheel_scroll_lines), LIBDF_WHEEL_LINES_MASK);
+	}
+
 	// Sound events changed
 	if (flags[1] & CONFIG_CHANGE_SOUNDS)
 	{

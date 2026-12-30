@@ -683,6 +683,10 @@ typedef VOID ASM (*REF_CALLBACK)(REG(d0, ULONG iclass), REG(a0, APTR window), RE
 #define LIBDF_USING_OS35 (1 << 10)	// gjp
 #define LIBDF_NO_PATCHES (1 << 11)	// No system patches
 
+// Mouse wheel lines per notch, stored in the library flags (0 = not set)
+#define LIBDF_WHEEL_LINES_SHIFT 16
+#define LIBDF_WHEEL_LINES_MASK (0xffUL << LIBDF_WHEEL_LINES_SHIFT)
+
 // REXX stuff
 #define RexxTag_Arg0 (TAG_USER + 0x1)
 #define RexxTag_Arg1 (TAG_USER + 0x2)

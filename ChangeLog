@@ -1,3 +1,16 @@
+[dopus5 next] Keep changed settings on AROS, scroll configuration lists
+Program, library and Configure module change; version bump deferred.
+
+- On AROS, changes to the "default" and "workbench" environments are
+  kept after a restart. Choosing the left or the middle button alone for
+  inline editing, or turning off options such as field titles, real-time
+  scrolling, thin borders or borderless icons, used to bring back the
+  defaults, including the colours of the source and destination listers.
+- The mouse wheel scrolls the list under the pointer in Configure and in
+  other windows with lists. Shift scrolls by a page and Control goes to
+  the first or last entry, as in a lister. The number of lines comes from
+  "Mouse Wheel Scroll Lines" in the environment settings.
+
 [dopus5 next] Fix gray blocks beside some dragged icons
 Program change; version bump deferred.
 

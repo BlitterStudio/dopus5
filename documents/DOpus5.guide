@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.44 (30.12.2026)
+@$VER: Dopus5Guide 58.45 (30.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -4263,8 +4263,9 @@ This enables you to set a few miscellaneous options.
   Mouse Wheel Scroll Lines:
     Sets how many lines a single notch of the mouse wheel scrolls a
     lister.  Icon windows and program groups scroll with the wheel too,
-    where a line is 16 pixels.  Replaces the legacy
-    dopus/WheelScrollLines env variable.
+    where a line is 16 pixels.  Lists in Configure and other Opus windows
+    use the same number of lines when the pointer is over them.
+    Replaces the legacy dopus/WheelScrollLines env variable.
     Minimum value is 1.
 
   Custom Screen Title:
