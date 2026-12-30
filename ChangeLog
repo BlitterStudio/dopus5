@@ -1,3 +1,10 @@
+[dopus5 next] Fix the scroll area after a desktop folder file is deleted
+Program change; version bump deferred.
+
+- When a file is deleted from the desktop folder, the scroll bars of the
+  main window no longer keep room for its icon. They used to change only
+  if a new icon appeared at the same time.
+
 [dopus5 next] Update icon windows after unlocking their icon list
 Program change; version bump deferred.
 
