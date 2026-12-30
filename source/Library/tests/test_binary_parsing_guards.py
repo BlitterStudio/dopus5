@@ -26,6 +26,7 @@ class LibraryBinaryParsingGuardTests(unittest.TestCase):
 
         self.assertIn("if (foo[1] >= 0x7fffffffUL)", func)
         self.assertGreaterEqual(func.count("== -1)"), 3)
+        self.assertLess(func.index("handle->iff_ChunkOK = 0;"), func.index("if (prev_ok)"))
 
     def test_iff_read_chunk_bytes_rejects_invalid_negative_size_and_null_handles(self):
         source = read_source(LIB / "iff.c")
@@ -100,6 +101,7 @@ class LibraryBinaryParsingGuardTests(unittest.TestCase):
         decode_fn = slice_between(source, "static void decode_ilbm_bounded", "void LIBFUNC L_DecodeRLE")
 
         self.assertIn("chunksize > 0 && chunksize <= 32766", read_fn)
+        self.assertIn("(flags & ILBMF_GET_PLANES) && ilbm->header.nPlanes <= 8", read_fn)
         self.assertIn("decode_ilbm_bounded((char *)body,", read_fn)
         self.assertIn("if (chunksize < table_bytes)", read_fn)
         self.assertIn("!IsListEmpty((struct List *)&ilbm->anim->frames)", read_fn)

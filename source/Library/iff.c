@@ -626,29 +626,33 @@ unsigned long LIBFUNC L_IFFNextChunk(REG(a0, IFFHandle *handle), REG(d0, unsigne
 	// Loop until satisfied
 	FOREVER
 	{
+		LONG prev_ok = handle->iff_ChunkOK;
+		LONG prev_pos = handle->iff_ChunkPos;
+		LONG prev_size = handle->iff_ChunkSize;
+
+		// Clear ID before seeking so any failure leaves no stale chunk state
+		handle->iff_Chunk = 0;
+		handle->iff_ChunkSize = 0;
+		handle->iff_ChunkOK = 0;
+		handle->iff_ChunkPos = 0;
+
 		// Got a valid chunk currently?
-		if (handle->iff_ChunkOK)
+		if (prev_ok)
 		{
 			// More to skip?
-			if (handle->iff_ChunkPos < handle->iff_ChunkSize)
+			if (prev_pos < prev_size)
 			{
-				if (iff_Seek(handle, handle->iff_ChunkSize - handle->iff_ChunkPos, OFFSET_CURRENT) == -1)
+				if (iff_Seek(handle, prev_size - prev_pos, OFFSET_CURRENT) == -1)
 					return 0;
 			}
 
 			// Skip null-pad?
-			if (handle->iff_ChunkSize % 2)
+			if (prev_size % 2)
 			{
 				if (iff_Seek(handle, 1, OFFSET_CURRENT) == -1)
 					return 0;
 			}
 		}
-
-		// Clear ID
-		handle->iff_Chunk = 0;
-		handle->iff_ChunkSize = 0;
-		handle->iff_ChunkOK = 0;
-		handle->iff_ChunkPos = 0;
 
 		// Read chunk header
 		{

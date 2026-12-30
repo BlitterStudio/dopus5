@@ -373,20 +373,21 @@ ILBMHandle *LIBFUNC L_ReadILBM(REG(a0, char *name), REG(d0, ULONG flags))
 			}
 		}
 
-		// Wants planes
-		else if (flags & ILBMF_GET_PLANES)
+		// Wants planes (stack-allocated struct BitMap only has 8 Planes slots)
+		else if ((flags & ILBMF_GET_PLANES) && ilbm->header.nPlanes <= 8)
 		{
+			unsigned long planesize = (unsigned long)(((ilbm->header.w + 15) >> 4) << 1) * (unsigned long)ilbm->header.h;
+
 			// Allocate space for plane pointers
-			if ((ilbm->image.planes.planes =
+			if (planesize > 0 && planesize < 0x7fffffffUL &&
+				(ilbm->image.planes.planes =
 					 L_AllocMemH(ilbm->memory, ilbm->header.nPlanes * sizeof(unsigned short *))))
 			{
 				short plane;
 				struct BitMap fake;
-				unsigned long planesize;
 
 				// Initialise fake bitmap
 				InitBitMap(&fake, ilbm->header.nPlanes, ilbm->header.w, ilbm->header.h);
-				planesize = RASSIZE(ilbm->header.w, ilbm->header.h);
 
 				// Small enough for chip?
 				if (planesize * ilbm->header.nPlanes <= 16384)
