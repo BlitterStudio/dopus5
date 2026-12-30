@@ -1,3 +1,106 @@
+[dopus5 next] Group the Environment pages by topic
+Configure module change; version bump deferred.
+
+- The list in Settings > Environment has the same order in every
+  language: display, Lister, desktop and icons, file operations, system.
+  It used to be sorted by the translated names, so the Lister pages were
+  apart in some languages. The window always opens on Display.
+
+[dopus5 next] Fix problems in the icon, theme, format and disk modules
+Module change; version bump deferred.
+
+- Long names, paths and commands no longer overrun memory in the icon,
+  fixicons, themes, diskinfo and format modules.
+- A quote in a file name no longer breaks a saved or converted theme.
+- Icon Information no longer crashes on AROS when the icon of the Ram
+  Disk cannot be loaded.
+
+[dopus5 next] Do not let archives write outside the destination
+xadopus.module change; version bump deferred.
+
+- Files in an archive whose names lead outside the destination drawer,
+  with a device name or "..", are skipped when you extract them.
+- Long names in archives, and long archive names, no longer overrun
+  memory. Drawer and file names of more than 49 characters work.
+- Files opened from an archive are extracted to a drawer of their own in
+  T:, so two files with similar names do not replace each other.
+
+[dopus5 next] Fix FTP listings, address book export and left-out entries
+ftp.module change; version bump deferred.
+
+- Unusual replies and file names from a server no longer crash Opus or
+  break the ARexx commands the module sends.
+- Permissions for group and others are read from Unix listings. They
+  were a copy of the owner's.
+- Files dated with a one-digit hour get the right minutes.
+- Exported address books keep user names, passwords and hosts that
+  contain spaces, quotes or asterisks.
+- Leaving out FTP files and drawers with long or quoted names works.
+
+[dopus5 next] Fix ARexx variables, scripts and results
+Program and library change; version bump deferred.
+
+- "var" and "stem" in lister commands are found with extra spaces
+  before or after them.
+- A command that fails no longer returns a result string together with
+  its error code.
+- Scripts that add commands get valid lister handles on 64-bit AROS.
+- Very long names, values and requester lengths no longer overrun
+  memory. A sound whose path contains a quote is not played.
+
+[dopus5 next] Fix ARexx hangs and crashes
+Program change; version bump deferred.
+
+- "dopus set appicon" no longer leaves the list of AppIcons locked,
+  which could stop later ARexx commands.
+- "lister copy" waits until the entries are copied, and copying a lister
+  onto itself does nothing. It used to empty the lister.
+- "lister reload" keeps the pop-up menu entries of a file.
+- A message to a script that has gone away no longer hangs the sender.
+- "lister request" opens on the screen of Opus and no longer crashes if
+  the lister is closed first.
+- Long paths and theme names no longer overrun memory.
+
+[dopus5 next] Fix menus, listers, dragging and the desktop
+Program and library change; version bump deferred.
+
+- Deep pop-up menus, menus that scroll and menus that cannot open no
+  longer crash or lose messages.
+- Dragging the edge of a column title resizes the column you dragged.
+- Very wide columns and long names in listers no longer overrun memory.
+- A toolbar button held down while the window becomes inactive is
+  released.
+- Dragging works on deeper screens without overrunning memory.
+- Renaming an assign to its own name no longer deletes it.
+- Page Up, Page Down, Home, End and the cursor keys no longer crash in
+  windows without icons or scroll bars.
+- Cancelled drops on the desktop are answered, and a drop on an
+  AppWindow that has just gone away is ignored.
+
+[dopus5 next] Check configuration, picture and icon files when reading
+Program, library and module change; version bump deferred.
+
+- Damaged environments, button banks, filetypes, pictures and position
+  files are refused or cut off instead of crashing Opus.
+- On AROS, large desktop entries are saved without overrunning memory,
+  and running out of memory no longer leaves a truncated environment.
+- The version of a file with a resident structure is read correctly when
+  Opus compares it with the one it would replace, also on AROS.
+
+[dopus5 next] Fix library calls and structures on PPC and AROS
+Program, library and module change; version bump deferred.
+
+- 68k programs on AmigaOS 4 and MorphOS can call SimpleRequest() and
+  SelectionList() in dopus5.library, and get a value from RandomDopus().
+- Semaphores and other internal structures of the library are aligned
+  properly on AmigaOS 4, MorphOS and AROS.
+
+[dopus5 next] Run more tests on every change
+Build-system change.
+
+- The library, program and module tests run in CI, with checks for
+  memory errors, undefined behaviour and data races.
+
 [dopus5 next] Clean Up fills columns on the desktop again
 Program change; version bump deferred.
 
