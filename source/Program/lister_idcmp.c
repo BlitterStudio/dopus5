@@ -1249,7 +1249,7 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 						lister->title_click = -1;
 						break;
 					}
-					num = lister->title_boxes[lister->title_click].tb_ItemNum;
+					num = lister->title_boxes[lister->title_click].tb_Item;
 					if (num < 0 || num >= DISPLAY_LAST)
 					{
 						lister_title_highlight(lister, lister->title_click, -1);
