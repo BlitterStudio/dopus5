@@ -889,8 +889,10 @@ int lst_server_err(struct opusftp_globals *og,
 		if ((str = strchr(errnode->fn_ftp.fi_serverr + 4, '\r')))
 			*str = 0;
 
-		// Include error number or message only?
-		str = errnode->fn_ftp.fi_serverr + (og->og_oc.oc_log_debug ? 0 : 4);
+		// Include error number or message only? TLS errors have no number
+		str = errnode->fn_ftp.fi_serverr;
+		if (!og->og_oc.oc_log_debug && isdigit((unsigned char)*str))
+			str += 4;
 	}
 	else if (default_string)
 		str = GetString(locale, default_string);

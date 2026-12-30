@@ -1,3 +1,14 @@
+[dopus5 next] Fix passive FTP and report failed data connections
+ftp.module change; version bump deferred.
+
+- Passive transfers on AmigaOS 3 use the address from the server's PASV
+  reply. It was garbled, so servers without EPSV that send data from
+  another address did not work.
+- The first FTPConnect ftp://... after Opus starts uses the saved FTP
+  options. It often ignored them, so passive mode was off.
+- A copy says why when the server refuses the data connection. It used
+  to end without copying anything or showing an error.
+
 [dopus5 next] Update FTP transfer progress on a timer
 ftp.module change; version bump deferred.
 
