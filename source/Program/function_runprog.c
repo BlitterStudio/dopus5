@@ -109,10 +109,10 @@ DOPUS_FUNC(function_runprog)
 		else if ((file = Open(entry->name, MODE_OLDFILE)))
 		{
 			char *command, *output, *args;
-			long test;
+			ULONG test = 0;
 
 			// Read first long
-			Read(file, (char *)&test, sizeof(long));
+			Read(file, (char *)&test, sizeof(ULONG));
 			Close(file);
 #ifdef __AROS__
 			test = AROS_BE2LONG(test);

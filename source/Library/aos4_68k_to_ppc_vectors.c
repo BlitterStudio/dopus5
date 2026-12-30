@@ -288,10 +288,10 @@ static short stub_SimpleRequestPPC(uint32 *regarray)
 							   (char *)regarray[9],
 							   (char *)regarray[10],
 							   (char *)regarray[11],
-							   (char *)regarray[12],
-							   (APTR)regarray[13],
-							   (long)regarray[0],
-							   (ULONG)regarray[1]);
+							   (char *)regarray[0],
+							   (APTR)regarray[1],
+							   (long)regarray[2],
+							   (ULONG)regarray[3]);
 }
 STATIC CONST struct EmuTrap stub_SimpleRequest = {TRAPINST, TRAPTYPE, (uint32(*)(uint32 *))stub_SimpleRequestPPC};
 
@@ -310,8 +310,8 @@ static short stub_SelectionListPPC(uint32 *regarray)
 							   (char *)regarray[2],
 							   (char *)regarray[3],
 							   (char *)regarray[4],
-							   (char **)regarray[12],
-							   (ULONG *)regarray[13]);
+							   (char **)regarray[5],
+							   (ULONG *)regarray[6]);
 }
 STATIC CONST struct EmuTrap stub_SelectionList = {TRAPINST, TRAPTYPE, (uint32(*)(uint32 *))stub_SelectionListPPC};
 

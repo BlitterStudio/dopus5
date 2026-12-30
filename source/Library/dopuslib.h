@@ -94,10 +94,6 @@ typedef struct FileInfoBlock64_s
 #define CATCOMP_NUMBERS
 #include "string_data.h"
 
-#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
-	#pragma pack(2)
-#endif
-
 struct MyLibrary
 {
 	struct Library libBase;
@@ -221,10 +217,6 @@ struct LibData
 	struct EmulLibEntry low_mem_handler_trap;
 #endif
 };
-
-#ifndef __amigaos3__
-	#pragma pack()
-#endif
 
 #include "wb.h"
 #include "filetypes.h"
@@ -680,7 +672,7 @@ LIBPROTO(L_BtoCStr, void, REG(a0, BSTR bstr), REG(a1, char *cstr), REG(d0, int l
 
 LIBPROTO(L_Seed, void, REG(d0, int seed));
 
-LIBPROTO(L_RandomDopus, void, REG(d0, int limit));
+LIBPROTO(L_RandomDopus, UWORD, REG(d0, int limit));
 
 // gui.c
 LIBPROTO(L_DrawBox,
