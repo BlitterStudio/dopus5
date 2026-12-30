@@ -65,12 +65,12 @@ BOOL backdrop_cleanup(BackdropInfo *info, short type, UWORD flags)
 	lock_listlock(&info->objects, 1);
 
 	// Default ("Cleanup", type==BSORT_NORM) sorts by current position. The
-	// new row-fill layout walks icons row-major, so when we're going to use
-	// it (i.e. not aligning a selection rect) ask for horizontal weighting
-	// so icons that already shared a row stay together. The legacy align-
-	// in-rect path keeps vertical weighting.
+	// row-fill layout walks icons row-major, so when we're going to use it
+	// (i.e. not on the main desktop, and not aligning a selection rect) ask
+	// for horizontal weighting so icons that already shared a row stay
+	// together. The column-fill paths keep vertical weighting.
 	sort_type = type;
-	if (!align && type == BSORT_NORM)
+	if (!align && type == BSORT_NORM && !(info->flags & BDIF_MAIN_DESKTOP))
 		sort_type = BSORT_HORIZ;
 
 	// Sort objects according to type
@@ -530,16 +530,24 @@ BOOL backdrop_cleanup_objects(BackdropInfo *info, struct Rectangle *rect, UWORD 
 
 	// flags&=~CLEANUPF_CHECK_POS;
 
+	// Main desktop? Fill columns, using the whole window
+	if (!rect && info->flags & BDIF_MAIN_DESKTOP)
+	{
+		rect = &info->size;
+		start_x = CLEANUP_START_X;
+		start_y = CLEANUP_START_Y;
+	}
+
 	// No rectangle supplied?
-	if (!rect)
+	else if (!rect)
 	{
 		short rows = -1;
 
-		// Default cleanup fills rows, sized to the icons in each row and
-		// column. Placing only new icons (CHECK_POS) among icons that
+		// Icon windows and groups fill rows, sized to the icons in each row
+		// and column. Placing only new icons (CHECK_POS) among icons that
 		// already have a position uses the uniform grid, which can step
-		// around them. The legacy column-fill code below is reserved for
-		// the CTRL+CleanUp align-selection-rectangle case.
+		// around them. The column-fill code below is for the main desktop
+		// and the CTRL+CleanUp align-selection-rectangle case.
 		if (!(flags & CLEANUPF_CHECK_POS) || !backdrop_cleanup_positioned(info))
 			rows = backdrop_cleanup_objects_rows(info, flags);
 		if (rows >= 0)

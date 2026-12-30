@@ -1,3 +1,10 @@
+[dopus5 next] Clean Up fills columns on the desktop again
+Program change; version bump deferred.
+
+- Clean Up and Arrange Icons in the main window place the icons in
+  columns from top to bottom, as they did up to 5.100. They used rows
+  since 5.101. Icon windows still use rows (issue #315).
+
 [dopus5 next] Run 68k programs from listers on AROS, fetch SSH libraries
 Program, library, Configure module and build-system change; version bump
 deferred.
