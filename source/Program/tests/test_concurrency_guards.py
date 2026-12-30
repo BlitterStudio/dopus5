@@ -93,6 +93,27 @@ class ProgramConcurrencyGuardTests(unittest.TestCase):
         self.assertLess(notify.index("backdrop_remove_object(info, object);"), recalc)
         self.assertLess(notify.rindex("unlock_listlock(&info->objects);"), recalc)
 
+    def test_scroll_area_is_not_recalculated_with_the_icon_list_locked(self):
+        lock = re.compile(r"(un)?lock_listlock\(&[\w>.-]*objects\b")
+        recalc = re.compile(r"\bbackdrop_(calc_virtual|pos_slider|scroll)\(|\bbackdrop_show_objects\([^;]*BDSF_RECALC")
+        nested = []
+        for path in sorted(PROG.glob("*.c")):
+            depth = 0
+            for number, line in enumerate(path.read_text(encoding="latin-1").splitlines(), 1):
+                line = re.sub(r"//.*", "", line)
+                if line.startswith("}"):
+                    depth = 0
+                match = lock.search(line)
+                if match:
+                    depth = max(0, depth - 1) if match.group(1) else depth + 1
+                elif depth and recalc.search(line):
+                    nested.append(f"{path.name}:{number}")
+        self.assertEqual(nested, [])
+
+        # Called with the list locked, so it must not ask for a refresh
+        leftouts = slice_between(read_source("backdrop_leftout.c"), "void backdrop_add_leftouts(", "BackdropObject *backdrop_create_shortcut(")
+        self.assertNotIn("BLOF_REFRESH", strip_comments(leftouts))
+
     def test_lister_init_unlocks_buffer_list_on_failure(self):
         source = read_source("lister_proc.c")
         init_fn = slice_between(source, "IPC_StartupCode(lister_init", "IPC_EntryCode(lister_code)")
