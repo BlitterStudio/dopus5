@@ -126,11 +126,29 @@ static BOOL XADIsSafeRelativePath(const char *path)
 	return TRUE;
 }
 
-static BOOL XADFormatTempName(char *dest, size_t dest_size, const char *name)
+static ULONG xad_temp_seq = 0;
+
+static ULONG XADNextTempSeq(void)
+{
+	ULONG seq;
+
+	Forbid();
+	seq = ++xad_temp_seq;
+	Permit();
+	return seq;
+}
+
+static BOOL XADFormatTempName(char *dest, size_t dest_size, const char *name, ULONG scope, ULONG seq)
 {
 	const char *base;
 	const char *p;
+	const char *ext = NULL;
+	char prefix[32];
+	size_t prefix_len;
+	size_t stem_budget;
+	size_t ext_len = 0;
 	size_t i = 0;
+	int n;
 
 	if (!dest || dest_size < 4 || !name || !*name)
 		return FALSE;
@@ -147,18 +165,58 @@ static BOOL XADFormatTempName(char *dest, size_t dest_size, const char *name)
 	if (!strcmp(base, ".") || !strcmp(base, ".."))
 		return FALSE;
 
-	dest[i++] = 'T';
-	dest[i++] = ':';
-	while (*base && i < dest_size - 1)
+	n = snprintf(prefix, sizeof(prefix), "T:x%lx_%lx_", (unsigned long)scope, (unsigned long)seq);
+	if (n < 0 || (size_t)n >= sizeof(prefix) || (size_t)n + 1 >= dest_size)
+		return FALSE;
+	prefix_len = (size_t)n;
+
+	while (i < prefix_len)
 	{
-		char ch = *base++;
+		dest[i] = prefix[i];
+		++i;
+	}
+
+	// Preserve a short trailing extension when truncating long filenames
+	for (p = base; *p; ++p)
+	{
+		if (*p == '.')
+			ext = p;
+	}
+	if (ext && ext > base && strlen(ext) <= 16)
+		ext_len = strlen(ext);
+
+	if (ext_len > 0 && prefix_len + ext_len < dest_size - 1)
+		stem_budget = (dest_size - 1) - prefix_len - ext_len;
+	else
+	{
+		ext = NULL;
+		ext_len = 0;
+		stem_budget = (dest_size - 1) - prefix_len;
+	}
+
+	for (p = base; *p && p != ext && (i - prefix_len) < stem_budget; ++p)
+	{
+		char ch = *p;
 
 		if (ch == '/' || ch == ':' || ch == '"' || ch == '\'' || ch == '\r' || ch == '\n')
 			ch = '_';
 		dest[i++] = ch;
 	}
+
+	if (ext)
+	{
+		for (p = ext; *p && i < dest_size - 1; ++p)
+		{
+			char ch = *p;
+
+			if (ch == '/' || ch == ':' || ch == '"' || ch == '\'' || ch == '\r' || ch == '\n')
+				ch = '_';
+			dest[i++] = ch;
+		}
+	}
+
 	dest[i] = 0;
-	return i > 2;
+	return i > prefix_len;
 }
 
 static void XADCopySanitizedArg(char *dest, size_t dest_size, const char *src)
@@ -742,7 +800,11 @@ void _doubleclick(struct xoData *data, char *name, char *qual)
 	}
 	else if ((tf = AllocVec(sizeof(struct TempFile), MEMF_ANY)))
 	{
-		if (!XADFormatTempName(tf->FileName, sizeof(tf->FileName), name))
+		if (!XADFormatTempName(tf->FileName,
+							   sizeof(tf->FileName),
+							   name,
+							   (ULONG)(IPTR)data->listh,
+							   XADNextTempSeq()))
 		{
 			FreeVec(tf);
 			return;
@@ -848,7 +910,11 @@ void _viewcommand(struct xoData *data, char *com, char *name)
 			{
 				char safe_sel[sizeof(tmp->fib.fib_FileName)];
 
-				if (!XADFormatTempName(tf->FileName, sizeof(tf->FileName), tmp->fib.fib_FileName))
+				if (!XADFormatTempName(tf->FileName,
+									   sizeof(tf->FileName),
+									   tmp->fib.fib_FileName,
+									   (ULONG)(IPTR)data->listh,
+									   XADNextTempSeq()))
 				{
 					FreeVec(tf);
 					tmp = tmp->Next;

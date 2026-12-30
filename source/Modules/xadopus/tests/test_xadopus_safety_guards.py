@@ -60,7 +60,8 @@ class XADopusSafetyGuardsTests(unittest.TestCase):
         self.assertIn("XADIsViewCommand(a0)", src)
         self.assertNotIn("strstr(viewcmds, a0)", src)
         self.assertIn("XADIsSafeRelativePath(xfi->xfi_FileName)", src)
-        self.assertIn("XADFormatTempName(tf->FileName, sizeof(tf->FileName),", src)
+        self.assertIn("XADFormatTempName(tf->FileName,", src)
+        self.assertIn("XADNextTempSeq()", src)
         self.assertIn("FreeMemHandle(data.rhand);", src)
 
         self.assertNotIn("sprintf(mess,", prog)
@@ -81,6 +82,7 @@ class XADopusSafetyGuardsTests(unittest.TestCase):
 #include <strings.h>
 
 typedef int BOOL;
+typedef unsigned long ULONG;
 #define TRUE 1
 #define FALSE 0
 #define stricmp strcasecmp
@@ -110,23 +112,34 @@ int main(void) {{
     assert(!XADIsSafeRelativePath("./file"));
     assert(!XADIsSafeRelativePath("dir\\nevil"));
 
-    /* Temp filename bounding & sanitization */
+    /* Temp filename bounding, uniqueness & sanitization */
     char tf[110];
-    assert(XADFormatTempName(tf, sizeof(tf), "dir/sub/foo.txt"));
-    assert(strcmp(tf, "T:foo.txt") == 0);
-    assert(XADFormatTempName(tf, sizeof(tf), "SYS:bad\\"name\\r\\n.txt"));
-    assert(strcmp(tf, "T:bad_name__.txt") == 0);
+    char tf2[110];
+    assert(XADFormatTempName(tf, sizeof(tf), "dir/sub/foo.txt", 0x1234UL, 1UL));
+    assert(strcmp(tf, "T:x1234_1_foo.txt") == 0);
+    assert(XADFormatTempName(tf, sizeof(tf), "SYS:bad\\"name\\r\\n.txt", 0x1234UL, 2UL));
+    assert(strcmp(tf, "T:x1234_2_bad_name__.txt") == 0);
 
+    /* Entries whose sanitized basenames collide must get distinct temp paths */
+    assert(XADFormatTempName(tf, sizeof(tf), "report'1.txt", 0x1234UL, 3UL));
+    assert(XADFormatTempName(tf2, sizeof(tf2), "report_1.txt", 0x1234UL, 4UL));
+    assert(strcmp(tf, tf2) != 0);
+    assert(strcmp(tf, "T:x1234_3_report_1.txt") == 0);
+    assert(strcmp(tf2, "T:x1234_4_report_1.txt") == 0);
+
+    /* Long filename preserves trailing extension and respects buffer bound */
     char longname[300];
-    memset(longname, 'x', sizeof(longname) - 1);
-    longname[sizeof(longname) - 1] = 0;
-    assert(XADFormatTempName(tf, sizeof(tf), longname));
+    memset(longname, 'x', sizeof(longname) - 5);
+    memcpy(longname + sizeof(longname) - 5, ".txt", 5);
+    assert(XADFormatTempName(tf, sizeof(tf), longname, 0x1234UL, 5UL));
     assert(strlen(tf) == sizeof(tf) - 1);
+    assert(strcmp(tf + strlen(tf) - 4, ".txt") == 0);
     assert(tf[0] == 'T' && tf[1] == ':');
-    assert(!XADFormatTempName(tf, sizeof(tf), "dir/"));
-    assert(!XADFormatTempName(tf, sizeof(tf), "."));
-    assert(!XADFormatTempName(tf, sizeof(tf), ".."));
-    assert(!XADFormatTempName(tf, sizeof(tf), "dir/.."));
+    assert(!XADFormatTempName(tf, sizeof(tf), "dir/", 0x1234UL, 6UL));
+    assert(!XADFormatTempName(tf, sizeof(tf), ".", 0x1234UL, 7UL));
+    assert(!XADFormatTempName(tf, sizeof(tf), "..", 0x1234UL, 8UL));
+    assert(!XADFormatTempName(tf, sizeof(tf), "dir/..", 0x1234UL, 9UL));
+    assert(!XADFormatTempName(tf, 10, "a.txt", 0x1234UL, 10UL));
 
     /* Command sanitization & exact view command match */
     char clean[32];
