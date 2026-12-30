@@ -506,6 +506,10 @@ int lister_list(struct opusftp_globals *ogp, struct ftp_node *ftpnode, BOOL redo
 							  (unsigned long)ui->ui_raw_lines,
 							  (unsigned long)ui->ui_entries);
 
+				// Don't try again if the user stopped it
+				if (ftpnode->fn_ftp.fi_aborted)
+					break;
+
 				if (ftpnode->fn_protocol != FTP_PROTOCOL_SFTP && lsresult && !(ftpnode->fn_ftp.fi_flags & FTP_PASSIVE) &&
 						 !(ftpnode->fn_ftp.fi_flags & FTP_NO_PASV))
 				{
