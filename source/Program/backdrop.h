@@ -454,7 +454,7 @@ short backdrop_check_icons_ok(BackdropInfo *info);
 
 BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsigned short flags);
 
-void backdrop_erase_icon(BackdropInfo *info, BackdropObject *object, UWORD flags);
+void backdrop_erase_icon(BackdropInfo *info, BackdropObject *object);
 
 void backdrop_run_build_args(Att_List *list, BackdropInfo *info, BackdropObject *exclude);
 

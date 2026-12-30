@@ -83,6 +83,16 @@ class ProgramConcurrencyGuardTests(unittest.TestCase):
         show_obj = slice_between(render, "void backdrop_show_objects(", "void backdrop_render_object(")
         self.assertLess(show_obj.index("unlock_listlock(&info->objects);"), show_obj.index("backdrop_calc_virtual(info);"))
 
+    def test_erased_icon_is_removed_and_unlocked_before_recalc(self):
+        render = read_source("backdrop_render.c")
+        erase = strip_comments(slice_between(render, "void backdrop_erase_icon(", "void backdrop_draw_icon_ghost("))
+        self.assertNotIn("backdrop_calc_virtual(", erase)
+
+        notify = strip_comments(slice_between(read_source("backdrop_notify.c"), "BOOL backdrop_check_notify("))
+        recalc = notify.index("backdrop_calc_virtual(info);")
+        self.assertLess(notify.index("backdrop_remove_object(info, object);"), recalc)
+        self.assertLess(notify.rindex("unlock_listlock(&info->objects);"), recalc)
+
     def test_lister_init_unlocks_buffer_list_on_failure(self):
         source = read_source("lister_proc.c")
         init_fn = slice_between(source, "IPC_StartupCode(lister_init", "IPC_EntryCode(lister_code)")

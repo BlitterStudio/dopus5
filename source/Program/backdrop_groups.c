@@ -1194,7 +1194,7 @@ void backdrop_remove_group_objects(GroupData *data, BackdropObject *only_one)
 			if (DeleteFile(object->device_name))
 			{
 				// Erase object
-				backdrop_erase_icon(data->info, object, 0);
+				backdrop_erase_icon(data->info, object);
 
 				// Remove and free object
 				backdrop_remove_object(data->info, object);

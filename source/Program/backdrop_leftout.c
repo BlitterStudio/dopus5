@@ -412,7 +412,7 @@ void backdrop_putaway(BackdropInfo *info, BackdropObject *only_one)
 			((only_one && object == only_one) || (!only_one && object->state)))
 		{
 			// Erase object
-			backdrop_erase_icon(info, object, 0);
+			backdrop_erase_icon(info, object);
 
 			// If left-out wasn't temporary, delete from list
 			if (!(object->flags & BDOF_TEMP_LEFTOUT))

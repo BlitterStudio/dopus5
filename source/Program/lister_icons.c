@@ -657,7 +657,7 @@ short backdrop_check_icons_ok(BackdropInfo *info)
 		if (!(object->flags & BDOF_OK))
 		{
 			// Erase object
-			backdrop_erase_icon(info, object, 0);
+			backdrop_erase_icon(info, object);
 
 			// Free object
 			backdrop_remove_object(info, object);

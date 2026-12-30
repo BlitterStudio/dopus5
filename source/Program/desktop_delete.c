@@ -196,7 +196,7 @@ void desktop_delete(IPCData *ipc, BackdropInfo *info, BackdropObject *only_one)
 					if (AssignLock(info->buffer + 2, 0))
 					{
 						// Erase object
-						backdrop_erase_icon(info, object, 0);
+						backdrop_erase_icon(info, object);
 
 						// Remove object
 						backdrop_remove_object(info, object);
@@ -223,7 +223,7 @@ void desktop_delete(IPCData *ipc, BackdropInfo *info, BackdropObject *only_one)
 						command_remove(object->name);
 
 						// Erase object
-						backdrop_erase_icon(info, object, 0);
+						backdrop_erase_icon(info, object);
 
 						// Remove left-out record
 						lock_listlock(&GUI->positions, TRUE);

@@ -331,7 +331,7 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 					if (ret)
 					{
 						// Erase object
-						backdrop_erase_icon(info, object, 0);
+						backdrop_erase_icon(info, object);
 
 						// Store new name
 						if (copy)
@@ -487,7 +487,7 @@ void backdrop_update_disk(BackdropInfo *info, devname_change *change, BOOL show)
 		{
 			// Erase object
 			if (show)
-				backdrop_erase_icon(info, object, 0);
+				backdrop_erase_icon(info, object);
 
 			// Store new name
 			strcpy(object->name, change->new_name);
