@@ -72,9 +72,10 @@ void init_xfer_time(struct update_info *ui)
 #endif
 }
 
+// sprintf() comes from amiga.lib on OS3, where %d reads only 16 bits
 static void time_from_seconds(char *buf, ULONG seconds)
 {
-	int hrs, mins, secs;
+	long hrs, mins, secs;
 
 	hrs = seconds / 3600;
 
@@ -83,9 +84,9 @@ static void time_from_seconds(char *buf, ULONG seconds)
 	secs = seconds % 60;
 
 	if (hrs)
-		sprintf(buf, " %d:%02d:%02d", hrs, mins, secs);
+		sprintf(buf, " %ld:%02ld:%02ld", hrs, mins, secs);
 	else
-		sprintf(buf, " %02d:%02d", mins, secs);
+		sprintf(buf, " %02ld:%02ld", mins, secs);
 }
 /********************************/
 
@@ -596,7 +597,7 @@ int xfer_update(void *update_arg, unsigned int total, unsigned int bytes)
 
 					if (percent)
 					{
-						sprintf(buf, " %d%%", percent);
+						sprintf(buf, " %ld%%", (long)percent);
 						strcat(info_bytes, buf);
 					}
 				}

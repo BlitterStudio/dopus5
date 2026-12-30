@@ -4,8 +4,10 @@ ftp.module change; version bump deferred.
 - Fast FTP and SFTP transfers lose less time to the progress bar. It is
   redrawn at most four times a second instead of after every block of
   data (#294).
-- The percentage shown during FTP and SFTP transfers is right for files
-  over 42 MB.
+- The percentage and times shown during FTP and SFTP transfers are
+  right. On AmigaOS 3 the percentage was always 0 and the times had
+  minutes in place of seconds. On all systems the percentage was wrong
+  for files over 42 MB.
 
 [dopus5 next] Add SFTP to the AROS aarch64 build
 Build-system, ftp.module and release archive change; version bump deferred.
