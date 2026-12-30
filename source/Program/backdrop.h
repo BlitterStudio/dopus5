@@ -284,7 +284,10 @@ void backdrop_free_info(BackdropInfo *);
 void backdrop_free_list(BackdropInfo *);
 void backdrop_remove_object(BackdropInfo *, BackdropObject *);
 void backdrop_scroll_objects(BackdropInfo *, short, short);
+struct Window *backdrop_scroll_objects_locked(BackdropInfo *, short, short);
+void backdrop_finish_scroll_damage(BackdropInfo *, struct Window *);
 void backdrop_show_objects(BackdropInfo *, UWORD);
+BOOL backdrop_show_objects_locked(BackdropInfo *, UWORD);
 void backdrop_render_object(BackdropInfo *, BackdropObject *, UWORD);
 void backdrop_draw_object(BackdropInfo *, BackdropObject *, UWORD, struct RastPort *, short, short);
 BOOL backdrop_cleanup_objects(BackdropInfo *, struct Rectangle *, UWORD);
@@ -451,7 +454,7 @@ short backdrop_check_icons_ok(BackdropInfo *info);
 
 BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsigned short flags);
 
-void backdrop_erase_icon(BackdropInfo *info, BackdropObject *object, UWORD flags);
+void backdrop_erase_icon(BackdropInfo *info, BackdropObject *object);
 
 void backdrop_run_build_args(Att_List *list, BackdropInfo *info, BackdropObject *exclude);
 

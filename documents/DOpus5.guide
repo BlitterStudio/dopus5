@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.43 (28.12.2026)
+@$VER: Dopus5Guide 58.44 (30.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -1147,6 +1147,8 @@ The dialog has the following gadgets:
 
   Passive Mode (PASV):
     Force passive-mode data connections.  Useful behind NAT.
+    When this is off, Opus still switches to passive mode if the server
+    cannot open an active connection.
 
   Disable Stayin' Alive Pings:
     Suppresses the periodic NOOP keep-alive that DOpus sends to keep

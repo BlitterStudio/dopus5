@@ -682,12 +682,49 @@ void SAVEDS launcher_proc(void)
 				// DOS launch?
 				if (packet->type == LAUNCH_DOS)
 				{
+					BPTR launch_in = packet->in;
+					BPTR launch_out = packet->out;
+
+					// Set the success result, detach in/out handles, and register
+					// wait accounting BEFORE SystemTags() spawns the async child
+					// so launch_exit_code() cannot run first with exit_reply==0,
+					// double-close handles, free packet early, let the caller free
+					// msg before we finish, or underflow launch_count.
+					if (packet->wait)
+					{
+						msg->command = 1;
+						packet->in = 0;
+						packet->out = 0;
+						packet->exit_reply = msg;
+
+						// Lock launch list
+						GetSemaphore(&data->launch_lock, SEMF_EXCLUSIVE, 0);
+
+						// Increment count
+						++data->launch_count;
+
+						// First program? Increment open count so we can't be flushed
+						if (data->launch_count == 1)
+						{
+							++DOpusBase->libBase.lib_OpenCnt;
+#warning D(bug) printf there cause crash on os3 build (and on real, and on emulation on os3/mos). TODO: invistigate and make a proper one
+#ifndef __amigaos3__
+							D(bug("lib_OpenCnt bumped to %d by '%s'\n",
+								  DOpusBase->libBase.lib_OpenCnt,
+								  packet->name));
+#endif
+						}
+
+						// Unlock launch list
+						FreeSemaphore(&data->launch_lock);
+					}
+
 					// Launch program
 					if (SystemTags(packet->name,
 								   SYS_Input,
-								   packet->in,
+								   launch_in,
 								   SYS_Output,
-								   packet->out,
+								   launch_out,
 								   SYS_Asynch,
 								   TRUE,
 								   SYS_UserShell,
@@ -704,46 +741,37 @@ void SAVEDS launcher_proc(void)
 								   packet,
 								   TAG_DONE) != -1)
 					{
-						// Clear input/output pointers
-						packet->in = 0;
-						packet->out = 0;
-
-						// Set success
-						msg->command = 1;
-
-						// Wait for reply?
+						// When waiting, neither packet nor msg may be touched after
+						// SystemTags() succeeds: the child owns both now.
 						if (packet->wait)
-						{
-							// Lock launch list
-							GetSemaphore(&data->launch_lock, SEMF_EXCLUSIVE, 0);
-
-							// Increment count
-							++data->launch_count;
-
-							// First program? Increment open count so we can't be flushed
-							if (data->launch_count == 1)
-							{
-								++DOpusBase->libBase.lib_OpenCnt;
-#warning D(bug) printf there cause crash on os3 build (and on real, and on emulation on os3/mos). TODO: invistigate and make a proper one
-#ifndef __amigaos3__
-								D(bug("lib_OpenCnt bumped to %d by '%s'\n",
-									  DOpusBase->libBase.lib_OpenCnt,
-									  packet->name));
-#endif
-							}
-
-							// Unlock launch list
-							FreeSemaphore(&data->launch_lock);
-
-							// Save reply message
-							packet->exit_reply = msg;
 							msg = 0;
+						else
+						{
+							msg->command = 1;
+
+							// Clear input/output pointers
+							packet->in = 0;
+							packet->out = 0;
 						}
 					}
 
-					// Failed
+					// Failed: restore handles and roll back wait accounting
 					else
+					{
+						if (packet->wait)
+						{
+							packet->in = launch_in;
+							packet->out = launch_out;
+							packet->exit_reply = 0;
+
+							GetSemaphore(&data->launch_lock, SEMF_EXCLUSIVE, 0);
+							if (--data->launch_count == 0)
+								--DOpusBase->libBase.lib_OpenCnt;
+							FreeSemaphore(&data->launch_lock);
+						}
+
 						msg->command = 0;
+					}
 				}
 
 				// Workbench launch
@@ -779,7 +807,7 @@ void SAVEDS launcher_proc(void)
 							msg = 0;
 
 							// Timeout?
-							if (packet->wait == LAUNCH_WAIT_TIMEOUT)
+							if (packet->wait == LAUNCH_WAIT_TIMEOUT && timer)
 							{
 								// Get timeout timer
 								if ((proc->timeout = AllocTimer(UNIT_VBLANK, timer->port)))
@@ -899,7 +927,8 @@ void SAVEDS launcher_proc(void)
 			if (doslist_get(data, &data->dos_list, data->dos_list_memory, DLGF_NOTIFY))
 			{
 				// Restart timer
-				StartTimer(timer, DOSLIST_TIMER, 0);
+				if (timer)
+					StartTimer(timer, DOSLIST_TIMER, 0);
 			}
 		}
 

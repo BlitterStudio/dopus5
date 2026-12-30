@@ -53,7 +53,6 @@ short STDARGS rexx_handler_msg_args(char *handler, DirBuffer *buffer, short flag
 	// Create message packet
 	if (!(msg = CreateRexxMsg(port, 0, GUI->rexx_port_name)))
 	{
-		Permit();
 		FreeVec(desp);
 		return 0;
 	}

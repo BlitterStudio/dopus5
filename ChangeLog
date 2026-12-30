@@ -1,3 +1,117 @@
+[dopus5 next] Fix the scroll area after a desktop folder file is deleted
+Program change; version bump deferred.
+
+- When a file is deleted from the desktop folder, the scroll bars of the
+  main window no longer keep room for its icon. They used to change only
+  if a new icon appeared at the same time.
+
+[dopus5 next] Update icon windows after unlocking their icon list
+Program change; version bump deferred.
+
+- Opus no longer updates the scroll bars and redraws the window while
+  the icon list is locked when you drag icons, leave icons out, put
+  them away or open a program group, or when the desktop folder
+  changes.
+- With Workbench left-outs shown, the desktop is drawn once after they
+  are loaded instead of once for each of them.
+
+[dopus5 next] Fix the scroll area after an icon is deleted
+Program change; version bump deferred.
+
+- When the icon of a file is deleted while its window is open, the
+  scroll bars no longer keep room for it.
+- Opus no longer updates the scroll bars and redraws the window while
+  its icon list is locked in that case.
+
+[dopus5 next] Fix hangs, races and leaks found in a concurrency audit
+Program and library change; version bump deferred.
+
+- Scrolling an icon window while its icons are being updated no longer
+  risks a deadlock between the icon list and the window.
+- A command that Opus starts and waits for can exit at once without
+  closing its files twice or upsetting the count of running programs.
+- An ARexx command sent while RexxMast is not running returns instead
+  of waiting without end, and no longer keeps Opus from quitting.
+- Notifications still queued when a program stops listening are now
+  removed. A sender waiting for a reply to one of them is released.
+- Failing to open a module no longer closes the configopus library by
+  mistake.
+- The DOS patches no longer leak memory when deleting a file fails,
+  and no longer remember a file after it was closed.
+- Opus fails cleanly when it cannot create a message port or timer in
+  the process launcher, IPC and ARexx code.
+
+[dopus5 next] Stop both servers when aborting an FTP to FTP copy
+ftp.module change; version bump deferred.
+
+- Aborting a copy between two FTP servers stops both of them and returns
+  at once. Opus could wait without end when the first server answered
+  the abort with a single reply.
+
+[dopus5 next] Tell the FTP server when an upload was aborted
+ftp.module change; version bump deferred.
+
+- Aborting an upload, or failing to read the local file, tells the FTP
+  server that the file is incomplete. The server used to take the
+  partial file for a complete one.
+- An aborted upload no longer sets the archive bit of the local file.
+
+[dopus5 next] Keep the FTP connection after aborting a download
+ftp.module change; version bump deferred.
+
+- Aborting a download no longer waits for the Network Timeout and loses
+  the connection when the server answers the abort with one reply
+  instead of two.
+
+[dopus5 next] Stop waiting for FTP servers that never connect
+ftp.module change; version bump deferred.
+
+- When an FTP server announces a transfer in active mode but never
+  connects, Opus waits for the Network Timeout and then uses passive
+  mode. It used to wait forever. Abort works during the wait.
+
+[dopus5 next] Copy in passive mode when an FTP server refuses active mode
+ftp.module change; version bump deferred.
+
+- Copying from and to an FTP server switches to passive mode when the
+  server cannot open an active data connection. Reading a directory
+  already did. Opus keeps to passive mode until you disconnect.
+
+[dopus5 next] Fix passive FTP and report failed data connections
+ftp.module change; version bump deferred.
+
+- Passive transfers on AmigaOS 3 use the address from the server's PASV
+  reply. It was garbled, so servers without EPSV that send data from
+  another address did not work.
+- The first FTPConnect ftp://... after Opus starts uses the saved FTP
+  options. It often ignored them, so passive mode was off.
+- A copy says why when the server refuses the data connection. It used
+  to end without copying anything or showing an error.
+
+[dopus5 next] Update FTP transfer progress on a timer
+ftp.module change; version bump deferred.
+
+- Fast FTP and SFTP transfers lose less time to the progress bar. It is
+  redrawn at most four times a second instead of after every block of
+  data (#294).
+- The percentage and times shown during FTP and SFTP transfers are
+  right. On AmigaOS 3 the percentage was always 0 and the times had
+  minutes in place of seconds. On all systems the percentage was wrong
+  for files over 42 MB.
+
+[dopus5 next] Fix wide requesters, password fields and buffer overruns
+Program, library and filetype.module change; version bump deferred.
+
+- A requester whose buttons are too wide for the screen puts them on
+  several rows. It used to stay closed and count as Abort, for example
+  the Polish Replace requester on a screen 640 pixels wide.
+- Typing or inserting text in the middle of a password field keeps the
+  rest of the password. The stored password used to come out wrong.
+- Long paths, names, comments and translated texts are cut to fit. They
+  could overwrite other memory.
+- Fixes memory leaks and accesses to missing data in listers, lists and
+  the icon cache.
+
 [dopus5 next] Add SFTP to the AROS aarch64 build
 Build-system, ftp.module and release archive change; version bump deferred.
 

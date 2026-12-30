@@ -469,7 +469,7 @@ void function_cleanup(FunctionHandle *handle, PathNode *node, BOOL full)
 						if (!backdrop_icon_border((BackdropObject *)entry->entry))
 						{
 							// Erase it
-							backdrop_erase_icon(lister->backdrop_info, (BackdropObject *)entry->entry, 0);
+							backdrop_erase_icon(lister->backdrop_info, (BackdropObject *)entry->entry);
 						}
 
 						// Fix selection count

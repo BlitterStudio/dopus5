@@ -243,7 +243,7 @@ short backdrop_get_devices(BackdropInfo *info)
 			{
 				// Erase object
 				if (object->icon)
-					backdrop_erase_icon(info, object, 0);
+					backdrop_erase_icon(info, object);
 
 				// Remove and free object
 				backdrop_remove_object(info, object);

@@ -985,14 +985,8 @@ void backdrop_read_group_objects(GroupData *group)
 	// Clean up
 	FreeVec(buffer);
 
-	// Lock backdrop list
-	lock_listlock(&group->info->objects, 1);
-
 	// Update virtual size
 	backdrop_calc_virtual(group->info);
-
-	// Unlock backdrop list
-	unlock_listlock(&group->info->objects);
 }
 
 // Check for auto-open groups
@@ -1194,7 +1188,7 @@ void backdrop_remove_group_objects(GroupData *data, BackdropObject *only_one)
 			if (DeleteFile(object->device_name))
 			{
 				// Erase object
-				backdrop_erase_icon(data->info, object, 0);
+				backdrop_erase_icon(data->info, object);
 
 				// Remove and free object
 				backdrop_remove_object(data->info, object);
