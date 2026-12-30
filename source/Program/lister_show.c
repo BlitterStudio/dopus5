@@ -980,7 +980,18 @@ void lister_update_name(Lister *lister)
 		}
 
 		// Get disk info
-		GetDiskInfo(buffer->buf_Path, info);
+		if (!GetDiskInfo(buffer->buf_Path, info))
+		{
+			buffer->buf_TotalDiskSpace = 0;
+			buffer->buf_FreeDiskSpace = 0;
+#ifdef USE_64BIT
+			buffer->buf_TotalDiskSpace64 = 0;
+			buffer->buf_FreeDiskSpace64 = 0;
+#endif
+			buffer->flags &= ~DWF_READONLY;
+		}
+		else
+		{
 
 		// If the filesystem reports id_NumBlocksUsed > id_NumBlocks
 		// (seen on amiberry directory-mounts with inconsistent host
@@ -1024,6 +1035,7 @@ void lister_update_name(Lister *lister)
 			buffer->flags |= DWF_READONLY;
 		else
 			buffer->flags &= ~DWF_READONLY;
+		}
 	}
 
 	// Unlock buffer

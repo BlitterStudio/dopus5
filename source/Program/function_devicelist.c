@@ -365,7 +365,7 @@ DOPUS_FUNC(function_devicelist)
 
 					// Get device process
 					if (!(proc = GetDeviceProc((char *)(node + 1), 0)))
-						return 0;
+						continue;
 
 						// Get current information, check it's valid
 #ifdef __AROS__

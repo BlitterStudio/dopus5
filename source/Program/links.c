@@ -27,6 +27,9 @@ BOOL ReadSoftLinkDopus(BPTR parent, char *path, char *name, SoftLinkInfo *info)
 {
 	BPTR lock = 0;
 	BOOL ok = FALSE;
+#ifndef __amigaos4__
+	struct FileLock *fl;
+#endif
 
 #ifdef __amigaos4__
 	strlcpy(info->sli_Path, path, 256);
@@ -42,7 +45,8 @@ BOOL ReadSoftLinkDopus(BPTR parent, char *path, char *name, SoftLinkInfo *info)
 	}
 
 	// Read soft link
-	if (ReadLink(((struct FileLock *)BADDR(parent))->fl_Task, parent, name, info->sli_Path, 256) > 0)
+	fl = (struct FileLock *)BADDR(parent);
+	if (fl && fl->fl_Task && ReadLink(fl->fl_Task, parent, name, info->sli_Path, 256) > 0)
 #endif
 	{
 		// Unlock path lock if we have one

@@ -63,9 +63,12 @@ void function_read_directory(FunctionHandle *handle, Lister *lister, ULONG side,
 	IPC_Command(lister->ipc, LISTER_CHECK_SPECIAL_BUFFER, side, 0, 0, REPLY_NO_PORT);
 
 	// Get last character of path, strip if it's a /
-	ptr = source_path + strlen(source_path) - 1;
-	if (*ptr == '/')
-		*ptr = 0;
+	if (source_path[0])
+	{
+		ptr = source_path + strlen(source_path) - 1;
+		if (*ptr == '/')
+			*ptr = 0;
+	}
 
 	// Lock path to read
 	if ((lock = Lock(source_path, ACCESS_READ)))
@@ -77,22 +80,23 @@ void function_read_directory(FunctionHandle *handle, Lister *lister, ULONG side,
 		DevNameFromLockDopus(lock, PATH_FULL_DEVICE, 256);
 
 		// Get disk information
-		Info(lock, info);
-
-		// Get dos list pointer and hence disk datestamp
-		if ((doslist = (struct DosList *)BADDR(info->id_VolumeNode)))
+		if (Info(lock, info))
 		{
-			// Get date stamp
-			stamp = doslist->dol_misc.dol_volume.dol_VolumeDate;
-			stamp_ptr = &stamp;
+			// Get dos list pointer and hence disk datestamp
+			if ((doslist = (struct DosList *)BADDR(info->id_VolumeNode)))
+			{
+				// Get date stamp
+				stamp = doslist->dol_misc.dol_volume.dol_VolumeDate;
+				stamp_ptr = &stamp;
 
-			// Get disk type
-			disktype = doslist->dol_misc.dol_volume.dol_DiskType;
+				// Get disk type
+				disktype = doslist->dol_misc.dol_volume.dol_DiskType;
+			}
+
+			// No disktype?
+			if (!disktype)
+				disktype = info->id_DiskType;
 		}
-
-		// No disktype?
-		if (!disktype)
-			disktype = info->id_DiskType;
 	}
 
 	// Couldn't lock
@@ -573,7 +577,7 @@ void network_get_info(NetworkInfo *network,
 			stccpy(network->owner, buffer->owner_name, sizeof(network->owner));
 
 		// Try sending packet
-		else if (buffer->user_info &&
+		else if (proc && proc->dvp_Port && buffer->user_info &&
 				 (DoPkt(proc->dvp_Port, ACTION_UID_TO_USERINFO, owner, (IPTR)buffer->user_info, 0, 0, 0)))
 		{
 			// Store owner for next time
@@ -622,7 +626,7 @@ void network_get_info(NetworkInfo *network,
 			stccpy(network->group, buffer->group_name, sizeof(network->group));
 
 		// Try sending packet
-		else if (buffer->group_info &&
+		else if (proc && proc->dvp_Port && buffer->group_info &&
 				 (DoPkt(proc->dvp_Port, ACTION_GID_TO_GROUPINFO, group, (IPTR)buffer->group_info, 0, 0, 0)))
 		{
 			// Store owner for next time

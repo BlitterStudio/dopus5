@@ -113,9 +113,11 @@ int function_write_script(FunctionHandle *handle, char *script_line, short type)
 		{
 			// Async workbench
 			script_line += 4;
-			WriteBuf(handle->script_file, "run >nil: <nil: ", -1);
+			if (WriteBuf(handle->script_file, "run >nil: <nil: ", -1) < 0)
+				return 0;
 		}
-		WriteBuf(handle->script_file, script_type_intro[type], -1);
+		if (WriteBuf(handle->script_file, script_type_intro[type], -1) < 0)
+			return 0;
 	}
 
 	/*
@@ -125,10 +127,12 @@ int function_write_script(FunctionHandle *handle, char *script_line, short type)
 	*/
 
 	// Write line to script file
-	WriteBuf(handle->script_file, script_line, -1);
+	if (WriteBuf(handle->script_file, script_line, -1) < 0)
+		return 0;
 
 	// Write newline
-	WriteBuf(handle->script_file, "\n", 1);
+	if (WriteBuf(handle->script_file, "\n", 1) < 0)
+		return 0;
 
 	return 1;
 }
@@ -154,8 +158,9 @@ void function_close_script(FunctionHandle *handle, int run_okay)
 			}
 		}
 
-		// Close script
-		CloseBuf(handle->script_file);
+		// Close script; abort launch if flushing failed
+		if (CloseBuf(handle->script_file) < 0)
+			run_okay = 0;
 		handle->script_file = 0;
 
 		// Run function?
@@ -198,21 +203,32 @@ void function_close_script(FunctionHandle *handle, int run_okay)
 					char *ptr;
 
 					// If there's a /SCREEN option, we must insert before it
-					if ((ptr = strstri(handle->work_buffer, "/SCREEN ")))
+					if ((ptr = strstri(handle->work_buffer, "/SCREEN ")) && ptr < handle->work_buffer + 512)
 					{
+						int tail_space = (int)sizeof(handle->work_buffer) - 512;
+
 						// Copy remainder of string to temporary buffer
-						strcpy(handle->work_buffer + 512, ptr);
+						stccpy(handle->work_buffer + 512, ptr, tail_space);
 
-						// Copy close string
-						strcpy(ptr, "/CLOSE/WAIT");
-
-						// Copy /SCREEN back onto end of string
-						strcat(ptr, handle->work_buffer + 512);
+						// Copy close string and /SCREEN tail with bounds check
+						stccpy(ptr, "/CLOSE/WAIT", (int)(handle->work_buffer + 512 - ptr));
+						{
+							int used = strlen(ptr);
+							int avail = (int)(handle->work_buffer + 512 - ptr) - used;
+							if (avail > 1)
+								stccpy(ptr + used, handle->work_buffer + 512, avail);
+						}
 					}
 
 					// Otherwise, just tack it on to the end
 					else
-						strcat(handle->work_buffer, "/CLOSE/WAIT");
+					{
+						int used = strlen(handle->work_buffer);
+						if (used < (int)sizeof(handle->work_buffer) - 1)
+							stccpy(handle->work_buffer + used,
+								   "/CLOSE/WAIT",
+								   (int)sizeof(handle->work_buffer) - used);
+					}
 				}
 
 				// Open window
@@ -307,6 +323,13 @@ void function_close_script(FunctionHandle *handle, int run_okay)
 						DeleteFile(handle->temp_name);
 					}
 				}
+			}
+			else
+			{
+				// Launch failed; clean up temporary files
+				DeleteFile(handle->script_name);
+				if (handle->temp_name[0])
+					DeleteFile(handle->temp_name);
 			}
 		}
 	}

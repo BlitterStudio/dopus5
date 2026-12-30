@@ -519,7 +519,11 @@ BOOL cli_open(CLIData *data)
 	SelectOutput(data->output);
 
 	// Make this the console handler
-	SetConsoleTask(((struct FileHandle *)BADDR(data->output))->fh_Type);
+	{
+		struct FileHandle *fh = (struct FileHandle *)BADDR(data->output);
+		if (fh && fh->fh_Type)
+			SetConsoleTask(fh->fh_Type);
+	}
 
 	// Duplicate output channel for input
 	if (!(data->input = Open("console:", MODE_OLDFILE)))

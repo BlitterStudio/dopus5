@@ -1129,7 +1129,7 @@ int function_build_instruction(FunctionHandle *handle,
 				(ch == FUNC_LAST_PATH) ? (char *)handle->last_filename : (char *)FilePart(handle->last_filename),
 				0,
 				1,
-				(wb_func && entry->type > ENTRY_DEVICE));
+				0);
 			break;
 
 		// All selected paths
@@ -1517,7 +1517,7 @@ int function_build_instruction(FunctionHandle *handle,
 			{
 				// Add value on to function
 				StrConcat(function_buf, handle->work_buffer + 80, max_len);
-				func_pos += len;
+				func_pos = strlen(function_buf);
 			}
 		}
 		break;
@@ -1625,7 +1625,7 @@ int function_add_filename(char *func_string, char *filename1, char *filename2, i
 	}
 
 	// Trailing slash?
-	if (slash && func_string[len - 1] != ':' && func_string[len - 1] != '/')
+	if (slash && len > 0 && func_string[len - 1] != ':' && func_string[len - 1] != '/')
 	{
 		if (len < limit)
 		{

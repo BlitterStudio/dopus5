@@ -95,7 +95,13 @@ int get_path_root(char *path, char *root_name, struct DateStamp *date)
 	}
 	else
 #endif
-		DoPkt(proc->dvp_Port, ACTION_DISK_INFO, (SIPTR)MKBADDR(info), 0, 0, 0, 0);
+	{
+		if (!proc->dvp_Port || !DoPkt(proc->dvp_Port, ACTION_DISK_INFO, (SIPTR)MKBADDR(info), 0, 0, 0, 0))
+		{
+			FreeDeviceProc(proc);
+			return 0;
+		}
+	}
 
 	// Get DOS list pointer
 	if (!(dos = (struct DosList *)BADDR(info->id_VolumeNode)))

@@ -351,7 +351,7 @@ LONG GetDiskInfo(char *device, struct InfoData *info)
 	}
 	else
 #endif
-		res = DoPkt(proc->dvp_Port, ACTION_DISK_INFO, (SIPTR)MKBADDR(info), 0, 0, 0, 0);
+		res = (proc->dvp_Port) ? DoPkt(proc->dvp_Port, ACTION_DISK_INFO, (SIPTR)MKBADDR(info), 0, 0, 0, 0) : 0;
 
 	// Clear "in use" flag to indicate formatting by default
 	info->id_InUse = 0;
@@ -954,13 +954,14 @@ void handle_diskchange(DOpusNotify *notify)
 				{
 					D_S(struct InfoData, info)
 					struct DevProc *proc;
-					long res;
+					long res=0;
 
 					// Get process
 					if (proc=GetDeviceProc(buf,0))
 					{
 						// Send packet to get info
-						res=DoPkt(proc->dvp_Port,ACTION_DISK_INFO,(SIPTR)MKBADDR(info),0,0,0,0);
+						if (proc->dvp_Port)
+							res=DoPkt(proc->dvp_Port,ACTION_DISK_INFO,(SIPTR)MKBADDR(info),0,0,0,0);
 						FreeDeviceProc(proc);
 					}
 

@@ -54,10 +54,6 @@ BOOL function_launch(ULONG command,
 	// Allocate handle
 	if (!(handle = function_new_handle(0, 0)))
 	{
-		// Free handle
-		if (handle)
-			handle->function = function;
-		function_free(handle);
 		return 0;
 	}
 
@@ -326,6 +322,25 @@ void function_free(FunctionHandle *handle)
 	// Valid handle?
 	if (handle)
 	{
+		// Close any script file left open on early exit
+		if (handle->script_file)
+		{
+			CloseBuf(handle->script_file);
+			handle->script_file = 0;
+		}
+
+		// Finish any active directory recursion and restore current dir
+		if (handle->recurse_return != -1 && handle->anchor)
+		{
+			MatchEnd(handle->anchor);
+			handle->recurse_return = -1;
+		}
+		if (handle->recurse_cd)
+		{
+			UnLock(CurrentDir(handle->recurse_cd));
+			handle->recurse_cd = 0;
+		}
+
 		// Free dos objects
 		FreeDosObject(DOS_FIB, handle->s_info);
 		FreeDosObject(DOS_FIB, handle->d_info);
@@ -894,17 +909,34 @@ void function_progress_file(FunctionHandle *handle, long size, long count)
 // File progress
 void function_progress_file64(FunctionHandle *handle, QUAD *size, QUAD *count)
 {
+	QUAD *copy;
+
 	// Got a lister with the progress requester?
 	if (!handle || !handle->progress_lister)
 		return;
 
-	// Setting size?
+	// Copy value onto the heap because IPC_Command(..., 0) is asynchronous;
+	// IPC_Reply frees data_free once the lister process finishes reading it.
 	if (size)
-		IPC_Command(handle->progress_lister->ipc, LISTER_FILE_PROGRESS_TOTAL64, 0, (APTR)size, 0, 0);
+	{
+		if ((copy = AllocVec(sizeof(QUAD), 0)))
+		{
+			*copy = *size;
+			if (!IPC_Command(handle->progress_lister->ipc, LISTER_FILE_PROGRESS_TOTAL64, 0, (APTR)copy, copy, 0))
+				FreeVec(copy);
+		}
+	}
 
 	// Setting count
-	else
-		IPC_Command(handle->progress_lister->ipc, LISTER_FILE_PROGRESS_UPDATE64, 0, (APTR)count, 0, 0);
+	else if (count)
+	{
+		if ((copy = AllocVec(sizeof(QUAD), 0)))
+		{
+			*copy = *count;
+			if (!IPC_Command(handle->progress_lister->ipc, LISTER_FILE_PROGRESS_UPDATE64, 0, (APTR)copy, copy, 0))
+				FreeVec(copy);
+		}
+	}
 }
 
 // Progress information
