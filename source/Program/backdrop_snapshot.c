@@ -206,7 +206,7 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 				lock_listlock(&GUI->positions, TRUE);
 
 				// Look for entry for icon
-				for (left = (leftout_record *)&GUI->positions.list.lh_Head; left->node.ln_Succ;
+				for (left = (leftout_record *)GUI->positions.list.lh_Head; left->node.ln_Succ;
 					 left = (leftout_record *)left->node.ln_Succ)
 				{
 					// Leftout?
@@ -293,7 +293,7 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 				lock_listlock(&GUI->positions, 0);
 
 				// Look for entry for icon
-				for (left = (leftout_record *)&GUI->positions.list.lh_Head; left->node.ln_Succ;
+				for (left = (leftout_record *)GUI->positions.list.lh_Head; left->node.ln_Succ;
 					 left = (leftout_record *)left->node.ln_Succ)
 				{
 					// Leftout?

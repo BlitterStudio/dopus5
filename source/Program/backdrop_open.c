@@ -79,7 +79,10 @@ void backdrop_object_open(BackdropInfo *info,
 		port = WB_AppWindowData((struct AppWindow *)object->misc_data, &msg->da_Msg.am_ID, &msg->da_Msg.am_UserData);
 
 		// Send the message
-		PutMsg(port, (struct Message *)msg);
+		if (port)
+			PutMsg(port, (struct Message *)msg);
+		else
+			FreeAppMessage(msg);
 		return;
 	}
 
@@ -139,12 +142,12 @@ void backdrop_object_open(BackdropInfo *info,
 				}
 			}
 
-			// Unlock lister list
-			unlock_listlock(&GUI->lister_list);
-
-			// Get one?
+			// Check match before unlocking lister list
 			if (!ipc->node.mln_Succ)
 				ipc = 0;
+
+			// Unlock lister list
+			unlock_listlock(&GUI->lister_list);
 		}
 
 		// Open new lister?

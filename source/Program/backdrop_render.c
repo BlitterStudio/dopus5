@@ -1227,8 +1227,10 @@ void backdrop_image_bitmap(BackdropInfo *info, struct Image *image, UWORD *image
 	short depth, plane = 1;
 	long planesize;
 
-	// Get depth
+	// Get depth (clamped to struct BitMap.Planes[8])
 	depth = info->window->WScreen->RastPort.BitMap->Depth;
+	if (depth > 8)
+		depth = 8;
 
 	// Initialise bitmap
 	InitBitMap(bitmap, depth, image->Width, image->Height);
@@ -1255,7 +1257,7 @@ void backdrop_image_bitmap(BackdropInfo *info, struct Image *image, UWORD *image
 		// More than 2 planes?
 		else if (image->Depth > 2)
 		{
-			for (plane = 2; plane < image->Depth; plane++)
+			for (plane = 2; plane < image->Depth && plane < 8; plane++)
 				bitmap->Planes[plane] = (PLANEPTR)(imagedata + planesize * plane);
 		}
 	}

@@ -109,7 +109,7 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 			lsprintf(info->buffer, GetString(&locale, MSG_RENAME_DISK), name);
 
 			// Strip trailing colon for assigns
-			if (name[(ret = (strlen(name) - 1))] == ':')
+			if (*name && name[(ret = (strlen(name) - 1))] == ':')
 				name[ret] = 0;
 
 			// Copy original name
@@ -135,8 +135,8 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 			// Ok to rename?
 			else if (ret != 2)
 			{
-				// Lock backdrop list
-				lock_listlock(&info->objects, 0);
+				// Lock backdrop list exclusively since we modify object names
+				lock_listlock(&info->objects, 1);
 
 				// Is object still valid?>
 				if ((object = find_backdrop_object(info, (BackdropObject *)node->data)))
@@ -151,7 +151,7 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 							if (Rename(object->device_name, name))
 							{
 								// Store new name
-								strcpy(object->device_name, name);
+								stccpy(object->device_name, name, GUI->def_filename_length + 1);
 								ret = 1;
 								copy = 0;
 							}
@@ -183,8 +183,9 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 							// Success?
 							if (ret)
 							{
-								// Delete the old assignment
-								AssignLock(origname, 0);
+								// Delete the old assignment unless renamed to itself
+								if (stricmp(origname, name) != 0)
+									AssignLock(origname, 0);
 							}
 
 							// Otherwise free the lock
@@ -250,14 +251,18 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 						{
 							GroupData *group;
 
-							// Add .infos on
-							strcpy(info->buffer, object->name);
-							strcat(info->buffer, ".info");
-							strcpy(info->buffer + 300, name);
-							strcat(info->buffer + 300, ".info");
+							// Add .infos on without overflowing info->buffer[512]
+							{
+								char *infobuf = AllocVec(528, 0);
 
-							// Rename icon
-							Rename(info->buffer, info->buffer + 300);
+								if (infobuf)
+								{
+									snprintf(infobuf, 264, "%s.info", object->name);
+									snprintf(infobuf + 264, 264, "%s.info", name);
+									Rename(infobuf, infobuf + 264);
+									FreeVec(infobuf);
+								}
+							}
 
 							// Group?
 							if (object->type == BDO_GROUP)
@@ -298,7 +303,7 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 						lock_listlock(&GUI->positions, 0);
 
 						// Look for entry for icon
-						for (left = (leftout_record *)&GUI->positions.list.lh_Head; left->node.ln_Succ;
+						for (left = (leftout_record *)GUI->positions.list.lh_Head; left->node.ln_Succ;
 							 left = (leftout_record *)left->node.ln_Succ)
 						{
 							// Leftout?
@@ -321,7 +326,7 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 						// Store name in icon
 						if (object->flags & BDOF_CUSTOM_LABEL)
 						{
-							strcpy(object->device_name, name);
+							stccpy(object->device_name, name, GUI->def_filename_length + 1);
 							ret = 1;
 							copy = 0;
 						}
@@ -336,9 +341,10 @@ void icon_rename(IPCData *ipc, BackdropInfo *info, BackdropObject *icon)
 						// Store new name
 						if (copy)
 						{
-							strcpy(object->name, name);
 							if (object->flags & BDOF_ASSIGN)
-								strcat(object->name, ":");
+								snprintf(object->name, GUI->def_filename_length + 1, "%s:", name);
+							else
+								stccpy(object->name, name, GUI->def_filename_length + 1);
 						}
 
 						// Show new object

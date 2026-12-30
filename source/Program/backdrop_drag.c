@@ -202,7 +202,7 @@ BOOL backdrop_stop_drag(BackdropInfo *info)
 		// Are we dragging?
 		if (GUI->flags & GUIF_DRAGGING)
 		{
-			ULONG sec, mic, mic1, mic2;
+			ULONG sec, mic;
 
 			// Get stop time
 			CurrentTime(&sec, &mic);
@@ -232,12 +232,9 @@ BOOL backdrop_stop_drag(BackdropInfo *info)
 			// Unlock layer
 			UnlockLayers(&info->window->WScreen->LayerInfo);
 
-			// Get drag time deltas
-			mic1 = (sec * 1000000) + mic;
-			mic2 = (info->drag_sec * 1000000) + info->drag_mic;
-
-			// If drag was less than a fifth of a second, nothing moves
-			if (mic1 < mic2 + 200000)
+			// If drag was less than a fifth of a second, nothing moves (wrap-safe)
+			if (sec < info->drag_sec || (sec == info->drag_sec && mic < info->drag_mic + 200000) ||
+				(sec == info->drag_sec + 1 && info->drag_mic > 800000 && mic < info->drag_mic - 800000))
 				ret = 1;
 		}
 
@@ -399,7 +396,10 @@ void backdrop_drop_object(BackdropInfo *info, BackdropObject *on_object)
 		port = WB_AppWindowData((struct AppWindow *)on_object->misc_data, &msg->da_Msg.am_ID, &msg->da_Msg.am_UserData);
 
 		// Send the message
-		PutMsg(port, (struct Message *)msg);
+		if (port)
+			PutMsg(port, (struct Message *)msg);
+		else
+			FreeAppMessage(msg);
 		FreeVec(buf);
 		return;
 	}
@@ -414,6 +414,7 @@ void backdrop_drop_object(BackdropInfo *info, BackdropObject *on_object)
 	}
 
 	// Go through backdrop list
+	buf[0] = 0;
 	for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
 		 object = (BackdropObject *)object->node.ln_Succ)
 	{
@@ -439,7 +440,7 @@ void backdrop_drop_object(BackdropInfo *info, BackdropObject *on_object)
 	}
 
 	// Didn't get anything?
-	if (!object->node.ln_Succ)
+	if (!object->node.ln_Succ || !buf[0])
 	{
 		DisplayBeep(info->window->WScreen);
 		FreeVec(buf);

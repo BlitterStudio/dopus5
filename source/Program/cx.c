@@ -265,6 +265,8 @@ STATIC void SAVEDS cx_right_button(register CxMsg *cxm, CxObj *co)
 
 			// Get button number and mouse position
 			which = ie->ie_Code - IECODE_LBUTTON;
+			if (which < 0 || which >= 3)
+				return;
 			mousex = IntuitionBase->MouseX;
 			mousey = IntuitionBase->MouseY;
 
@@ -431,7 +433,7 @@ STATIC void SAVEDS cx_right_button(register CxMsg *cxm, CxObj *co)
 											{
 												// If editing mode is not enabled, don't trap middle
 												if (!(environment->env->lister_options & LISTEROPTF_EDIT_MID) ||
-													GUI->flags & LISTERF_VIEW_ICONS ||
+													(lister->flags & LISTERF_VIEW_ICONS) ||
 													(lister->cur_buffer->buf_CustomHandler[0] &&
 													 !(lister->cur_buffer->cust_flags & CUSTF_EDITING)))
 													window = 0;
