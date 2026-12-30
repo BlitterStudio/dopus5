@@ -58,8 +58,10 @@ class LibraryIoDosGuardTests(unittest.TestCase):
         self.assertIn("if (L_FlushBuf(file) < 0)\n\t\t\treturn -1;", seek_buf)
 
         read_line = slice_between(source, "long LIBFUNC L_ReadBufLine(")
-        self.assertIn("while (read_size < size - 1)", read_line)
+        self.assertIn("while (1)", read_line)
+        self.assertIn("if (read_size < size - 1)", read_line)
         self.assertNotIn("while (read_size < size)", read_line)
+        self.assertNotIn("while (read_size < size - 1)", read_line)
 
     def test_diskio_and_devices_validate_fssm_and_bounds(self):
         diskio = read_source("diskio.c")

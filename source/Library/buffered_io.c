@@ -413,8 +413,8 @@ long LIBFUNC L_ReadBufLine(REG(a0, APTR file), REG(a1, char *data), REG(d0, long
 	// Initialise line buffer
 	*data = 0;
 
-	// Read into line buffer, leaving space for trailing NUL
-	while (read_size < size - 1)
+	// Read to end of line, storing characters only while space remains for NUL
+	while (1)
 	{
 		char ch;
 
@@ -430,12 +430,15 @@ long LIBFUNC L_ReadBufLine(REG(a0, APTR file), REG(a1, char *data), REG(d0, long
 		if (ch == '\n')
 			break;
 
-		// Store character in line
-		*(data++) = ch;
-		*data = 0;
+		// Store character in line if room remains for trailing NUL
+		if (read_size < size - 1)
+		{
+			*(data++) = ch;
+			*data = 0;
 
-		// Increment read size
-		++read_size;
+			// Increment read size
+			++read_size;
+		}
 	}
 
 	// Return length

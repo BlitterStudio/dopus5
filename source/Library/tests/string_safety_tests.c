@@ -638,7 +638,7 @@ static long mock_read_buf_line(MockBufFile *f, char *data, long size)
 	if (size < 1)
 		return -1;
 	*data = 0;
-	while (read_size < size - 1)
+	while (1)
 	{
 		char ch;
 		if (f->input_pos >= f->input_len)
@@ -650,9 +650,12 @@ static long mock_read_buf_line(MockBufFile *f, char *data, long size)
 		ch = f->input[f->input_pos++];
 		if (ch == '\n')
 			break;
-		*(data++) = ch;
-		*data = 0;
-		++read_size;
+		if (read_size < size - 1)
+		{
+			*(data++) = ch;
+			*data = 0;
+			++read_size;
+		}
 	}
 	return read_size;
 }
@@ -665,11 +668,25 @@ static void test_buffered_io_bounds_and_short_writes(void)
 	MockBufFile f;
 
 	memset(&f, 0, sizeof(f));
-	f.input = "0123456789\n";
+	f.input = "0123456789\nnext\n";
 	f.input_len = strlen(f.input);
 	assert(mock_read_buf_line(&f, line1, 1) == 0 && strcmp(line1, "") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == -1);
+
+	/* Over-capacity line is truncated while consuming newline so next line reads cleanly */
 	f.input_pos = 0;
 	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "0123") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == -1);
+
+	/* Exact-capacity line (size - 1 chars before '\n') consumes '\n' */
+	f.input = "0123\nnext\n";
+	f.input_len = strlen(f.input);
+	f.input_pos = 0;
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "0123") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(mock_read_buf_line(&f, line5, 5) == -1);
 
 	memset(&f, 0, sizeof(f));
 	f.buffer = wbuf;
