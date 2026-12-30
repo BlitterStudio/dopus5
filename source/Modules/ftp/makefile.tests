@@ -4,7 +4,7 @@
 # Copyright 2023-2026 Dimitris Panokostas
 
 CC ?= cc
-CFLAGS ?= -Wall -Wextra
+CFLAGS ?= -Wall -Wextra -fsanitize=address,undefined
 TEST_BUILD_DIR ?= /tmp/dopus5-ftp-tests
 
 FTP_PARSE_TEST := $(TEST_BUILD_DIR)/ftp_parse_tests

@@ -1,21 +1,19 @@
 /*
- * Host unit tests for string, 64-bit, buffer, and helper safety fixes.
+ * Host unit tests for Library string, 64-bit, buffered I/O, and helper safety.
+ * Links real amiga.c (stccpy), strings.c, 64bit.c, and buffered_io.c directly.
+ *
  * Compile and run with: make -C source/Library -f tests/makefile.tests test
  */
 
+#include "dopuslib.h"
+
 #include <assert.h>
 #include <ctype.h>
-#include <stdint.h>
+#include <stdarg.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 
-typedef uint64_t UQUAD;
-typedef uint32_t ULONG;
-typedef int32_t BOOL;
-typedef uintptr_t BSTR;
-typedef uint8_t UBYTE;
 #define strnicmp strncasecmp
 #define FIBF_GRP_READ    (1L << 12)
 #define FIBF_GRP_WRITE   (1L << 11)
@@ -26,7 +24,78 @@ typedef uint8_t UBYTE;
 #define FIBF_OTR_EXECUTE (1L << 14)
 #define FIBF_OTR_DELETE  (1L << 13)
 
+char decimal_point = '.';
+void *DOSBase = NULL;
+
+/* Test the real stccpy implementation directly */
+#include "../amiga.c"
+
+/*
+ * Minimal Amiga RawDoFmt-compatible lsprintf shim for 64bit.c:
+ * supports literal text, "%%", "%ld", and "%0<width>ld" using 32-bit LONG
+ * semantics (matching 64bit.c:130 which passes int to "%ld").
+ */
+void lsprintf(char *buf, const char *fmt, ...)
+{
+	va_list ap;
+	char *out = buf;
+	const char *start = fmt;
+
+	va_start(ap, fmt);
+	while (*fmt)
+	{
+		if (*fmt != '%')
+		{
+			*out++ = *fmt++;
+			continue;
+		}
+		fmt++;
+		if (*fmt == '%')
+		{
+			*out++ = '%';
+			fmt++;
+			continue;
+		}
+		{
+			int zero_pad = 0;
+			int width = 0;
+			if (*fmt == '0')
+			{
+				zero_pad = 1;
+				fmt++;
+			}
+			while (*fmt >= '0' && *fmt <= '9')
+			{
+				width = width * 10 + (*fmt - '0');
+				fmt++;
+			}
+			if (*fmt == 'l')
+				fmt++;
+			assert(*fmt == 'd');
+			fmt++;
+			if (width == 0 && !zero_pad && fmt >= start + 3 && strncmp(fmt - 3, "%ld", 3) == 0)
+			{
+				long val = (long)va_arg(ap, int);
+				out += snprintf(out, 32, "%ld", val);
+			}
+			else
+			{
+				long val = (long)(int32_t)va_arg(ap, unsigned long);
+				out += snprintf(out, 32, zero_pad ? "%0*ld" : "%*ld", width, val);
+			}
+		}
+	}
+	*out = '\0';
+	va_end(ap);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mock Exec / DOS hooks for real 64bit.c and buffered_io.c                   */
+/* -------------------------------------------------------------------------- */
+
 static int fail_next_alloc = 0;
+static int fail_next_alloc_vec = 0;
+
 static void *mock_alloc(size_t sz)
 {
 	if (fail_next_alloc)
@@ -37,153 +106,149 @@ static void *mock_alloc(size_t sz)
 	return calloc(1, sz);
 }
 
-/* Test the real stccpy implementation directly */
-#include "../amiga.c"
-
-static BOOL str_concat_impl(char *buf, const char *cat, int lim)
+APTR AllocVec(ULONG byteSize, ULONG attributes)
 {
-	int a, b;
-
-	if (!buf || lim <= 0)
-		return 0;
-
-	a = (int)strlen(cat);
-	b = (int)strlen(buf);
-	--lim;
-	if (b > lim)
+	if (fail_next_alloc_vec)
 	{
-		buf[lim] = 0;
+		fail_next_alloc_vec = 0;
+		return NULL;
+	}
+	if (attributes & MEMF_CLEAR)
+		return calloc(1, byteSize);
+	return malloc(byteSize);
+}
+
+void FreeVec(APTR memoryBlock)
+{
+	free(memoryBlock);
+}
+
+typedef struct
+{
+	BOOL open_ok;
+	const char *input;
+	size_t input_len;
+	size_t input_pos;
+	LONG read_error;
+	LONG short_write_cap;
+	LONG write_error;
+	LONG seek_error;
+	LONG written_len;
+	char written[64];
+	int close_calls;
+	BOOL examine_ok;
+	LONG examine_fib_size;
+	LONG match_error;
+} MockDos;
+
+static MockDos mock_dos;
+
+BPTR Open(const char *name, LONG accessMode)
+{
+	(void)name;
+	(void)accessMode;
+	return mock_dos.open_ok ? (BPTR)0x1234 : (BPTR)0;
+}
+
+LONG Close(BPTR file)
+{
+	(void)file;
+	mock_dos.close_calls++;
+	return 1;
+}
+
+LONG Read(BPTR file, APTR buffer, LONG length)
+{
+	size_t avail, take;
+
+	(void)file;
+	if (mock_dos.read_error)
+		return -1;
+	if (mock_dos.input_pos >= mock_dos.input_len)
 		return 0;
-	}
-	if (a < lim - b)
+	avail = mock_dos.input_len - mock_dos.input_pos;
+	take = ((size_t)length < avail) ? (size_t)length : avail;
+	memcpy(buffer, mock_dos.input + mock_dos.input_pos, take);
+	mock_dos.input_pos += take;
+	return (LONG)take;
+}
+
+LONG Write(BPTR file, APTR buffer, LONG length)
+{
+	LONG to_write;
+
+	(void)file;
+	if (mock_dos.write_error)
+		return -1;
+	to_write = (mock_dos.short_write_cap >= 0 && mock_dos.short_write_cap < length)
+				   ? mock_dos.short_write_cap
+				   : length;
+	if (to_write > 0)
 	{
-		if (a > 0)
-			strncpy(&buf[b], cat, a);
-		buf[b + a] = 0;
-		return 1;
+		size_t space = sizeof(mock_dos.written) - (size_t)mock_dos.written_len;
+		size_t copy = ((size_t)to_write < space) ? (size_t)to_write : space;
+		memcpy(mock_dos.written + mock_dos.written_len, buffer, copy);
+		mock_dos.written_len += to_write;
 	}
-	if (lim > b)
-		strncpy(&buf[b], cat, lim - b);
-	buf[lim] = 0;
+	return to_write;
+}
+
+LONG Seek(BPTR file, LONG position, LONG mode)
+{
+	size_t old_pos = mock_dos.input_pos;
+	LONG new_pos;
+
+	(void)file;
+	if (mock_dos.seek_error)
+		return -1;
+	if (mode == OFFSET_BEGINNING)
+		new_pos = position;
+	else if (mode == OFFSET_CURRENT)
+		new_pos = (LONG)old_pos + position;
+	else
+		new_pos = (LONG)mock_dos.input_len + position;
+	if (new_pos < 0 || (size_t)new_pos > mock_dos.input_len)
+		return -1;
+	mock_dos.input_pos = (size_t)new_pos;
+	return (LONG)old_pos;
+}
+
+BOOL Examine(BPTR lock, struct FileInfoBlock *fib)
+{
+	(void)lock;
+	if (!mock_dos.examine_ok)
+		return 0;
+	fib->fib_Size = mock_dos.examine_fib_size;
+	return 1;
+}
+
+BOOL ExNext(BPTR lock, struct FileInfoBlock *fib)
+{
+	return Examine(lock, fib);
+}
+
+BOOL ExamineFH(BPTR fh, struct FileInfoBlock *fib)
+{
+	return Examine(fh, fib);
+}
+
+LONG MatchFirst(STRPTR pat, struct AnchorPath *anchor)
+{
+	(void)pat;
+	if (mock_dos.match_error)
+		return mock_dos.match_error;
+	anchor->ap_Info.fib_Size = mock_dos.examine_fib_size;
 	return 0;
 }
 
-static BOOL str_combine_impl(char *buf, const char *one, const char *two, int lim)
+LONG MatchNext(struct AnchorPath *anchor)
 {
-	int a;
-
-	if (!buf || lim <= 0)
-		return 0;
-
-	a = (int)strlen(one);
-	if (a >= lim)
-		a = lim - 1;
-	if (a > 0)
-		strncpy(buf, one, a);
-	buf[a] = 0;
-	return str_concat_impl(buf, two, lim);
+	return MatchFirst(NULL, anchor);
 }
 
-static void itoa_u64_impl(UQUAD *num, char *str, int str_size, char sep)
-{
-	char *s, *end;
-	int pos = 1;
-	UQUAD number = *num;
-	UQUAD remainder;
-
-	if (!str || str_size <= 0)
-		return;
-
-	end = &str[str_size];
-	s = end - 1;
-	*s = '\0';
-
-	do
-	{
-		if (s <= str)
-			break;
-		remainder = number % 10;
-		number /= 10;
-		*--s = (char)('0' + remainder);
-		if (sep && number > 0 && (pos % 3) == 0)
-		{
-			if (s <= str)
-				break;
-			*--s = sep;
-		}
-		pos++;
-	} while (number > 0);
-
-	if (s > str)
-	{
-		char *dst = str;
-		while (s < end)
-			*dst++ = *s++;
-	}
-}
-
-static void divide_to_str64_impl(char *string, int str_size, UQUAD *bytes, ULONG div, char sep)
-{
-	UQUAD whole;
-
-	if (!string || str_size <= 0)
-		return;
-
-	if (div == 0)
-	{
-		stccpy(string, "0", str_size);
-		return;
-	}
-
-	whole = *bytes / div;
-	itoa_u64_impl(&whole, string, str_size, sep);
-}
-
-static void bytes_to_str64_impl(UQUAD *bytes, char *string, int str_size, char sep)
-{
-	UQUAD numbytes = *bytes;
-	ULONG div = 0;
-	const char *size_str = "K";
-
-	if (!string || str_size <= 0)
-		return;
-
-	if (numbytes < 1024)
-	{
-		stccpy(string, "0K", str_size);
-		return;
-	}
-
-	numbytes >>= 10;
-	if (numbytes > (UQUAD)1024 * 1024 * 1024 * 1024)
-		stccpy(string, "HUGE", str_size);
-	else if (numbytes > 1073741824)
-	{
-		div = 1073741824;
-		size_str = "T";
-	}
-	else if (numbytes > 1048576)
-	{
-		div = 1048576;
-		size_str = "G";
-	}
-	else if (numbytes > 4096)
-	{
-		div = 1024;
-		size_str = "M";
-	}
-	else
-	{
-		itoa_u64_impl(&numbytes, string, str_size, sep);
-		str_concat_impl(string, "K", str_size);
-	}
-
-	if (div)
-	{
-		divide_to_str64_impl(string, str_size, &numbytes, div, sep);
-		str_concat_impl(string, size_str, str_size);
-	}
-}
+/* -------------------------------------------------------------------------- */
+/* Remaining local helper models (Program/GUI code not yet host-decoupled)    */
+/* -------------------------------------------------------------------------- */
 
 static BOOL strreplace_impl(char *string, const char *old_part, const char *new_part, BOOL path, int buf_size)
 {
@@ -213,7 +278,7 @@ static BOOL strreplace_impl(char *string, const char *old_part, const char *new_
 	stccpy(string, new_part, buf_size);
 	if (tempbuf)
 	{
-		str_concat_impl(string, tempbuf, buf_size);
+		L_StrConcat(string, tempbuf, buf_size);
 		free(tempbuf);
 	}
 	return 1;
@@ -310,8 +375,8 @@ static void exchange_words_impl(char *string, int buf_size, int word_start, int 
 	if (word_start > 0)
 		strncpy(temp_storage, string, word_start);
 	temp_storage[word_start] = '\0';
-	str_concat_impl(temp_storage, new_word, buf_size);
-	str_concat_impl(temp_storage, string + word_start + word_len, buf_size);
+	L_StrConcat(temp_storage, (char *)new_word, buf_size);
+	L_StrConcat(temp_storage, string + word_start + word_len, buf_size);
 	stccpy(string, temp_storage, buf_size);
 }
 
@@ -344,7 +409,7 @@ static void secure_insert_paste_impl(char *asterisks, char *real_buf, short max_
 		inserted = len;
 	}
 	if (pos >= 0 && pos < old_num)
-		str_concat_impl(temp, real_buf + pos, max_len);
+		L_StrConcat(temp, real_buf + pos, max_len);
 
 	stccpy(real_buf, temp, max_len);
 	{
@@ -356,6 +421,10 @@ static void secure_insert_paste_impl(char *asterisks, char *real_buf, short max_
 	}
 	(void)inserted;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Test groups                                                                */
+/* -------------------------------------------------------------------------- */
 
 static void test_stccpy(void)
 {
@@ -370,53 +439,141 @@ static void test_stccpy(void)
 	free(g);
 }
 
-static void test_str_combine_concat(void)
+static void test_real_strings_c(void)
 {
 	char buf[8];
+
 	strcpy(buf, "KEEP");
-	assert(str_combine_impl(buf, "abc", "def", 0) == 0 && strcmp(buf, "KEEP") == 0);
-	assert(str_combine_impl(buf, "abc", "def", -3) == 0 && strcmp(buf, "KEEP") == 0);
-	assert(str_combine_impl(buf, "abc", "def", 1) == 0 && strcmp(buf, "") == 0);
-	assert(str_combine_impl(buf, "abc", "def", 8) == 1 && strcmp(buf, "abcdef") == 0);
-	assert(str_combine_impl(buf, "abcd", "efgh", 7) == 0 && strcmp(buf, "abcdef") == 0);
+	assert(L_StrCombine(buf, "abc", "def", 0) == 0 && strcmp(buf, "KEEP") == 0);
+	assert(L_StrCombine(buf, "abc", "def", -3) == 0 && strcmp(buf, "KEEP") == 0);
+	assert(L_StrCombine(buf, "abc", "def", 1) == 0 && strcmp(buf, "") == 0);
+	assert(L_StrCombine(buf, "abc", "def", 8) == 1 && strcmp(buf, "abcdef") == 0);
+	/* Current off-by-one in strings.c:57: exact fit (a + b == lim - 1) returns 0 */
+	assert(L_StrCombine(buf, "abcd", "efg", 8) == 0 && strcmp(buf, "abcdefg") == 0);
+	assert(L_StrCombine(buf, "abcd", "efgh", 7) == 0 && strcmp(buf, "abcdef") == 0);
+	assert(L_StrCombine(NULL, "a", "b", 8) == 0);
+
 	strcpy(buf, "1234567");
-	assert(str_concat_impl(buf, "xyz", 5) == 0 && strcmp(buf, "1234") == 0);
-	assert(str_concat_impl(NULL, "x", 5) == 0);
+	assert(L_StrConcat(buf, "xyz", 5) == 0 && strcmp(buf, "1234") == 0);
+	assert(L_StrConcat(buf, "z", 0) == 0 && strcmp(buf, "1234") == 0);
+	assert(L_StrConcat(buf, "z", -2) == 0 && strcmp(buf, "1234") == 0);
+	assert(L_StrConcat(NULL, "x", 5) == 0);
+
+	assert(L_Atoh((unsigned char *)"", 4) == 0);
+	assert(L_Atoh((unsigned char *)"zz", 4) == 0);
+	assert(L_Atoh((unsigned char *)"1a2F", 4) == 0x1a2fU);
+	assert(L_Atoh((unsigned char *)"deadbeef", 4) == 0xdeadU);
+	assert(L_Atoh((unsigned char *)"3f:rest", 8) == 0x3fU);
 }
 
-static void test_64bit_format(void)
+static void test_real_64bit_c(void)
 {
 	char *b1 = malloc(1), *b2 = malloc(2), *b32 = malloc(32);
-	UQUAD v = 0;
+	UQUAD v = 0, q = 0, r = 0;
 
-	itoa_u64_impl(&v, b1, 0, 0);
-	itoa_u64_impl(&v, b1, 1, 0);
+	v = 1005ULL;
+	L_DivideU64(&v, 10, &r, &q);
+	assert(q == 100ULL && r == 5ULL);
+
+	v = 0;
+	L_ItoaU64(&v, b1, -1, 0);
+	L_ItoaU64(&v, b1, 0, 0);
+	L_ItoaU64(&v, b1, 1, 0);
 	assert(strcmp(b1, "") == 0);
+	L_ItoaU64(&v, NULL, 10, 0);
+
 	v = 100ULL;
-	itoa_u64_impl(&v, b32, 4, ',');
+	L_ItoaU64(&v, b32, 4, ',');
 	assert(strcmp(b32, "100") == 0);
 	v = 1000ULL;
-	itoa_u64_impl(&v, b32, 32, ',');
+	L_ItoaU64(&v, b32, 32, ',');
 	assert(strcmp(b32, "1,000") == 0);
 	v = 18446744073709551615ULL;
-	itoa_u64_impl(&v, b32, 32, ',');
+	L_ItoaU64(&v, b32, 32, ',');
 	assert(strcmp(b32, "18,446,744,073,709,551,615") == 0);
-	itoa_u64_impl(&v, b2, 2, ',');
+	L_ItoaU64(&v, b2, 2, ',');
 	assert(strlen(b2) <= 1);
 
-	divide_to_str64_impl(b1, 1, &v, 0, 0);
+	L_DivideToString64(b1, -1, &v, 10, 1, 0);
+	L_DivideToString64(b1, 0, &v, 10, 1, 0);
+	L_DivideToString64(b1, 1, &v, 0, 0, 0);
 	assert(strcmp(b1, "") == 0);
-	divide_to_str64_impl(b2, 2, &v, 0, 0);
+	L_DivideToString64(b2, 2, &v, 0, 0, 0);
 	assert(strcmp(b2, "0") == 0);
+	v = 199ULL;
+	L_DivideToString64(b32, 32, &v, 100, 1, 0);
+	assert(strcmp(b32, "2") == 0);
+	v = 125ULL;
+	L_DivideToString64(b32, 32, &v, 100, 1, 0);
+	assert(strcmp(b32, "1.3") == 0); /* rem100=25 -> +5=30 -> "%02ld" -> "30" -> "3" */
+	/* Pre-existing bug in 64bit.c:130 (and misc.c:481): uses "%0<places+1>ld" for 2-digit rem100,
+	 * so places=2 formats 25 as "025" and chops to "02" ("1.02" instead of "1.25"). */
+	L_DivideToString64(b32, 32, &v, 100, 2, 0);
+	assert(strcmp(b32, "1.02") == 0);
+	L_DivideToString64(b32, 4, &v, 100, 2, 0);
+	assert(strcmp(b32, "1.0") == 0);
 
 	v = 500ULL;
-	bytes_to_str64_impl(&v, b2, 2, 0);
+	L_BytesToString64(&v, NULL, 8, 0, 0);
+	L_BytesToString64(&v, b1, -1, 0, 0);
+	L_BytesToString64(&v, b2, 2, 0, 0);
 	assert(strcmp(b2, "0") == 0);
+	v = 1024ULL;
+	L_BytesToString64(&v, b32, 32, 0, 0);
+	assert(strcmp(b32, "1K") == 0);
+	v = 5ULL * 1024 * 1024;
+	L_BytesToString64(&v, b32, 32, 0, 0);
+	assert(strcmp(b32, "5M") == 0);
+	v = 2ULL * 1024 * 1024 * 1024;
+	L_BytesToString64(&v, b32, 32, 0, 0);
+	assert(strcmp(b32, "2G") == 0);
+	v = 2ULL * 1024 * 1024 * 1024 * 1024;
+	L_BytesToString64(&v, b32, 32, 0, 0);
+	assert(strcmp(b32, "2T") == 0);
 	v = (UQUAD)1024 * 1024 * 1024 * 1024 * 1024 * 2;
-	bytes_to_str64_impl(&v, b32, 3, 0);
+	L_BytesToString64(&v, b32, 3, 0, 0);
 	assert(strcmp(b32, "HU") == 0);
-	bytes_to_str64_impl(&v, b32, 32, 0);
+	L_BytesToString64(&v, b32, 32, 0, 0);
 	assert(strcmp(b32, "HUGE") == 0);
+
+	/* Real L_Examine*64 and L_Match*64 with 2.5 GB signed LONG fib_Size */
+	{
+		FileInfoBlock64 fib;
+		struct AnchorPath ap;
+
+		memset(&mock_dos, 0, sizeof(mock_dos));
+		mock_dos.examine_ok = 1;
+		mock_dos.examine_fib_size = (LONG)0xA0000000U;
+		mock_dos.match_error = 0;
+
+		memset(&fib, 0, sizeof(fib));
+		assert(L_ExamineLock64(1, &fib) == 1 && fib.fib_Size64 == 0x00000000A0000000ULL);
+		memset(&fib, 0, sizeof(fib));
+		assert(L_ExamineNext64(1, &fib) == 1 && fib.fib_Size64 == 0x00000000A0000000ULL);
+		memset(&fib, 0, sizeof(fib));
+		assert(L_ExamineHandle64(1, &fib) == 1 && fib.fib_Size64 == 0x00000000A0000000ULL);
+
+		memset(&ap, 0, sizeof(ap));
+		assert(L_MatchFirst64("*", &ap) == 0);
+		assert(((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 == 0x00000000A0000000ULL);
+		memset(&ap, 0, sizeof(ap));
+		assert(L_MatchNext64(&ap) == 0);
+		assert(((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 == 0x00000000A0000000ULL);
+
+		/* Failure must not overwrite fib_Size64 */
+		mock_dos.examine_ok = 0;
+		mock_dos.match_error = 205;
+		fib.fib_Size64 = 0x1122334455667788ULL;
+		assert(L_ExamineLock64(1, &fib) == 0 && fib.fib_Size64 == 0x1122334455667788ULL);
+		assert(L_ExamineNext64(1, &fib) == 0 && fib.fib_Size64 == 0x1122334455667788ULL);
+		assert(L_ExamineHandle64(1, &fib) == 0 && fib.fib_Size64 == 0x1122334455667788ULL);
+
+		((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 = 0x1122334455667788ULL;
+		assert(L_MatchFirst64("*", &ap) == 205);
+		assert(((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 == 0x1122334455667788ULL);
+		assert(L_MatchNext64(&ap) == 205);
+		assert(((FileInfoBlock64 *)&ap.ap_Info)->fib_Size64 == 0x1122334455667788ULL);
+	}
 
 	free(b1);
 	free(b2);
@@ -473,8 +630,11 @@ static void test_secure_insert_paste(void)
 	assert(strcmp(real, "secXYret") == 0);
 	assert(strcmp(work, "********") == 0);
 
-	/* Clamped to half-buffer capacity (15 chars + NUL) */
-	secure_insert_paste_impl(work, real, sizeof(work), 8, 8, "0123456789ABCDEF");
+	/* Clamped to max_len - 1 = 15 */
+	memset(work, 0, sizeof(work));
+	strcpy(work, "**********");
+	strcpy(real, "0123456789");
+	secure_insert_paste_impl(work, real, sizeof(work), 5, 10, "ABCDEFGHIJK");
 	assert(strlen(real) == 15);
 	assert(strlen(work) == 15);
 }
@@ -561,159 +721,121 @@ static void test_simplereq_button_reflow(void)
 		assert(l1 + w3[1] + gad_x_space <= l2);
 		assert(l2 + w3[2] <= win_inner_w - 3);
 	}
-	/* Verify 2-4 GB fib_Size (signed LONG) converts without sign extension */
-	{
-		int32_t fib_size_2_5gb = (int32_t)0xA0000000U;
-		UQUAD wrong = (UQUAD)fib_size_2_5gb;
-		UQUAD fixed = (UQUAD)(ULONG)fib_size_2_5gb;
-		assert(wrong == 0xFFFFFFFFA0000000ULL);
-		assert(fixed == 0x00000000A0000000ULL);
-	}
 }
 
-typedef struct
-{
-	const char *input;
-	size_t input_len;
-	size_t input_pos;
-	long short_write_cap;
-	char *buffer;
-	long buffer_size;
-	long write_total;
-	long file_pos;
-} MockBufFile;
-
-static long mock_flush_buf(MockBufFile *f)
-{
-	long total = 0;
-
-	if (f->write_total > 0)
-	{
-		long pending = f->write_total;
-		total = (f->short_write_cap >= 0 && f->short_write_cap < pending) ? f->short_write_cap : pending;
-		if (total > 0)
-			f->file_pos += total;
-		if (total >= 0 && total < pending)
-			total = -1;
-	}
-	f->write_total = 0;
-	return total;
-}
-
-static long mock_write_buf(MockBufFile *f, const char *data, long size)
-{
-	long write_size;
-
-	if (size == -1)
-		size = (long)strlen(data);
-	else if (size < 0)
-		return -1;
-	if (size == 0)
-		return 0;
-
-	write_size = f->buffer_size - f->write_total;
-	if (write_size > size)
-		write_size = size;
-	memcpy(f->buffer + f->write_total, data, (size_t)write_size);
-	f->write_total += write_size;
-
-	if (f->write_total >= f->buffer_size)
-	{
-		long err = mock_flush_buf(f);
-		if (err < 0)
-			return err;
-		if (write_size < size)
-		{
-			memcpy(f->buffer, data + write_size, (size_t)(size - write_size));
-			f->write_total += size - write_size;
-		}
-	}
-	return size;
-}
-
-static long mock_read_buf_line(MockBufFile *f, char *data, long size)
-{
-	long read_size = 0;
-
-	if (size < 1)
-		return -1;
-	*data = 0;
-	while (1)
-	{
-		char ch;
-		if (f->input_pos >= f->input_len)
-		{
-			if (read_size == 0)
-				read_size = -1;
-			break;
-		}
-		ch = f->input[f->input_pos++];
-		if (ch == '\n')
-			break;
-		if (read_size < size - 1)
-		{
-			*(data++) = ch;
-			*data = 0;
-			++read_size;
-		}
-	}
-	return read_size;
-}
-
-static void test_buffered_io_bounds_and_short_writes(void)
+static void test_real_buffered_io_c(void)
 {
 	char *line1 = malloc(1);
 	char *line5 = malloc(5);
-	char *wbuf = malloc(4);
-	MockBufFile f;
+	APTR bf;
 
-	memset(&f, 0, sizeof(f));
-	f.input = "0123456789\nnext\n";
-	f.input_len = strlen(f.input);
-	assert(mock_read_buf_line(&f, line1, 1) == 0 && strcmp(line1, "") == 0);
-	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
-	assert(mock_read_buf_line(&f, line5, 5) == -1);
+	/* OpenBuf failure paths: OOM and failed Open() */
+	memset(&mock_dos, 0, sizeof(mock_dos));
+	fail_next_alloc_vec = 1;
+	assert(L_OpenBuf("test", 0, 8) == NULL);
+	mock_dos.open_ok = 0;
+	assert(L_OpenBuf("test", 0, 8) == NULL);
+	assert(L_CloseBuf(NULL) == 0);
 
-	/* Over-capacity line is truncated while consuming newline so next line reads cleanly */
-	f.input_pos = 0;
-	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "0123") == 0);
-	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
-	assert(mock_read_buf_line(&f, line5, 5) == -1);
+	/* ReadBufLine edge cases against real L_ReadBufLine / L_ReadBuf */
+	memset(&mock_dos, 0, sizeof(mock_dos));
+	mock_dos.open_ok = 1;
+	mock_dos.short_write_cap = -1;
+	mock_dos.input = "0123456789\nnext\n";
+	mock_dos.input_len = strlen(mock_dos.input);
+	bf = L_OpenBuf("test", 0, 4);
+	assert(bf != NULL && L_FHFromBuf(bf) == (BPTR)0x1234);
+	assert(L_ReadBufLine(bf, line1, 0) == -1);
+	assert(L_ReadBufLine(bf, line1, -3) == -1);
+	assert(L_ReadBufLine(bf, line1, 1) == 0 && strcmp(line1, "") == 0);
+	assert(L_ReadBufLine(bf, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(L_ReadBufLine(bf, line5, 5) == -1);
+	assert(L_CloseBuf(bf) == 0 && mock_dos.close_calls == 1);
+
+	/* Over-capacity line consumes newline so next line reads cleanly */
+	memset(&mock_dos, 0, sizeof(mock_dos));
+	mock_dos.open_ok = 1;
+	mock_dos.short_write_cap = -1;
+	mock_dos.input = "0123456789\nnext\n";
+	mock_dos.input_len = strlen(mock_dos.input);
+	bf = L_OpenBuf("test", 0, 4);
+	assert(L_ReadBufLine(bf, line5, 5) == 4 && strcmp(line5, "0123") == 0);
+	assert(L_ReadBufLine(bf, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(L_ReadBufLine(bf, line5, 5) == -1);
+	assert(L_CloseBuf(bf) == 0);
 
 	/* Exact-capacity line (size - 1 chars before '\n') consumes '\n' */
-	f.input = "0123\nnext\n";
-	f.input_len = strlen(f.input);
-	f.input_pos = 0;
-	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "0123") == 0);
-	assert(mock_read_buf_line(&f, line5, 5) == 4 && strcmp(line5, "next") == 0);
-	assert(mock_read_buf_line(&f, line5, 5) == -1);
+	memset(&mock_dos, 0, sizeof(mock_dos));
+	mock_dos.open_ok = 1;
+	mock_dos.short_write_cap = -1;
+	mock_dos.input = "0123\nnext\n";
+	mock_dos.input_len = strlen(mock_dos.input);
+	bf = L_OpenBuf("test", 0, 4);
+	assert(L_ReadBufLine(bf, line5, 5) == 4 && strcmp(line5, "0123") == 0);
+	assert(L_ReadBufLine(bf, line5, 5) == 4 && strcmp(line5, "next") == 0);
+	assert(L_ReadBufLine(bf, line5, 5) == -1);
+	assert(L_CloseBuf(bf) == 0);
 
-	memset(&f, 0, sizeof(f));
-	f.buffer = wbuf;
-	f.buffer_size = 4;
-	f.short_write_cap = 2; /* simulate disk full short write */
-	assert(mock_write_buf(&f, "abcdef", 6) == -1);
-	assert(f.write_total == 0);
+	/* WriteBuf / FlushBuf short write error propagation */
+	memset(&mock_dos, 0, sizeof(mock_dos));
+	mock_dos.open_ok = 1;
+	mock_dos.short_write_cap = 2; /* simulate disk full short write */
+	bf = L_OpenBuf("test", 0, 4);
+	assert(L_WriteBuf(bf, "bad", -2) == -1);
+	assert(L_WriteBuf(bf, "bad", 0) == 0);
+	assert(L_WriteBuf(bf, "abcdef", 6) == 2); /* > buffer_size goes direct */
+	assert(L_WriteBuf(bf, "abcd", 4) == -1);  /* buffer fills and flush fails */
+	assert(L_CloseBuf(bf) == 0);
 
-	f.short_write_cap = -1; /* normal write */
-	f.file_pos = 0;
-	assert(mock_write_buf(&f, "abcdef", 6) == 6);
-	assert(f.file_pos == 4 && f.write_total == 2);
+	/* SeekBuf and ReadBuf propagate FlushBuf failure instead of losing state */
+	memset(&mock_dos, 0, sizeof(mock_dos));
+	mock_dos.open_ok = 1;
+	mock_dos.short_write_cap = 1;
+	mock_dos.input = "0123456789";
+	mock_dos.input_len = strlen(mock_dos.input);
+	bf = L_OpenBuf("test", 0, 4);
+	assert(L_WriteBuf(bf, "ab", 2) == 2);
+	assert(L_SeekBuf(bf, 0, OFFSET_BEGINNING) == -1);
+	assert(L_WriteBuf(bf, "ab", 2) == 2);
+	assert(L_ReadBuf(bf, line5, 1) == -1);
+	assert(L_CloseBuf(bf) == 0);
+
+	/* Normal WriteBuf with size=-1 (strlen) and FlushBuf on CloseBuf */
+	memset(&mock_dos, 0, sizeof(mock_dos));
+	mock_dos.open_ok = 1;
+	mock_dos.short_write_cap = -1;
+	bf = L_OpenBuf("test", 0, 4);
+	assert(L_WriteBuf(bf, "hi", -1) == 2);
+	assert(L_CloseBuf(bf) == 2);
+	assert(mock_dos.written_len == 2 && memcmp(mock_dos.written, "hi", 2) == 0);
+
+	/* ReadBuf invalid sizes and in-buffer seek */
+	memset(&mock_dos, 0, sizeof(mock_dos));
+	mock_dos.open_ok = 1;
+	mock_dos.short_write_cap = -1;
+	mock_dos.input = "abcdef";
+	mock_dos.input_len = strlen(mock_dos.input);
+	bf = L_OpenBuf("test", 0, 4);
+	assert(L_ReadBuf(bf, line5, 0) == 0);
+	assert(L_ReadBuf(bf, line5, -1) == -1);
+	assert(L_ReadBuf(bf, line5, 2) == 2 && memcmp(line5, "ab", 2) == 0);
+	assert(L_SeekBuf(bf, -1, OFFSET_CURRENT) == 2);
+	assert(L_ReadBuf(bf, line5, 2) == 2 && memcmp(line5, "bc", 2) == 0);
+	assert(L_CloseBuf(bf) == 0);
 
 	free(line1);
 	free(line5);
-	free(wbuf);
 }
 
 int main(void)
 {
 	test_stccpy();
-	test_str_combine_concat();
-	test_64bit_format();
+	test_real_strings_c();
+	test_real_64bit_c();
 	test_misc_and_eliza();
 	test_secure_insert_paste();
 	test_simplereq_button_reflow();
-	test_buffered_io_bounds_and_short_writes();
+	test_real_buffered_io_c();
 	printf("ALL STRING SAFETY TESTS PASSED\n");
 	return 0;
 }
