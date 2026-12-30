@@ -876,6 +876,7 @@ void backdrop_calc_virtual_size(BackdropInfo *info, struct Rectangle *rect)
 void backdrop_scroll(BackdropInfo *info, short dx, short dy)
 {
 	short old_x, old_y;
+	BOOL need_pos = FALSE;
 
 	// Lock window
 	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
@@ -940,23 +941,28 @@ void backdrop_scroll(BackdropInfo *info, short dx, short dy)
 
 			// Need to scroll?
 			if (old_x != info->offset_x || old_y != info->offset_y)
-			{
-				backdrop_pos_slider(info, SLIDER_HORZ | SLIDER_VERT);
-			}
+				need_pos = TRUE;
 		}
 	}
 
-	// Unlock window
+	// Unlock window before calling backdrop_pos_slider() to preserve lock ordering
 	FreeSemaphore(&info->window_lock);
+
+	if (need_pos)
+		backdrop_pos_slider(info, SLIDER_HORZ | SLIDER_VERT);
 }
 
 // Position from sliders
 void backdrop_pos_slider(BackdropInfo *info, short which)
 {
 	short old_x, old_y;
+	struct Window *damage_window = NULL;
 	IPTR pos;
 
-	// Lock window
+	// Keep the offset update and raster scroll/redraw in one critical section
+	// using the canonical objects.lock -> window_lock order so a concurrent
+	// renderer cannot draw at the new offsets before ScrollRasterBF() shifts pixels.
+	lock_listlock(&info->objects, 0);
 	GetSemaphore(&info->window_lock, SEMF_EXCLUSIVE, 0);
 
 	// Non-backdrop window open?
@@ -990,22 +996,20 @@ void backdrop_pos_slider(BackdropInfo *info, short which)
 		{
 			// Real-time icon scrolling?
 			if (environment->env->display_options & DISPOPTF_REALTIME_SCROLL)
-			{
-				// Scroll
-				backdrop_scroll_objects(info, info->offset_x - old_x, info->offset_y - old_y);
-			}
+				damage_window = backdrop_scroll_objects_locked(info, info->offset_x - old_x, info->offset_y - old_y);
 
 			// Normal
 			else
-			{
-				// Refresh
-				backdrop_show_objects(info, BDSF_CLEAR);
-			}
+				backdrop_show_objects_locked(info, BDSF_CLEAR);
 		}
 	}
 
-	// Unlock window
+	// Unlock window and backdrop list
 	FreeSemaphore(&info->window_lock);
+	unlock_listlock(&info->objects);
+
+	if (damage_window)
+		backdrop_finish_scroll_damage(info, damage_window);
 }
 
 // Return a lock on an icon

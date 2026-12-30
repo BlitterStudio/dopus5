@@ -1,3 +1,21 @@
+[dopus5 next] Fix hangs, races and leaks found in a concurrency audit
+Program and library change; version bump deferred.
+
+- Scrolling an icon window while its icons are being updated no longer
+  risks a deadlock between the icon list and the window.
+- A command that Opus starts and waits for can exit at once without
+  closing its files twice or upsetting the count of running programs.
+- An ARexx command sent while RexxMast is not running returns instead
+  of waiting without end, and no longer keeps Opus from quitting.
+- Notifications still queued when a program stops listening are now
+  removed. A sender waiting for a reply to one of them is released.
+- Failing to open a module no longer closes the configopus library by
+  mistake.
+- The DOS patches no longer leak memory when deleting a file fails,
+  and no longer remember a file after it was closed.
+- Opus fails cleanly when it cannot create a message port or timer in
+  the process launcher, IPC and ARexx code.
+
 [dopus5 next] Stop both servers when aborting an FTP to FTP copy
 ftp.module change; version bump deferred.
 

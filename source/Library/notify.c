@@ -23,6 +23,10 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopuslib.h"
 
+/* Exec PutMsg() overwrites mn_Node.ln_Type with NT_MESSAGE, so tag
+ * DOpusNotify messages via mn_Node.ln_Name (same pattern as rexx.c). */
+static const char notify_msg_tag[] = "DOpusNotify";
+
 // Add a notify request
 APTR LIBFUNC L_AddNotifyRequest(REG(d0, ULONG type),
 								REG(d1, ULONG userdata),
@@ -86,12 +90,23 @@ void LIBFUNC L_RemoveNotifyRequest(REG(a0, NotifyNode *node), REG(a6, struct MyL
 	{
 		DOpusNotify *next = (DOpusNotify *)msg->dn_Msg.mn_Node.ln_Succ;
 
-		// Notify message?
-		if (msg->dn_Msg.mn_Node.ln_Type == NT_DOPUS_NOTIFY && (node->type & msg->dn_Type))
+		// Notify message belonging to this request?
+		// Exec PutMsg() overwrites mn_Node.ln_Type with NT_MESSAGE, so check
+		// our ln_Name tag as well as NT_DOPUS_NOTIFY.
+		if ((msg->dn_Msg.mn_Node.ln_Type == NT_DOPUS_NOTIFY ||
+			 msg->dn_Msg.mn_Node.ln_Name == (char *)notify_msg_tag) &&
+			msg->dn_Msg.mn_Length >= sizeof(DOpusNotify) &&
+			msg->dn_UserData == node->userdata &&
+			(node->type & msg->dn_Type))
 		{
-			// Remove and free this message
+			// Remove this message
 			Remove((struct Node *)msg);
-			FreeVec(msg);
+
+			// Reply to synchronous senders so they don't hang waiting for a freed message
+			if (msg->dn_Msg.mn_ReplyPort)
+				ReplyMsg((struct Message *)msg);
+			else
+				FreeVec(msg);
 		}
 
 		// Get next
@@ -122,21 +137,31 @@ void LIBFUNC L_SendNotifyMsg(REG(d0, ULONG type),
 	struct MsgPort reply_port;
 	short count = 0;
 
+	BYTE sigbit = -1;
+
 #if defined(__amigaos4__) || defined(__AROS__)
 	libbase = dopuslibbase_global;
 #endif
 
-	// Initialise fake reply port if needed
+	// Initialise temporary reply port if needed
 	if (wait)
 	{
-		// Get current task
-		this_task = FindTask(0);
+		// Allocate a private signal bit to avoid colliding with SIGB_INTUITION
+		if ((sigbit = AllocSignal(-1)) == -1)
+			wait = 0;
+		else
+		{
+			// Get current task
+			this_task = FindTask(0);
 
-		// Fill out port
-		reply_port.mp_Flags = PA_SIGNAL;
-		reply_port.mp_SigBit = SIGB_INTUITION;
-		reply_port.mp_SigTask = this_task;
-		NewList(&reply_port.mp_MsgList);
+			// Fill out port
+			reply_port.mp_Node.ln_Type = NT_MSGPORT;
+			reply_port.mp_Node.ln_Name = NULL;
+			reply_port.mp_Flags = PA_SIGNAL;
+			reply_port.mp_SigBit = (UBYTE)sigbit;
+			reply_port.mp_SigTask = this_task;
+			NewList(&reply_port.mp_MsgList);
+		}
 	}
 
 	// Lock notify list
@@ -165,6 +190,7 @@ void LIBFUNC L_SendNotifyMsg(REG(d0, ULONG type),
 			{
 				// Initialise message
 				msg->dn_Msg.mn_Node.ln_Type = NT_DOPUS_NOTIFY;
+				msg->dn_Msg.mn_Node.ln_Name = (char *)notify_msg_tag;
 				msg->dn_Msg.mn_Length = size;
 				msg->dn_Type = type;
 				msg->dn_Data = data;
@@ -231,6 +257,9 @@ void LIBFUNC L_SendNotifyMsg(REG(d0, ULONG type),
 			}
 		}
 	}
+
+	if (sigbit != -1)
+		FreeSignal(sigbit);
 }
 
 // Change notification flags
@@ -247,6 +276,12 @@ void LIBFUNC L_SetNotifyRequest(REG(a0, NotifyNode *node),
 	if (!node)
 		return;
 
+	// Lock notify list to synchronize with SendNotifyMsg / RemoveNotifyRequest
+	L_GetSemaphore(&((struct LibData *)libbase->ml_UserData)->notify_lock, SEMF_EXCLUSIVE, 0);
+
 	// Set new flag values
 	node->type = (node->type & ~mask) | new_flags;
+
+	// Unlock notify list
+	L_FreeSemaphore(&((struct LibData *)libbase->ml_UserData)->notify_lock);
 }

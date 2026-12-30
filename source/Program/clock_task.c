@@ -1059,7 +1059,12 @@ IPC_EntryCode(clock_proc)
 										last_title_window = active_window;
 									}
 #else
-									SetWindowTitles(IntuitionBase->ActiveWindow, (char *)-1, (char *)GUI->screen_title);
+									{
+										struct Window *win = IntuitionBase->ActiveWindow;
+
+										if (win)
+											SetWindowTitles(win, (char *)-1, (char *)GUI->screen_title);
+									}
 #endif
 #endif
 
@@ -1194,11 +1199,19 @@ void title_error(char *txt, short time)
 	char *copy = 0;
 	IPCData *ipc;
 
-	// Lock process list
+	// Lock process list once (avoid calling IPC_FindProc() while already
+	// holding SEMF_SHARED, which can deadlock against a waiting writer)
 	GetSemaphore(&GUI->process_list.lock, SEMF_SHARED, 0);
 
 	// Find clock process
-	if ((ipc = IPC_FindProc(&GUI->process_list, NAME_CLOCK, 0, 0)))
+	for (ipc = (IPCData *)GUI->process_list.list.lh_Head; ipc->node.mln_Succ; ipc = (IPCData *)ipc->node.mln_Succ)
+	{
+		if (ipc->proc && ipc->proc->pr_Task.tc_Node.ln_Name &&
+			strcmp(NAME_CLOCK, ipc->proc->pr_Task.tc_Node.ln_Name) == 0)
+			break;
+	}
+
+	if (ipc && ipc->node.mln_Succ)
 	{
 		// Allocate copy of text
 		if (!txt || (copy = AllocVec(strlen(txt) + 1, 0)))

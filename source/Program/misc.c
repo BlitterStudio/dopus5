@@ -601,6 +601,9 @@ struct IntuiMessage *check_refresh_msg(struct Window *window, ULONG mask)
 	if (!window)
 		return 0;
 
+	// Protect list traversal as well as removal
+	Forbid();
+
 	// Go through messages
 	for (msg = (struct IntuiMessage *)window->UserPort->mp_MsgList.lh_Head; msg->ExecMessage.mn_Node.ln_Succ;
 		 msg = (struct IntuiMessage *)msg->ExecMessage.mn_Node.ln_Succ)
@@ -609,7 +612,6 @@ struct IntuiMessage *check_refresh_msg(struct Window *window, ULONG mask)
 		if (msg->Class & mask)
 		{
 			// Remove it
-			Forbid();
 			Remove((struct Node *)msg);
 			Permit();
 
@@ -618,6 +620,7 @@ struct IntuiMessage *check_refresh_msg(struct Window *window, ULONG mask)
 		}
 	}
 
+	Permit();
 	return 0;
 }
 
