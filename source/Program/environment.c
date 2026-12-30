@@ -399,6 +399,18 @@ static BOOL environment_has_old_aros_workbench_look(CFG_ENVR *cfg)
 				  cfg->env_flags == 0 && cfg->desktop_flags == 0 && cfg->lister_options == 0);
 }
 
+// The environments in basedata.lha. Once harmonised, the colours no longer match.
+static BOOL environment_has_shipped_look(CFG_ENVR *cfg)
+{
+	return (BOOL)(cfg->display_options == (DISPOPTF_SHOW_APPICONS | DISPOPTF_SHOW_TOOLS | DISPOPTF_USE_WBPATTERN |
+										   DISPOPTF_REALTIME_SCROLL | DISPOPTF_THIN_BORDERS | DISPOPTF_USE_WBINFO) &&
+				  cfg->lister_options ==
+					  (LISTEROPTF_2XCLICK | LISTEROPTF_TITLES | LISTEROPTF_POPUP | LISTEROPTF_EDIT_BOTH) &&
+				  cfg->source_col[0] == 2 && cfg->source_col[1] == 3 && cfg->dest_col[0] == 2 &&
+				  cfg->dest_col[1] == 1 && cfg->devices_col[0] == 2 && cfg->devices_col[1] == 0 &&
+				  cfg->volumes_col[0] == 3 && cfg->volumes_col[1] == 0);
+}
+
 static void environment_harmonise_default_look(Cfg_Environment *env, char *name, BOOL first)
 {
 	CFG_ENVR *cfg;
@@ -406,13 +418,10 @@ static void environment_harmonise_default_look(Cfg_Environment *env, char *name,
 	if (!environment_is_factory_path(env, name, first))
 		return;
 
+	// Only touch known factory settings; anything else is the user's choice
 	cfg = env->env;
 	if (!environment_has_old_aros_default_look(cfg) && !environment_has_old_aros_workbench_look(cfg) &&
-		(cfg->display_options & DISPOPTF_ICON_POS) && (cfg->display_options & DISPOPTF_REALTIME_SCROLL) &&
-		(cfg->display_options & DISPOPTF_THIN_BORDERS) && (cfg->env_flags & ENVF_BACKDROP) &&
-		(cfg->desktop_flags & DESKTOPF_NO_BORDERS) &&
-		((cfg->lister_options & (LISTEROPTF_2XCLICK | LISTEROPTF_TITLES | LISTEROPTF_POPUP | LISTEROPTF_EDIT_BOTH)) ==
-		 (LISTEROPTF_2XCLICK | LISTEROPTF_TITLES | LISTEROPTF_POPUP | LISTEROPTF_EDIT_BOTH)))
+		!environment_has_shipped_look(cfg))
 		return;
 
 	cfg->display_options &= ~DISPOPTF_NO_BACKDROP;
@@ -732,6 +741,9 @@ BOOL environment_open(Cfg_Environment *env, char *name, BOOL first, APTR prog)
 
 	// Thin borders?
 	SetLibraryFlags((env->env->display_options & DISPOPTF_THIN_BORDERS) ? LIBDF_THIN_BORDERS : 0, LIBDF_THIN_BORDERS);
+
+	// Mouse wheel lines for the lists in configuration windows
+	SetLibraryFlags(LIBDF_WHEEL_LINES(env->env->env_wheel_scroll_lines), LIBDF_WHEEL_LINES_MASK);
 
 	// Update pathlist environment variable
 	env_update_pathlist();

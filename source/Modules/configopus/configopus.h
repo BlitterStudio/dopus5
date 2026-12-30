@@ -95,6 +95,7 @@ Cfg_Filetype *EditFiletype(Cfg_Filetype *, struct Window *, IPCData *, IPCData *
 #define CONFIG_CHANGE_THIN_BORDERS (1 << 7)	   // Change thin borders setting
 #define CONFIG_CHANGE_THEMES (1 << 8)		   // Themes path changed
 #define CONFIG_CHANGE_SOUNDS (1 << 9)		   // Sounds changed
+#define CONFIG_CHANGE_WHEEL_LINES (1 << 10)	   // Mouse wheel lines changed
 
 // Messages for the button editor
 enum {

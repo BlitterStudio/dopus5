@@ -1993,6 +1993,11 @@ typedef struct _DOpusAppMessage
 #define LIBDF_THIN_BORDERS (1 << 9)
 #define LIBDF_USING_OS35 (1 << 10)	// gjp
 
+// Mouse wheel lines per notch, stored in the library flags (0 = not set)
+#define LIBDF_WHEEL_LINES_SHIFT 16
+#define LIBDF_WHEEL_LINES_MASK (0xffUL << LIBDF_WHEEL_LINES_SHIFT)
+#define LIBDF_WHEEL_LINES(lines) ((ULONG)((lines) > 255 ? 255 : (lines)) << LIBDF_WHEEL_LINES_SHIFT)
+
 // Args
 typedef struct
 {
