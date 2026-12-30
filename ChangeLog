@@ -1,3 +1,10 @@
+[dopus5 next] Keep the FTP connection after aborting a download
+ftp.module change; version bump deferred.
+
+- Aborting a download no longer waits for the Network Timeout and loses
+  the connection when the server answers the abort with one reply
+  instead of two.
+
 [dopus5 next] Stop waiting for FTP servers that never connect
 ftp.module change; version bump deferred.
 

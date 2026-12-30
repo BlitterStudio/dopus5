@@ -1017,21 +1017,33 @@ static int opendataconn(struct opusftp_globals *ogp, struct ftp_info *info)
 }
 
 //
-//	Does another reply arrive on the control connection within a few seconds?
+//	Read what the server answers after ftp_abor(). Returns the last reply.
 //
-static BOOL ftp_reply_follows(struct ftp_info *info, int secs)
+//	Usually there is one reply for the transfer and one for ABOR, but some
+//	servers send only one, and the code does not always tell which it is.
+//	Replies come in the order of the commands, so send NOOP and read up to its
+//	reply. An unread reply would be taken for the answer to the next command.
+//
+static int ftp_read_abor_replies(struct ftp_info *info)
 {
-	struct timeval timer = {0};
-	fd_set rd;
+	int reply = getreply(info);
+	int i;
 
-	if (ftp_tls_session_active(&info->fi_control_tls) && ftp_tls_pending(&info->fi_control_tls) > 0)
-		return TRUE;
+	// 225 always belongs to ABOR and comes last
+	if (reply == 421 || reply == 225)
+		return reply;
 
-	timer.tv_sec = secs;
-	FD_ZERO(&rd);
-	FD_SET(info->fi_cs, &rd);
+	_ftp(info, FTPFLAG_ASYNCH, "NOOP\r\n");
 
-	return WaitSelect(info->fi_cs + 1, &rd, NULL, NULL, &timer, NULL) > 0;
+	for (i = 0; i < 3; i++)
+	{
+		reply = getreply(info);
+
+		if (reply == 421 || (reply / 100 == COMPLETE && reply != 225 && reply != 226))
+			break;
+	}
+
+	return reply;
 }
 
 //
@@ -1050,7 +1062,7 @@ static int ftp_accept_data(struct ftp_info *info, int ts)
 	fd_set rd;
 	ULONG flags;
 	BOOL have_reply = ftp_tls_session_active(&info->fi_control_tls) && ftp_tls_pending(&info->fi_control_tls) > 0;
-	int ds, ready, reply;
+	int ds, ready;
 
 	for (;;)
 	{
@@ -1096,12 +1108,9 @@ static int ftp_accept_data(struct ftp_info *info, int ts)
 		return -2;
 	}
 
-	// Stop the transfer. The server answers the transfer command and then ABOR, or only ABOR.
-	// 225 always belongs to ABOR, but 226 can also mean that the transfer has just finished.
+	// Stop the transfer
 	ftp_abor(info);
-	reply = getreply(info);
-	if (reply != 421 && (reply / 100 != COMPLETE || (reply == 226 && ftp_reply_follows(info, 2))))
-		getreply(info);
+	ftp_read_abor_replies(info);
 
 	if (!info->fi_aborted)
 	{
@@ -1527,17 +1536,11 @@ unsigned int get(struct ftp_info *info,
 //			timeit( ui, bytes );
 #endif
 
-			// Get reply to socket closure  Can TIMEOUT
-			reply = getreply(info);
-
-			// If transfer was aborted, read the ABOR reply (426)
-			// (This could get the reply to RETR (226) but it don't matter)
-			if (info->fi_aborted && reply != 421)
-				reply = getreply(info);
+			// Get reply to socket closure or ABOR  Can TIMEOUT
+			reply = info->fi_aborted ? ftp_read_abor_replies(info) : getreply(info);
 
 			// RETR successful? - Don't set error if we forced it!
-			// (This could get the reply to ABOR (225) but it don't matter)
-			if (reply / 100 != COMPLETE)
+			if (reply / 100 != COMPLETE && (!info->fi_aborted || reply == 421))
 				if (!info->fi_errno)
 				{
 					info->fi_errno |= FTPERR_XFER_SRCERR;
