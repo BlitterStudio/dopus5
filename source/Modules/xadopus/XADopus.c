@@ -165,7 +165,7 @@ static BOOL XADFormatTempName(char *dest, size_t dest_size, const char *name, UL
 	if (!strcmp(base, ".") || !strcmp(base, ".."))
 		return FALSE;
 
-	n = snprintf(prefix, sizeof(prefix), "T:x%lx_%lx_", (unsigned long)scope, (unsigned long)seq);
+	n = snprintf(prefix, sizeof(prefix), "T:x%lx_%lx/", (unsigned long)scope, (unsigned long)seq);
 	if (n < 0 || (size_t)n >= sizeof(prefix) || (size_t)n + 1 >= dest_size)
 		return FALSE;
 	prefix_len = (size_t)n;
@@ -217,6 +217,29 @@ static BOOL XADFormatTempName(char *dest, size_t dest_size, const char *name, UL
 
 	dest[i] = 0;
 	return i > prefix_len;
+}
+
+static BOOL XADCreateTempDrawer(const char *filepath)
+{
+	char drawer[sizeof(((struct TempFile *)0)->FileName)];
+	char *slash;
+	BPTR lock;
+
+	if (!filepath)
+		return FALSE;
+
+	XADCopyString(drawer, filepath, sizeof(drawer));
+	slash = strrchr(drawer, '/');
+	if (!slash || slash <= drawer + 2)
+		return FALSE;
+	*slash = 0;
+
+	if ((lock = CreateDir(drawer)))
+	{
+		UnLock(lock);
+		return TRUE;
+	}
+	return IoErr() == ERROR_OBJECT_EXISTS;
 }
 
 static void XADCopySanitizedArg(char *dest, size_t dest_size, const char *src)
@@ -714,7 +737,15 @@ void RemoveTemp(struct xoData *data)
 
 	while ((tf = (struct TempFile *)RemHead((struct List *)&data->Temp)))
 	{
+		char *slash;
+
 		DeleteFile(tf->FileName);
+		slash = strrchr(tf->FileName, '/');
+		if (slash && slash > tf->FileName + 2)
+		{
+			*slash = 0;
+			DeleteFile(tf->FileName);
+		}
 		FreeVec(tf);
 	}
 }
@@ -804,7 +835,8 @@ void _doubleclick(struct xoData *data, char *name, char *qual)
 							   sizeof(tf->FileName),
 							   name,
 							   (ULONG)(IPTR)data->listh,
-							   XADNextTempSeq()))
+							   XADNextTempSeq()) ||
+			!XADCreateTempDrawer(tf->FileName))
 		{
 			FreeVec(tf);
 			return;
@@ -914,7 +946,8 @@ void _viewcommand(struct xoData *data, char *com, char *name)
 									   sizeof(tf->FileName),
 									   tmp->fib.fib_FileName,
 									   (ULONG)(IPTR)data->listh,
-									   XADNextTempSeq()))
+									   XADNextTempSeq()) ||
+					!XADCreateTempDrawer(tf->FileName))
 				{
 					FreeVec(tf);
 					tmp = tmp->Next;

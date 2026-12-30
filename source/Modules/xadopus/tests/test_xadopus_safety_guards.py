@@ -62,6 +62,8 @@ class XADopusSafetyGuardsTests(unittest.TestCase):
         self.assertIn("XADIsSafeRelativePath(xfi->xfi_FileName)", src)
         self.assertIn("XADFormatTempName(tf->FileName,", src)
         self.assertIn("XADNextTempSeq()", src)
+        self.assertIn("XADCreateTempDrawer(tf->FileName)", src)
+        self.assertIn("char FileName[160];", hdr)
         self.assertIn("FreeMemHandle(data.rhand);", src)
 
         self.assertNotIn("sprintf(mess,", prog)
@@ -112,20 +114,25 @@ int main(void) {{
     assert(!XADIsSafeRelativePath("./file"));
     assert(!XADIsSafeRelativePath("dir\\nevil"));
 
-    /* Temp filename bounding, uniqueness & sanitization */
-    char tf[110];
-    char tf2[110];
+    /* Temp filename bounding, uniqueness, basename preservation & sanitization */
+    char tf[160];
+    char tf2[160];
     assert(XADFormatTempName(tf, sizeof(tf), "dir/sub/foo.txt", 0x1234UL, 1UL));
-    assert(strcmp(tf, "T:x1234_1_foo.txt") == 0);
+    assert(strcmp(tf, "T:x1234_1/foo.txt") == 0);
     assert(XADFormatTempName(tf, sizeof(tf), "SYS:bad\\"name\\r\\n.txt", 0x1234UL, 2UL));
-    assert(strcmp(tf, "T:x1234_2_bad_name__.txt") == 0);
+    assert(strcmp(tf, "T:x1234_2/bad_name__.txt") == 0);
+
+    /* Preserves exact basename for filetype rules (e.g. numeric bitmap fonts) */
+    assert(XADFormatTempName(tf, sizeof(tf), "Fonts/8", 0x1234UL, 0x11UL));
+    assert(strcmp(tf, "T:x1234_11/8") == 0);
+    assert(strcmp(strrchr(tf, '/') + 1, "8") == 0);
 
     /* Entries whose sanitized basenames collide must get distinct temp paths */
     assert(XADFormatTempName(tf, sizeof(tf), "report'1.txt", 0x1234UL, 3UL));
     assert(XADFormatTempName(tf2, sizeof(tf2), "report_1.txt", 0x1234UL, 4UL));
     assert(strcmp(tf, tf2) != 0);
-    assert(strcmp(tf, "T:x1234_3_report_1.txt") == 0);
-    assert(strcmp(tf2, "T:x1234_4_report_1.txt") == 0);
+    assert(strcmp(tf, "T:x1234_3/report_1.txt") == 0);
+    assert(strcmp(tf2, "T:x1234_4/report_1.txt") == 0);
 
     /* Long filename preserves trailing extension and respects buffer bound */
     char longname[300];

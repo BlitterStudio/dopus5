@@ -93,7 +93,7 @@ struct xoData
 struct TempFile
 {
 	struct MinNode node;
-	char FileName[110];
+	char FileName[160];
 };
 
 #ifndef __amigaos3__
