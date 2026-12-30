@@ -9,9 +9,9 @@ Att_List *build_sub_options(const SubOptionHandle *list)
 	{
 		int a;
 
-		// Add names to list
+		// Add names to list in their defined order
 		for (a = 0; list[a].num > -1; a++)
-			Att_NewNode(options, GetString(locale, list[a].name), a, ADDNODE_SORT);
+			Att_NewNode(options, GetString(locale, list[a].name), a, 0);
 	}
 	return options;
 }

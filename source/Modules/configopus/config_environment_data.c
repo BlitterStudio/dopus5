@@ -2197,28 +2197,33 @@ const ObjectDef _config_environment_objects[] =
 
 					{OD_END}};
 
-// Sub options
+// Sub options (displayed in this logical order, grouped by area)
 const SubOptionHandle _environment_options[] = {
+	// Display and screen
 	{ENVIRONMENT_DISPLAY, MSG_ENVIRONMENT_SUB_DISPLAY, _environment_display_gadgets},
 	{ENVIRONMENT_PALETTE, MSG_ENVIRONMENT_SUB_PALETTE, _environment_palette_gadgets},
-	{ENVIRONMENT_LISTER_DISPLAY, MSG_ENVIRONMENT_SUB_LISTER_DISPLAY, _environment_lister_gadgets},
+	{ENVIRONMENT_PICTURES, MSG_ENVIRONMENT_SUB_PICTURES, _environment_pictures},
 	{ENVIRONMENT_DISPLAY_OPTIONS, MSG_ENVIRONMENT_SUB_WBEMULATION, _environment_options_gadgets},
-	{ENVIRONMENT_OUTPUT_WINDOW, MSG_ENVIRONMENT_SUB_LAUNCHING, _environment_output_window},
+	// Lister
+	{ENVIRONMENT_LISTER_DISPLAY, MSG_ENVIRONMENT_SUB_LISTER_DISPLAY, _environment_lister_gadgets},
 	{ENVIRONMENT_LISTER_OPTIONS, MSG_ENVIRONMENT_SUB_LISTER_OPTIONS, _environment_listeroptions},
 	{ENVIRONMENT_LISTER_SIZE, MSG_ENVIRONMENT_SUB_LISTER_DEFAULT, _environment_listersize},
+	{ENVIRONMENT_LISTER_COLOURS, MSG_ENVIRONMENT_SUB_LISTER_COLOURS, _environment_listercolours},
+	// Desktop and icons
 	{ENVIRONMENT_DESKTOP, MSG_ENVIRONMENT_SUB_DESKTOP, _environment_desktop},
 	{ENVIRONMENT_ICONS, MSG_ENVIRONMENT_SUB_ICONS, _environment_icons},
 	{ENVIRONMENT_ICON_LAYOUT, MSG_ENVIRONMENT_SUB_ICON_LAYOUT, _environment_icon_layout},
-	{ENVIRONMENT_LISTER_COLOURS, MSG_ENVIRONMENT_SUB_LISTER_COLOURS, _environment_listercolours},
 	{ENVIRONMENT_ICON_COLOURS, MSG_ENVIRONMENT_SUB_ICON_COLOURS, _environment_icon_colours},
-	{ENVIRONMENT_PICTURES, MSG_ENVIRONMENT_SUB_PICTURES, _environment_pictures},
+	// File operations
 	{ENVIRONMENT_COPY, MSG_SETTINGS_SUB_COPY, _environment_copy_gadgets},
 	{ENVIRONMENT_DELETE, MSG_SETTINGS_SUB_DELETE, _environment_delete_gadgets},
 	{ENVIRONMENT_CACHING, MSG_SETTINGS_SUB_DIRECTORIES, _environment_caching_gadgets},
 	{ENVIRONMENT_DATE, MSG_SETTINGS_SUB_DATE_FORMAT, _environment_date_gadgets},
-	{ENVIRONMENT_HIDE, MSG_SETTINGS_SUB_HIDE, _environment_hide_gadgets},
-	{ENVIRONMENT_MISC, MSG_SETTINGS_SUB_MISC, _environment_misc_gadgets},
-	{ENVIRONMENT_PRI, MSG_SETTINGS_SUB_PRI, _environment_pri_gadgets},
+	// System and behaviour
+	{ENVIRONMENT_OUTPUT_WINDOW, MSG_ENVIRONMENT_SUB_LAUNCHING, _environment_output_window},
 	{ENVIRONMENT_PATHLIST, MSG_SETTINGS_SUB_PATHLIST, _environment_pathlist_gadgets},
 	{ENVIRONMENT_SOUNDLIST, MSG_SETTINGS_SUB_SOUNDLIST, _environment_soundlist_gadgets},
+	{ENVIRONMENT_HIDE, MSG_SETTINGS_SUB_HIDE, _environment_hide_gadgets},
+	{ENVIRONMENT_PRI, MSG_SETTINGS_SUB_PRI, _environment_pri_gadgets},
+	{ENVIRONMENT_MISC, MSG_SETTINGS_SUB_MISC, _environment_misc_gadgets},
 	{-1}};

@@ -218,8 +218,7 @@ unsigned long LIBFUNC L_Config_Environment(REG(a0, Cfg_Environment *env),
 #endif
 
 	// Build sub-option list, open display. The lists above must exist first:
-	// the window opens straight onto the first page of the sorted list, which
-	// in some languages is Screen Mode and needs mode_list
+	// the window opens straight onto the first page (Display), which needs mode_list
 	if (!(data->options = build_sub_options(_environment_options)) || !(_config_env_open(data, screen)))
 	{
 		_config_env_cleanup(data);
