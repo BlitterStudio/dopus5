@@ -1017,36 +1017,31 @@ static int opendataconn(struct opusftp_globals *ogp, struct ftp_info *info)
 }
 
 //
-//	Does another reply arrive on the control connection within a few seconds?
-//
-static BOOL ftp_reply_follows(struct ftp_info *info, int secs)
-{
-	struct timeval timer = {0};
-	fd_set rd;
-
-	if (ftp_tls_session_active(&info->fi_control_tls) && ftp_tls_pending(&info->fi_control_tls) > 0)
-		return TRUE;
-
-	timer.tv_sec = secs;
-	FD_ZERO(&rd);
-	FD_SET(info->fi_cs, &rd);
-
-	return WaitSelect(info->fi_cs + 1, &rd, NULL, NULL, &timer, NULL) > 0;
-}
-
-//
 //	Read what the server answers after ftp_abor(). Returns the last reply.
 //
 //	Usually there is one reply for the transfer and one for ABOR, but some
-//	servers send only one. 225 always belongs to ABOR and comes last. 226 can
-//	be that too, or mean that the transfer has just finished.
+//	servers send only one, and the code does not always tell which it is.
+//	Replies come in the order of the commands, so send NOOP and read up to its
+//	reply. An unread reply would be taken for the answer to the next command.
 //
 static int ftp_read_abor_replies(struct ftp_info *info)
 {
 	int reply = getreply(info);
+	int i;
 
-	if (reply != 421 && reply != 225 && ftp_reply_follows(info, reply == 226 ? 2 : 10))
+	// 225 always belongs to ABOR and comes last
+	if (reply == 421 || reply == 225)
+		return reply;
+
+	_ftp(info, FTPFLAG_ASYNCH, "NOOP\r\n");
+
+	for (i = 0; i < 3; i++)
+	{
 		reply = getreply(info);
+
+		if (reply == 421 || (reply / 100 == COMPLETE && reply != 225 && reply != 226))
+			break;
+	}
 
 	return reply;
 }
