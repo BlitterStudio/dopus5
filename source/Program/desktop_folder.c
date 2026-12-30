@@ -28,6 +28,7 @@ short read_desktop_folder(BackdropInfo *info, BOOL show)
 	BPTR cdlock;
 	BackdropObject *icon;
 	short count = 0;
+	BOOL removed = 0;
 
 	// Lock icon list
 	lock_listlock(&info->objects, TRUE);
@@ -169,6 +170,7 @@ short read_desktop_folder(BackdropInfo *info, BOOL show)
 
 				// Remove and free icon
 				backdrop_remove_object(info, icon);
+				removed = 1;
 			}
 		}
 
@@ -186,6 +188,10 @@ short read_desktop_folder(BackdropInfo *info, BOOL show)
 	// Show icons, now that the list is unlocked
 	if (show && count > 0)
 		backdrop_show_objects(info, BDSF_RECALC);
+
+	// Nothing new to show, but icons went away? Update virtual size
+	else if (show && removed)
+		backdrop_calc_virtual(info);
 
 	return count;
 }
