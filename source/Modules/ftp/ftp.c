@@ -845,8 +845,8 @@ static int opendataconn(struct opusftp_globals *ogp, struct ftp_info *info)
 	if (info->fi_flags & FTP_NO_PASV)
 		bad_pasv = TRUE;
 
-	// PASV option not enabled?
-	if (!(info->fi_flags & FTP_PASSIVE))
+	// PASV option not enabled, and not needed?
+	if (!(info->fi_flags & (FTP_PASSIVE | FTP_NO_PORT)))
 		bad_pasv = TRUE;
 
 	// Create temporary socket
@@ -1132,6 +1132,35 @@ static int dataconna(struct ftp_info *info,
 	return ds;
 }
 
+//
+//	Call when dataconna() failed. Returns TRUE if the server could not open an
+//	active connection and passive mode is worth a try. Later transfers on this
+//	connection then use passive mode at once.
+//
+static BOOL ftp_switch_to_passive(struct ftp_info *info)
+{
+	BOOL refused;
+
+	if (info->fi_flags & (FTP_PASSIVE | FTP_NO_PORT | FTP_NO_PASV))
+		return FALSE;
+
+	// PORT accepted, but the server could not connect to us
+	if (info->fi_data_mode == FTP_DATAMODE_PORT)
+		refused = info->fi_reply == 425;
+
+	// PORT refused. 421 and 600 or more mean that the control connection is gone
+	else
+		refused = !info->fi_errno && info->fi_reply >= 400 && info->fi_reply < 600 && info->fi_reply != 421;
+
+	if (!refused)
+		return FALSE;
+
+	info->fi_flags |= FTP_NO_PORT;
+	*info->fi_serverr = 0;
+
+	return TRUE;
+}
+
 #ifdef DEBUG
 /*static void timeit( struct update_info *ui, int bytes )
 {
@@ -1255,7 +1284,11 @@ unsigned int get(struct ftp_info *info,
 		}
 
 		// get connected  - bytes is a market flag 0/x for RETR/REST
-		if ((ds = dataconna(info, &data_tls, bytes, FALSE, "RETR %s", remote_path)) < 0)
+		ds = dataconna(info, &data_tls, bytes, FALSE, "RETR %s", remote_path);
+		if (ds < 0 && ftp_switch_to_passive(info))
+			ds = dataconna(info, &data_tls, bytes, FALSE, "RETR %s", remote_path);
+
+		if (ds < 0)
 		{
 			// If there was no data connection (-1), fi_serverr already has any reason
 			info->fi_errno |= FTPERR_XFER_SRCERR;
@@ -1891,7 +1924,11 @@ unsigned int put(struct ftp_info *info,
 	if ((f = OpenBuf((char *)local_path, MODE_OLDFILE, WBUFSIZE)))
 	{
 		// Can TIMEOUT
-		if ((ds = dataconna(info, &data_tls, restart, FALSE, "STOR %s", remote_path)) < 0)
+		ds = dataconna(info, &data_tls, restart, FALSE, "STOR %s", remote_path);
+		if (ds < 0 && ftp_switch_to_passive(info))
+			ds = dataconna(info, &data_tls, restart, FALSE, "STOR %s", remote_path);
+
+		if (ds < 0)
 		{
 			// If there was no data connection (-1), fi_serverr already has any reason
 			info->fi_errno |= FTPERR_XFER_DSTERR;
