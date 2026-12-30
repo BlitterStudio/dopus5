@@ -88,11 +88,7 @@ int icon_write(short type, char *filename, BOOL replace_image, ULONG iflags, ULO
 #endif
 				}
 
-#ifdef __AROS__
-				if (longword == 0x7f454c46)
-#else
 				if ((longword == 0x000003f3) || (longword == 0x7f454c46))
-#endif
 					type = WBTOOL;
 
 				// Get default icon (tool/project)

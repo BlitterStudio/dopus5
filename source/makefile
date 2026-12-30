@@ -224,7 +224,9 @@ ifneq ($(filter x86_64-aros-v1 aarch64-aros,$(NAME)),)
 	@# release-package can run separately, without the original sftp setting.
 	@symbols=$$($(arch)-aros-nm $(RELEASE_ROOT)/Modules/ftp.module) || exit 1; \
 	if echo "$$symbols" | grep -qw libssh2_sftp_init; then \
-		$(COPY) "$$($(arch)-aros-gcc -print-file-name=openssl-LICENSE.txt)" $(RELEASE_ROOT)/Help; \
+		license=$$($(arch)-aros-gcc -print-file-name=openssl-LICENSE.txt); \
+		[ -f "$$license" ] || license=Modules/ftp/third_party/openssl/build/$(NAME)/openssl-LICENSE.txt; \
+		$(COPY) "$$license" $(RELEASE_ROOT)/Help; \
 	fi
 endif
 ifeq ($(log), yes)

@@ -277,8 +277,11 @@ The FTP module supports SFTP via [libssh2](https://libssh2.org/).
   the cross-build helper at `source/Modules/ftp/third_party/libssh2/`
   fetches and statically links libssh2 1.11.1 by default.
 - On **AROS x86_64 ABIv1** and **AROS aarch64**, `make x86_64-aros-v1` and
-  `make aarch64-aros` build SFTP by default with the SDK's static libssh2 and
-  OpenSSL. With an older SDK, add `sftp=no`.
+  `make aarch64-aros` build SFTP by default. They use the SDK's static libssh2
+  and OpenSSL if it has both, as the Docker images do. Otherwise the first
+  build downloads and compiles libssh2 1.11.1 and OpenSSL 4.1.1, which needs
+  `curl`, `patch`, `perl` and `sha256sum`. Add `SFTP_BACKEND=bundled` to
+  always use the downloaded versions, or `sftp=no` to build without SFTP.
 - On **AROS i386 / x86_64 ABIv11** SFTP is opt-in and requires a
   toolchain with libssh2:
 

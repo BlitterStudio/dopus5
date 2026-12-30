@@ -20,21 +20,54 @@ INCLUDES := -I../../Include -Iinit -Iinit/../ -I../../ $(AROS_INCLUDES)
 LDFLAGS  := $(AROS_NOSTARTFILES) $(AROS_LDFLAGS) $(AROS_MAPFLAG)
 WARNINGS := -Wall -Wno-pointer-sign -fno-strict-aliasing -Werror-implicit-function-declaration
 CFLAGS   := $(OPTIONS) $(DEBUG) $(DEBUGSYM) $(OPTIMIZE) $(AROS_CFLAGS)
-LIBS     := $(AROS_LIBS)
-SFTP_CFLAGS ?=
+LIBS     :=
+
 ifneq ($(filter x86_64-aros-v1 aarch64-aros,$(AROS_TARGET)),)
 sftp ?= yes
-SFTP_LIBS ?= -lssh2 -lcrypto
+# Use the SDK's libssh2 and OpenSSL if it has both, otherwise build our own.
+ifndef SFTP_BACKEND
+sdk_lib = $(wildcard $(shell $(ARCH)-aros-gcc -print-file-name=$(1) 2>/dev/null))
+ifneq ($(SFTP_LIBS)$(and $(call sdk_lib,libssh2.a),$(call sdk_lib,libcrypto.a)),)
+SFTP_BACKEND := system
 else
+SFTP_BACKEND := bundled
+endif
+endif
+ifeq ($(SFTP_BACKEND), system)
+SFTP_LIBS ?= -lssh2 -lcrypto
+endif
+else
+# The bundled libraries are only ported to ABIv1.
+SFTP_BACKEND := system
 SFTP_LIBS ?= -lssh2
 endif
 
 ifeq ($(sftp), yes)
-CFLAGS   += -DFTP_SFTP_BACKEND_LIBSSH2 $(SFTP_CFLAGS)
+ifeq ($(SFTP_BACKEND), bundled)
+OPENSSL_DIR := third_party/openssl
+OPENSSL_BUILD := $(OPENSSL_DIR)/build/$(AROS_TARGET)
+OPENSSL_LIB := $(OPENSSL_BUILD)/lib/libcrypto.a
+SFTP_TARGET := $(AROS_TARGET)
+SFTP_DEP_CC := $(CC)
+SFTP_DEP_AR := $(ARCH)-aros-ar
+SFTP_DEP_RANLIB := $(ARCH)-aros-ranlib
+# Our OpenSSL headers must come before any the SDK has.
+SFTP_DEP_CFLAGS := -O2 -I$(abspath $(OPENSSL_BUILD))/include $(AROS_CFLAGS) $(AROS_INCLUDES)
+SFTP_DEP_CPPFLAGS :=
+SFTP_DEP_LIBS := $(OPENSSL_LIB)
+endif
+include makefile.sftp
+ifeq ($(SFTP_BACKEND), bundled)
+$(SFTP_DEPS_LIB): $(OPENSSL_LIB)
+$(OPENSSL_LIB):
+	$(MAKE) -C $(OPENSSL_DIR) TARGET=$(AROS_TARGET) OPENSSL_ARCH=$(ARCH) \
+		CC="$(CC)" AR="$(SFTP_DEP_AR)" RANLIB="$(SFTP_DEP_RANLIB)" \
+		TARGET_CFLAGS="-O2 $(AROS_CFLAGS) $(AROS_INCLUDES)"
+endif
+endif
 # The aarch64 build links with collect-aros, which scans each archive once, so
 # the SFTP libraries go before the AROS_LIBS group that resolves their symbols.
-LIBS     := $(SFTP_LIBS) $(LIBS)
-endif
+LIBS += $(AROS_LIBS)
 
 REMOVE = rm -f
 MAKEDIR := mkdir -p
@@ -45,13 +78,15 @@ OBJS := $(addprefix $(OBJDIR)/,$(SRC_OBJS))
 
 all : $(TARGET)
 
+$(OBJS): $(SFTP_DEPS)
+
 # Switching the backend in an existing tree must also relink ftp.module.
-SFTP_CONFIG := $(OBJDIR)/.sftp-$(if $(filter yes,$(sftp)),yes,no)
+SFTP_CONFIG := $(OBJDIR)/.sftp-$(if $(filter yes,$(sftp)),$(SFTP_BACKEND),no)
 $(OBJDIR)/ftp_main.o $(OBJDIR)/ftp_sftp.o $(OBJDIR)/ftp_sftp_sockets.o: $(SFTP_CONFIG)
 
 $(SFTP_CONFIG):
 	@$(MAKEDIR) $(OBJDIR)
-	@$(REMOVE) $(OBJDIR)/.sftp-yes $(OBJDIR)/.sftp-no
+	@$(REMOVE) $(OBJDIR)/.sftp-*
 	@touch $@
 
 $(TARGET): $(OBJS)

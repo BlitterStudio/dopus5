@@ -14,5 +14,6 @@ releases
 local-notes/
 notes/
 source/Modules/ftp/third_party/libssh2/build/
+source/Modules/ftp/third_party/openssl/build/
 __pycache__/
 catalogs/bin/

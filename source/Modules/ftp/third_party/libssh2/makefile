@@ -27,14 +27,35 @@ TARGET_CPPFLAGS ?=
 
 PATCHES := $(sort $(wildcard patches/*.patch))
 
+ifneq ($(findstring aros,$(TARGET)),)
+PATCHES += $(sort $(wildcard patches/aros/*.patch))
+# No poll() or non-blocking ioctl here: AROSTCP sockets are not posixc file
+# descriptors, so those would act on an unrelated file with the same number.
+PLATFORM_CPPFLAGS := \
+	-D__BSD_VISIBLE=1 \
+	-DHAVE_UNISTD_H=1 \
+	-DHAVE_INTTYPES_H=1 \
+	-DHAVE_SYS_SELECT_H=1 \
+	-DHAVE_SYS_IOCTL_H=1 \
+	-DHAVE_SYS_TIME_H=1 \
+	-DHAVE_ARPA_INET_H=1 \
+	-DHAVE_NETINET_IN_H=1 \
+	-DHAVE_GETTIMEOFDAY=1 \
+	-DHAVE_STRTOLL=1 \
+	-DHAVE_SNPRINTF=1 \
+	-DHAVE_SELECT=1
+else
+PLATFORM_CPPFLAGS := -DLIBSSH2_HAVE_ZLIB
+endif
+
 LIBSSH2_CPPFLAGS := \
 	-I$(SRC_DIR)/include \
 	-I$(SRC_DIR)/src \
 	-DLIBSSH2_OPENSSL \
 	-DLIBSSH2_DH_GEX_NEW \
-	-DLIBSSH2_HAVE_ZLIB \
 	-DHAVE_SYS_UIO_H=1 \
-	-DHAVE_SYS_SOCKET_H=1
+	-DHAVE_SYS_SOCKET_H=1 \
+	$(PLATFORM_CPPFLAGS)
 
 LIBSSH2_SRCS := \
 	agent.c \

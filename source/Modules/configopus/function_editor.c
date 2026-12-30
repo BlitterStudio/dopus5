@@ -1814,11 +1814,7 @@ short funced_appmsg_arg(struct WBArg *arg, char *buffer, struct Library *DOSBase
 #endif
 
 				// Executable?
-#ifdef __AROS__
-				if (test == 0x7f454c46)
-#else
 				if ((test == 0x000003f3) || (test == 0x7f454c46))
-#endif
 				{
 					// See if file has an icon
 					lsprintf(buf, "%s.info", arg->wa_Name);
