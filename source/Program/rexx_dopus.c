@@ -24,7 +24,7 @@ For more information on Directory Opus for Windows please see:
 #include "dopus.h"
 #include "scripts.h"
 
-void theme_expand_path(char *buf);
+void theme_expand_path(char *buf, short bufsize);
 
 // Rexx DOpus command
 BOOL rexx_dopus_cmd(struct RexxMsg *msg, short command, char *args)
@@ -494,7 +494,7 @@ BOOL rexx_dopus_cmd(struct RexxMsg *msg, short command, char *args)
 			}
 
 			// Expand assignment path for themes
-			theme_expand_path(buf);
+			theme_expand_path(buf, sizeof(buf));
 
 			// Store picture and flags
 			stccpy((custom) ? GUI->env_BackgroundPic[which] : environment->env->env_BackgroundPic[which],
@@ -531,7 +531,7 @@ BOOL rexx_dopus_cmd(struct RexxMsg *msg, short command, char *args)
 				temp.dse_Volume = 64;
 
 			// Expand assignment path for themes
-			theme_expand_path(temp.dse_Sound);
+			theme_expand_path(temp.dse_Sound, sizeof(temp.dse_Sound));
 
 			// Lock sound list
 			GetSemaphore(&environment->sound_lock, SEMF_EXCLUSIVE, 0);
@@ -1044,24 +1044,28 @@ void rexx_send_reset(ULONG flag1, ULONG flag2)
 }
 
 // Expand theme path
-void theme_expand_path(char *buf)
+void theme_expand_path(char *buf, short bufsize)
 {
-	// Uses assignment?
-	if (strnicmp(buf, "D5THEMES:", 9) == 0)
+	// Valid buffer and uses assignment?
+	if (buf && bufsize > 0 && strnicmp(buf, "D5THEMES:", 9) == 0)
 	{
 		char temp[256];
 		BPTR lock;
 
 		// Copy remainder
-		strcpy(temp, buf + 9);
+		stccpy(temp, buf + 9, sizeof(temp));
 
 		// Get full path
 		if ((lock = Lock("D5THEMES:", ACCESS_READ)))
 		{
-			DevNameFromLockDopus(lock, buf, 256);
+			short len;
+
+			DevNameFromLockDopus(lock, buf, bufsize);
 			UnLock(lock);
-			AddPart(buf, "", 256);
-			strcat(buf, temp);
+			AddPart(buf, "", bufsize);
+			len = strlen(buf);
+			if (len < bufsize - 1)
+				stccpy(buf + len, temp, bufsize - len);
 		}
 	}
 }

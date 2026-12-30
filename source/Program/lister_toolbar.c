@@ -703,7 +703,7 @@ void lister_new_toolbar(Lister *lister, char *name, ToolBarInfo *bank)
 		{
 			// Yes, store name verbatim
 			UnLock(lock);
-			strcpy(lister->toolbar_path, name);
+			stccpy(lister->toolbar_path, name, sizeof(lister->toolbar_path));
 		}
 
 		// No, assume it's in the buttons drawer

@@ -849,9 +849,10 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 				buffer_lock(lister->cur_buffer, TRUE);
 
 				// Copy path string
-				strcpy(lister->cur_buffer->buf_Path, args);
-				strcpy(lister->cur_buffer->buf_ExpandedPath, args);
-				strcpy(lister->cur_buffer->buf_ObjectName, FilePart(args));
+				stccpy(lister->cur_buffer->buf_Path, args, sizeof(lister->cur_buffer->buf_Path));
+				stccpy(lister->cur_buffer->buf_ExpandedPath, args, sizeof(lister->cur_buffer->buf_ExpandedPath));
+				if (lister->cur_buffer->buf_ObjectName)
+					stccpy(lister->cur_buffer->buf_ObjectName, FilePart(args), 256);
 
 				// Update path field
 				lister_update_pathfield(lister);
@@ -1475,11 +1476,43 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 			rexx_skip_space(&args);
 			dest_lister = (Lister *)rexx_parse_iptr(&args, 0, 0);
 
-			// Check it's valid
+			// Check it's valid (avoid self-copy which clears source before copying)
+			if (dest_lister == lister)
+				break;
 			if (rexx_lister_valid(dest_lister))
 			{
-				// Copy buffer
-				IPC_Command(dest_lister->ipc, LISTER_COPY_BUFFER, 0, lister->cur_buffer, 0, 0);
+				struct MsgPort *copy_reply;
+
+				// Enqueue while holding GUI->lister_list so dest_ipc->command_port
+				// is valid, then release the list lock before waiting so a quitting
+				// destination can reach ipc_remove_list()/IPC_Flush() without
+				// deadlocking. buffer_copy() validates and locks source via
+				// GUI->buffer_list.
+				if ((copy_reply = CreateMsgPort()))
+				{
+					copy_reply->mp_Node.ln_Pri = PORT_ASYNC_MAGIC;
+					if (IPC_Command(dest_lister->ipc, LISTER_COPY_BUFFER, 0, lister->cur_buffer, 0, copy_reply))
+					{
+						IPCMessage *reply_msg;
+
+						unlock_listlock(&GUI->lister_list);
+						WaitPort(copy_reply);
+						if ((reply_msg = (IPCMessage *)GetMsg(copy_reply)))
+						{
+							if (reply_msg->command == IPC_ABORT)
+								rc = RXERR_INVALID_HANDLE;
+							reply_msg->msg.mn_ReplyPort = 0;
+							IPC_Reply(reply_msg);
+						}
+						DeleteMsgPort(copy_reply);
+
+						if (rc != -1 && msg)
+							rexx_set_return(msg, rc, result);
+						return ret;
+					}
+					DeleteMsgPort(copy_reply);
+				}
+				rc = RXERR_NO_MEMORY;
 			}
 
 			else
@@ -1524,10 +1557,11 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 			// Allocate requester argument packet
 			if ((req = AllocVec(sizeof(RexxRequester) + strlen(args), MEMF_CLEAR)))
 			{
-				// Store message
+				// Store message (open on screen rather than holding a raw lister window
+				// pointer across an asynchronous requester that could outlive the lister)
 				req->msg = msg;
 				req->command = command;
-				req->window = lister->window;
+				req->window = 0;
 
 				// Copy arguments
 				strcpy(req->args, args);

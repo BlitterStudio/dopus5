@@ -173,7 +173,12 @@ IPTR rexx_add_appicon(char *str, struct RexxMsg *msg)
 			base = atoi(buffer);
 	}
 
-	// Number of tags needed
+	// Number of tags needed (clamp menu_count so tags[0..5] never overflows and
+	// malformed huge values cannot exhaust memory or stall rexx_proc)
+	if (menu_count < 0)
+		menu_count = 0;
+	else if (menu_count > 1024)
+		menu_count = 1024;
 	count = 7 + menu_count;
 
 	// Allocate tags
@@ -498,7 +503,10 @@ long rexx_set_appicon(char *str, struct RexxMsg *msg)
 
 	// Not found?
 	if (!app->node.ln_Succ)
+	{
+		unlock_listlock(&GUI->rexx_apps);
 		return RXERR_INVALID_HANDLE;
+	}
 
 	// Clear buffers
 	name[0] = 0;
@@ -571,6 +579,8 @@ long rexx_set_appicon(char *str, struct RexxMsg *msg)
 		}
 	}
 
+	// Unlock list
+	unlock_listlock(&GUI->rexx_apps);
 	return ret;
 }
 

@@ -763,7 +763,7 @@ short rexx_lister_reload_file(Lister *lister, char *args)
 						strcpy(nodecopy->ln_Name, node->ln_Name);
 
 						// Add to list
-						AddTail((struct List *)menu, node);
+						AddTail((struct List *)menu, nodecopy);
 					}
 				}
 			}

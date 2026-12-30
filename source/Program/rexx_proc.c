@@ -811,7 +811,8 @@ BOOL rexx_send_msg(struct MinList *list, IPCMessage **imsg, struct MsgPort *port
 	}
 	Permit();
 
-	// Need to free message if not sent
+	// Need to free message if not sent (do not track or suppress IPC_Reply,
+	// otherwise synchronous callers deadlock and message_count never drops)
 	if (!rexx)
 	{
 		FreeRexxMsgEx(msg);
