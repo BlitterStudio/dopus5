@@ -56,7 +56,8 @@ class ProgramIoDosGuardTests(unittest.TestCase):
     def test_parse_and_script_guards(self):
         parse_c = read_source("function_parse.c")
         last_case = slice_between(parse_c, "case FUNC_LAST_PATH:", "case FUNC_ALL_PATHS:")
-        self.assertNotIn("entry->type", last_case)
+        self.assertIn("(wb_func && entry && entry->type > ENTRY_DEVICE)", last_case)
+        self.assertNotIn("(wb_func && entry->type > ENTRY_DEVICE)", last_case)
         add_fn = slice_between(parse_c, "int function_add_filename(", "void function_build_default(")
         self.assertIn("if (slash && len > 0 && func_string[len - 1] != ':' && func_string[len - 1] != '/')", add_fn)
         self.assertIn("func_pos = strlen(function_buf);", parse_c)

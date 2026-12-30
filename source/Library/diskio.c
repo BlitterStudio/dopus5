@@ -97,15 +97,9 @@ DiskHandle *LIBFUNC L_OpenDisk(REG(a0, char *disk), REG(a1, struct MsgPort *port
 #endif
 	handle->dh_result = DoPkt(dl->dol_Task, ACTION_DISK_INFO, (SIPTR)MKBADDR(&handle->dh_info), 0, 0, 0, 0);
 
-	// Unlock dos list
+	// Unlock dos list (keep dh_result as an optional info flag so raw format/copy
+	// paths can still open blank or unreadable disks and fall back to TD_PROTSTATUS)
 	UnLockDosList(LDF_DEVICES | LDF_READ);
-
-	// Bail out if ACTION_DISK_INFO failed
-	if (!handle->dh_result)
-	{
-		FreeVec(handle);
-		return 0;
-	}
 
 	// Create message port if needed
 	if (!port)

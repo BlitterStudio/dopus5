@@ -1123,13 +1123,13 @@ int function_build_instruction(FunctionHandle *handle,
 				quote_flag = 1;
 			}
 
-			// Add filename
+			// Add filename (preserve trailing '/' for reused Workbench directory args)
 			func_pos += function_add_filename(
 				function_buf,
 				(ch == FUNC_LAST_PATH) ? (char *)handle->last_filename : (char *)FilePart(handle->last_filename),
 				0,
 				1,
-				0);
+				(wb_func && entry && entry->type > ENTRY_DEVICE));
 			break;
 
 		// All selected paths

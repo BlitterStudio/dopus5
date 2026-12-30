@@ -65,7 +65,7 @@ class LibraryIoDosGuardTests(unittest.TestCase):
         diskio = read_source("diskio.c")
         self.assertIn("if (!handle->dh_startup || !TypeOfMem(handle->dh_startup) || !dl->dol_Task)", diskio)
         self.assertIn("if (!handle->dh_geo || !TypeOfMem(handle->dh_geo))", diskio)
-        self.assertIn("if (!handle->dh_result)", diskio)
+        self.assertNotIn("if (!handle->dh_result)", diskio)
 
         devices = read_source("devices.c")
         get_unit = slice_between(devices, "BOOL LIBFUNC L_GetDeviceUnit(")
