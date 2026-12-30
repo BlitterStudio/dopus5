@@ -46,12 +46,28 @@ ULONG LIBFUNC L_ProgressHook(REG(a0, struct Hook *hook), REG(a2, int skip), REG(
 	switch (xpi->xpi_Mode)
 	{
 	case XADPMODE_ERROR: {
-		sprintf(data->buf,
-				"lister request %s \"%s\" %s|%s",
-				data->lists,
-				xadGetErrorText(xpi->xpi_Error),
-				DOpusGetString(data->locale, MSG_OK),
-				DOpusGetString(data->locale, MSG_ABORT));
+		char safe_err[256];
+		const char *err_text = xadGetErrorText(xpi->xpi_Error);
+		const char *p = err_text ? err_text : "";
+		size_t i = 0;
+
+		while (*p && i < sizeof(safe_err) - 1)
+		{
+			char ch = *p++;
+
+			if (ch == '"' || ch == '\r' || ch == '\n')
+				ch = ' ';
+			safe_err[i++] = ch;
+		}
+		safe_err[i] = 0;
+
+		snprintf(data->buf,
+				 1088,
+				 "lister request %s \"%s\" %s|%s",
+				 data->lists,
+				 safe_err,
+				 DOpusGetString(data->locale, MSG_OK),
+				 DOpusGetString(data->locale, MSG_ABORT));
 		if (!DC_CALL4(infoptr,
 					  dc_SendCommand,
 					  DC_REGA0,
@@ -78,7 +94,16 @@ ULONG LIBFUNC L_ProgressHook(REG(a0, struct Hook *hook), REG(a2, int skip), REG(
 			else if (data->All == FALSE)
 				break;
 
-			sprintf(mess, DOpusGetString(data->locale, MSG_EXISTS_FORM), FilePart(xpi->xpi_FileName));
+			{
+				size_t i;
+
+				snprintf(mess, sizeof(mess), DOpusGetString(data->locale, MSG_EXISTS_FORM), FilePart(xpi->xpi_FileName));
+				for (i = 0; mess[i]; ++i)
+				{
+					if (mess[i] == '"' || mess[i] == '\r' || mess[i] == '\n')
+						mess[i] = ' ';
+				}
+			}
 			/*				reqtags[0].ti_Data = (ULONG) data->listw;
 							reqtags[1].ti_Data = (ULONG) mess;
 							reqtags[2].ti_Data = (ULONG) DOpusGetString(data->locale,MSG_REPLACE);
@@ -88,15 +113,16 @@ ULONG LIBFUNC L_ProgressHook(REG(a0, struct Hook *hook), REG(a2, int skip), REG(
 							reqtags[6].ti_Data = (ULONG) DOpusGetString(data->locale,MSG_ABORT);
 							AsyncRequest(IPCDATA(data->ipc),REQTYPE_SIMPLE,NULL,NULL,NULL,reqtags);
 			*/
-			sprintf(data->buf,
-					"lister request %s \"%s\" %s|%s|%s|%s|%s",
-					data->lists,
-					mess,
-					DOpusGetString(data->locale, MSG_REPLACE),
-					DOpusGetString(data->locale, MSG_REPLACE_ALL),
-					DOpusGetString(data->locale, MSG_SKIP),
-					DOpusGetString(data->locale, MSG_SKIP_ALL),
-					DOpusGetString(data->locale, MSG_ABORT));
+			snprintf(data->buf,
+					 1088,
+					 "lister request %s \"%s\" %s|%s|%s|%s|%s",
+					 data->lists,
+					 mess,
+					 DOpusGetString(data->locale, MSG_REPLACE),
+					 DOpusGetString(data->locale, MSG_REPLACE_ALL),
+					 DOpusGetString(data->locale, MSG_SKIP),
+					 DOpusGetString(data->locale, MSG_SKIP_ALL),
+					 DOpusGetString(data->locale, MSG_ABORT));
 
 			rc = DC_CALL4(infoptr,
 						  dc_SendCommand,
