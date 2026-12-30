@@ -564,7 +564,7 @@ static BOOL copy_scan_resident_version(char *name, short *version, short *revisi
 												  ((unsigned long)(unsigned char)buffer[pos + 18] << 16) |
 												  ((unsigned long)(unsigned char)buffer[pos + 19] << 8) |
 												  ((unsigned long)(unsigned char)buffer[pos + 20]);
-						if (id_offset > 0 && id_offset < 0x7fffffffUL &&
+						if (id_offset < 0x7fffffffUL && headerstart > 0 &&
 							headerstart < 0x7fffffffUL - id_offset)
 						{
 							matchpos = id_offset + headerstart - 1;

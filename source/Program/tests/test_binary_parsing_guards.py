@@ -32,6 +32,8 @@ class ProgramBinaryParsingGuardTests(unittest.TestCase):
         self.assertIn("if (pos >= 1 && pos + 24 < read_len)", func)
         self.assertNotIn("sizeof(struct Resident)", func)
         self.assertIn("id_offset < 0x7fffffffUL", func)
+        self.assertIn("headerstart > 0", func)
+        self.assertNotIn("id_offset > 0", func)
 
     def test_positions_and_cleanup_validate_chunk_sizes_and_terminate(self):
         for relpath in ("source/Program/position.c", "source/Modules/cleanup/cleanup.c"):
