@@ -27,12 +27,48 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libssh2-1-dev pkg-config
 
       - name: Run FTP host tests
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
         run: |
-          make -C source/Modules/ftp -f makefile.tests test
-          make -C source/Modules/ftp -f makefile.tests test-libssh2
+          make -C source/Modules/ftp -f makefile.tests CFLAGS="-Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined" test
+          make -C source/Modules/ftp -f makefile.tests CFLAGS="-Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined" test-libssh2
+
+  host-tests:
+    runs-on: ubuntu-latest
+    name: library-and-guard-tests
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Run Library C host tests (ASan/UBSan)
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          make -C source/Library -f tests/makefile.tests test
+          make -C source/Library -f tests/makefile.concurrency-tests test
+
+      - name: Run Library concurrency host tests (TSan)
+        env:
+          TSAN_OPTIONS: halt_on_error=1
+        run: |
+          make -C source/Library -f tests/makefile.concurrency-tests \
+            TEST_BUILD_DIR=/tmp/dopus5-concurrency-tsan \
+            CFLAGS="-Wall -Wextra -Werror -pthread -fsanitize=thread" \
+            /tmp/dopus5-concurrency-tsan/concurrency_tests
+          setarch "$(uname -m)" -R /tmp/dopus5-concurrency-tsan/concurrency_tests
+
+      - name: Run Python regression guard tests
+        run: |
+          set -eu
+          for d in source/tests source/Library/tests source/Program/tests source/Modules/*/tests; do
+            if ls "$d"/test_*.py >/dev/null 2>&1; then
+              echo "=== $d ==="
+              python3 -m unittest discover -s "$d" -p 'test_*.py'
+            fi
+          done
 
   aros-debug-build:
-    needs: ftp-tests
+    needs: [ftp-tests, host-tests]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -52,7 +88,7 @@ jobs:
           docker run --rm -v ${{ github.workspace }}:/work ${{ matrix.platform.image }} sh -c "cd /work/source && make ${{ matrix.platform.name }} clean && make ${{ matrix.platform.name }} all debug=yes"
 
   build:
-    needs: ftp-tests
+    needs: [ftp-tests, host-tests]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
