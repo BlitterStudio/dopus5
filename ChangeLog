@@ -1,3 +1,23 @@
+[dopus5 next] Fix file copying, disk and script errors found in an audit
+Program and library change; version bump deferred.
+
+- Copying a file onto itself, for example through a hard link, is
+  refused. Opus used to offer to replace it.
+- A copy that ends early, or fails while the new file is closed, is
+  reported as an error instead of counting as done.
+- The copy buffer no longer grows beyond 1 MB.
+- Files between 2 and 4 GB no longer show a wrong size on AmigaOS 3
+  and 4.
+- The progress bar of a file copy no longer reads values that have
+  already changed or gone away.
+- An AmigaDOS function whose script cannot be written completely is not
+  run, and its temporary files are deleted if it cannot be started.
+- If a delete-protected file cannot be unprotected, Opus shows the
+  error instead of skipping the file silently.
+- Disk format and disk copy report an error for a device without disk
+  information instead of reading invalid memory.
+- Overlong lines in text files Opus reads are cut off cleanly.
+
 [dopus5 next] Fix the scroll area after a desktop folder file is deleted
 Program change; version bump deferred.
 
