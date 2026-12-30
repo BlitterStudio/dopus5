@@ -19,8 +19,6 @@
 
 #include "XADopus.h"
 
-char *viewcmds = "Read Play Show HexRead AnsiRead IconInfo";
-
 LIBFUNC ULONG ASM SAVEDS L_ProgressHook(REG(a0, struct Hook *), REG(a2, int skip), REG(a1, struct xadProgressInfo *));
 
 // xadmaster calls the progress hook through CallHookPkt(), which needs
@@ -66,6 +64,219 @@ static void xad_format_handle(char *buf, IPTR handle)
 	} while (value && pos > 0);
 
 	strcpy(buf, tmp + pos);
+}
+
+static void XADCopyString(char *dest, const char *src, size_t dest_size)
+{
+	size_t len;
+
+	if (!dest || dest_size == 0)
+		return;
+
+	if (!src)
+	{
+		dest[0] = 0;
+		return;
+	}
+
+	len = strlen(src);
+	if (len >= dest_size)
+		len = dest_size - 1;
+	if (len)
+		memcpy(dest, src, len);
+	dest[len] = 0;
+}
+
+static BOOL XADIsSafeRelativePath(const char *path)
+{
+	const char *p = path;
+	const char *seg_start;
+
+	if (!path || !*path || *path == '/')
+		return FALSE;
+
+	while (*p)
+	{
+		size_t seg_len;
+
+		seg_start = p;
+		while (*p && *p != '/')
+		{
+			if (*p == ':' || *p == '\r' || *p == '\n')
+				return FALSE;
+			++p;
+		}
+
+		seg_len = (size_t)(p - seg_start);
+		if (seg_len == 0)
+			return FALSE;
+		if (seg_len == 1 && seg_start[0] == '.')
+			return FALSE;
+		if (seg_len == 2 && seg_start[0] == '.' && seg_start[1] == '.')
+			return FALSE;
+
+		if (*p == '/')
+		{
+			++p;
+			if (!*p)
+				break;
+		}
+	}
+
+	return TRUE;
+}
+
+static ULONG xad_temp_seq = 0;
+
+static ULONG XADNextTempSeq(void)
+{
+	ULONG seq;
+
+	Forbid();
+	seq = ++xad_temp_seq;
+	Permit();
+	return seq;
+}
+
+static BOOL XADFormatTempName(char *dest, size_t dest_size, const char *name, ULONG scope, ULONG seq)
+{
+	const char *base;
+	const char *p;
+	const char *ext = NULL;
+	char prefix[32];
+	size_t prefix_len;
+	size_t stem_budget;
+	size_t ext_len = 0;
+	size_t i = 0;
+	int n;
+
+	if (!dest || dest_size < 4 || !name || !*name)
+		return FALSE;
+
+	base = name;
+	for (p = name; *p; ++p)
+	{
+		if (*p == '/' || *p == ':')
+			base = p + 1;
+	}
+
+	if (!*base)
+		return FALSE;
+	if (!strcmp(base, ".") || !strcmp(base, ".."))
+		return FALSE;
+
+	n = snprintf(prefix, sizeof(prefix), "T:x%lx_%lx/", (unsigned long)scope, (unsigned long)seq);
+	if (n < 0 || (size_t)n >= sizeof(prefix) || (size_t)n + 1 >= dest_size)
+		return FALSE;
+	prefix_len = (size_t)n;
+
+	while (i < prefix_len)
+	{
+		dest[i] = prefix[i];
+		++i;
+	}
+
+	// Preserve a short trailing extension when truncating long filenames
+	for (p = base; *p; ++p)
+	{
+		if (*p == '.')
+			ext = p;
+	}
+	if (ext && ext > base && strlen(ext) <= 16)
+		ext_len = strlen(ext);
+
+	if (ext_len > 0 && prefix_len + ext_len < dest_size - 1)
+		stem_budget = (dest_size - 1) - prefix_len - ext_len;
+	else
+	{
+		ext = NULL;
+		ext_len = 0;
+		stem_budget = (dest_size - 1) - prefix_len;
+	}
+
+	for (p = base; *p && p != ext && (i - prefix_len) < stem_budget; ++p)
+	{
+		char ch = *p;
+
+		if (ch == '/' || ch == ':' || ch == '"' || ch == '\'' || ch == '\r' || ch == '\n')
+			ch = '_';
+		dest[i++] = ch;
+	}
+
+	if (ext)
+	{
+		for (p = ext; *p && i < dest_size - 1; ++p)
+		{
+			char ch = *p;
+
+			if (ch == '/' || ch == ':' || ch == '"' || ch == '\'' || ch == '\r' || ch == '\n')
+				ch = '_';
+			dest[i++] = ch;
+		}
+	}
+
+	dest[i] = 0;
+	return i > prefix_len;
+}
+
+static BOOL XADCreateTempDrawer(const char *filepath)
+{
+	char drawer[sizeof(((struct TempFile *)0)->FileName)];
+	char *slash;
+	BPTR lock;
+
+	if (!filepath)
+		return FALSE;
+
+	XADCopyString(drawer, filepath, sizeof(drawer));
+	slash = strrchr(drawer, '/');
+	if (!slash || slash <= drawer + 2)
+		return FALSE;
+	*slash = 0;
+
+	if ((lock = CreateDir(drawer)))
+	{
+		UnLock(lock);
+		return TRUE;
+	}
+	return IoErr() == ERROR_OBJECT_EXISTS;
+}
+
+static void XADCopySanitizedArg(char *dest, size_t dest_size, const char *src)
+{
+	size_t i = 0;
+
+	if (!dest || dest_size == 0)
+		return;
+
+	if (src)
+	{
+		while (*src && i < dest_size - 1)
+		{
+			char ch = *src++;
+
+			if (ch == '"' || ch == '\r' || ch == '\n')
+				ch = ' ';
+			dest[i++] = ch;
+		}
+	}
+	dest[i] = 0;
+}
+
+static BOOL XADIsViewCommand(const char *cmd)
+{
+	static const char *const cmds[] = {"Read", "Play", "Show", "HexRead", "AnsiRead", "IconInfo", NULL};
+	int i;
+
+	if (!cmd || !*cmd)
+		return FALSE;
+
+	for (i = 0; cmds[i]; ++i)
+	{
+		if (!stricmp(cmd, cmds[i]))
+			return TRUE;
+	}
+	return FALSE;
 }
 
 /// Error Requester
@@ -181,21 +392,34 @@ void ChangeDir(struct xoData *data, struct Tree *cur)
 struct Tree *FindDrw(struct xoData *data, UBYTE *path)
 {
 	struct Tree *cur = data->root;
-	UBYTE x, buf[50];
+	char buf[sizeof(cur->fib.fib_FileName)];
+	size_t x;
+
+	if (!data || !cur || !path)
+		return cur;
 
 	while (1)
 	{
-		for (x = 0; (buf[x] = *path) && (*path++ != '/'); x++)
-			;
-		if (!buf[x])
+		for (x = 0; *path && *path != '/' && x < sizeof(buf) - 1; path++)
+			buf[x++] = (char)*path;
+		while (*path && *path != '/')
+			path++;
+		if (*path != '/')
 			return (cur);
+		path++;
+		if (x == 0)
+			continue;
 		buf[x] = 0;
 
 		if (!cur->Child)
 		{
-			cur->Child = AllocMemH(data->rhand, sizeof(struct Tree));
-			cur = cur->Child;
-			strcpy(cur->fib.fib_FileName, (STRPTR)buf);
+			struct Tree *node = AllocMemH(data->rhand, sizeof(struct Tree));
+
+			if (!node)
+				return cur;
+			cur->Child = node;
+			cur = node;
+			XADCopyString(cur->fib.fib_FileName, buf, sizeof(cur->fib.fib_FileName));
 			cur->fib.fib_DirEntryType = 1;
 			*cur->fib.fib_Comment = cur->fib.fib_Size = cur->fib.fib_Protection = 0;
 			DateStamp(&cur->fib.fib_Date);
@@ -203,15 +427,19 @@ struct Tree *FindDrw(struct xoData *data, UBYTE *path)
 		else
 		{
 			cur = cur->Child;
-			while (strcmp(cur->fib.fib_FileName, (STRPTR)buf))
+			while (strcmp(cur->fib.fib_FileName, buf))
 			{
 				if (cur->Next)
 					cur = cur->Next;
 				else
 				{
-					cur->Next = AllocMemH(data->rhand, sizeof(struct Tree));
-					cur = cur->Next;
-					strcpy(cur->fib.fib_FileName, (STRPTR)buf);
+					struct Tree *node = AllocMemH(data->rhand, sizeof(struct Tree));
+
+					if (!node)
+						return cur;
+					cur->Next = node;
+					cur = node;
+					XADCopyString(cur->fib.fib_FileName, buf, sizeof(cur->fib.fib_FileName));
 					cur->fib.fib_DirEntryType = 1;
 					*cur->fib.fib_Comment = cur->fib.fib_Size = cur->fib.fib_Protection = 0;
 					DateStamp(&cur->fib.fib_Date);
@@ -247,9 +475,9 @@ static void UpdateTreeFromXADFileInfo(struct Tree *tree,
 									  BOOL directory)
 {
 	if (name)
-		strcpy(tree->fib.fib_FileName, name);
+		XADCopyString(tree->fib.fib_FileName, name, sizeof(tree->fib.fib_FileName));
 	if (xfi->xfi_Comment)
-		strcpy(tree->fib.fib_Comment, xfi->xfi_Comment);
+		XADCopyString(tree->fib.fib_Comment, xfi->xfi_Comment, sizeof(tree->fib.fib_Comment));
 	else
 		*tree->fib.fib_Comment = 0;
 	xadConvertDates(
@@ -328,10 +556,15 @@ static void XADSetDrawerAttributes(struct xadFileInfo *list,
 			if (XADDrawerDepth(xfi, prefix, prefixlen) != maxdepth)
 				continue;
 
+			if (!XADIsSafeRelativePath(xfi->xfi_FileName))
+				continue;
+
 			rest = xfi->xfi_FileName + prefixlen;
 			if (prefixlen && *rest)
 				rest++;
-			strcpy(path, dest);
+			if (*rest && !XADIsSafeRelativePath(rest))
+				continue;
+			XADCopyString(path, dest, size);
 			if (*rest && !AddPart(path, rest, size))
 				continue;
 			if ((len = strlen(path)) && path[len - 1] == '/')
@@ -391,18 +624,25 @@ void BuildTree(struct xoData *data)
 
 		if (!dup)
 		{
+			struct Tree *node = AllocMemH(data->rhand, sizeof(struct Tree));
+
+			if (!node)
+			{
+				xfi = xfi->xfi_Next;
+				continue;
+			}
 			if (tree->Child == NULL)
 			{
-				tree->Child = AllocMemH(data->rhand, sizeof(struct Tree));
-				tree = tree->Child;
+				tree->Child = node;
+				tree = node;
 			}
 			else
 			{
 				tree = tree->Child;
 				while (tree->Next != NULL)
 					tree = tree->Next;
-				tree->Next = AllocMemH(data->rhand, sizeof(struct Tree));
-				tree = tree->Next;
+				tree->Next = node;
+				tree = node;
 			}
 
 			UpdateTreeFromXADFileInfo(tree, xfi, name, directory);
@@ -497,7 +737,15 @@ void RemoveTemp(struct xoData *data)
 
 	while ((tf = (struct TempFile *)RemHead((struct List *)&data->Temp)))
 	{
+		char *slash;
+
 		DeleteFile(tf->FileName);
+		slash = strrchr(tf->FileName, '/');
+		if (slash && slash > tf->FileName + 2)
+		{
+			*slash = 0;
+			DeleteFile(tf->FileName);
+		}
 		FreeVec(tf);
 	}
 }
@@ -526,19 +774,19 @@ void LaunchCommand(struct xoData *data, char *cmd, char *name, char *qual)
 	 * avoid re-entering the same handler while DOpus dispatches the command,
 	 * so keep those, but drop the broken wait entirely and let DOpus run the
 	 * command in the background. */
-	sprintf(data->buf, "lister set %s busy on wait", data->lists);
+	snprintf(data->buf, 1088, "lister set %s busy on wait", data->lists);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 
-	sprintf(data->buf, "dopus remtrap %s %s", cmd, data->mp_name);
+	snprintf(data->buf, 1088, "dopus remtrap %s %s", cmd, data->mp_name);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 
-	sprintf(data->buf, "command %s %s %s", cmd, qual, name);
+	snprintf(data->buf, 1088, "command %s %s %s", cmd, qual, name);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 
-	sprintf(data->buf, "dopus addtrap %s %s", cmd, data->mp_name);
+	snprintf(data->buf, 1088, "dopus addtrap %s %s", cmd, data->mp_name);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 
-	sprintf(data->buf, "lister set %s busy off wait", data->lists);
+	snprintf(data->buf, 1088, "lister set %s busy off wait", data->lists);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 }
 
@@ -583,8 +831,17 @@ void _doubleclick(struct xoData *data, char *name, char *qual)
 	}
 	else if ((tf = AllocVec(sizeof(struct TempFile), MEMF_ANY)))
 	{
+		if (!XADFormatTempName(tf->FileName,
+							   sizeof(tf->FileName),
+							   name,
+							   (ULONG)(IPTR)data->listh,
+							   XADNextTempSeq()) ||
+			!XADCreateTempDrawer(tf->FileName))
+		{
+			FreeVec(tf);
+			return;
+		}
 		AddTail((struct List *)&data->Temp, (struct Node *)tf);
-		sprintf(tf->FileName, "T:%s", name);
 		do
 		{
 			retry = FALSE;
@@ -626,10 +883,12 @@ void _doubleclick(struct xoData *data, char *name, char *qual)
 void _parent(struct xoData *data)
 {
 	struct Tree *tmp;
-	char *path = data->listpath;
+	char *colon = strchr(data->listpath, ':');
+	char *path;
 
-	while (*path++ != ':')
-		;
+	if (!colon)
+		return;
+	path = colon + 1;
 
 	if (*path)
 	{
@@ -681,8 +940,20 @@ void _viewcommand(struct xoData *data, char *com, char *name)
 		{
 			if ((tf = AllocVec(sizeof(struct TempFile), MEMF_ANY)))
 			{
+				char safe_sel[sizeof(tmp->fib.fib_FileName)];
+
+				if (!XADFormatTempName(tf->FileName,
+									   sizeof(tf->FileName),
+									   tmp->fib.fib_FileName,
+									   (ULONG)(IPTR)data->listh,
+									   XADNextTempSeq()) ||
+					!XADCreateTempDrawer(tf->FileName))
+				{
+					FreeVec(tf);
+					tmp = tmp->Next;
+					continue;
+				}
 				AddTail((struct List *)&data->Temp, (struct Node *)tf);
-				sprintf(tf->FileName, "T:%s", tmp->fib.fib_FileName);
 				do
 				{
 					retry = FALSE;
@@ -717,7 +988,8 @@ void _viewcommand(struct xoData *data, char *com, char *name)
 					if (err == XADERR_PASSWORD)
 						retry = PasswordReq(data);
 				} while (retry);
-				sprintf(data->buf, "lister select %s \"%s\" off", data->lists, tmp->fib.fib_FileName);
+				XADCopySanitizedArg(safe_sel, sizeof(safe_sel), tmp->fib.fib_FileName);
+				snprintf(data->buf, 1088, "lister select %s \"%s\" off", data->lists, safe_sel);
 				DC_CALL4(infoptr,
 						 dc_SendCommand,
 						 DC_REGA0,
@@ -764,6 +1036,16 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 	FileName = AllocVec(1024, 0);
 	TreeName = AllocVec(1024, 0);
 	Drawer = AllocVec(1024, 0);
+	if (!FileName || !TreeName || !Drawer)
+	{
+		if (FileName)
+			FreeVec(FileName);
+		if (TreeName)
+			FreeVec(TreeName);
+		if (Drawer)
+			FreeVec(Drawer);
+		return;
+	}
 
 	xad_init_progress_hook(&prhk, data);
 
@@ -785,17 +1067,17 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 
 	while (tmp && (!over))
 	{
-		while (tmp && (sprintf(data->buf, "\"%s\"", tmp->fib.fib_FileName)) && (!strstr(name, data->buf)))
+		while (tmp && (snprintf(data->buf, 1088, "\"%s\"", tmp->fib.fib_FileName) > 0) && (!strstr(name, data->buf)))
 			tmp = tmp->Next;
 		if (!tmp)
 			break;
 		{
-			strcpy(FileName, Dest);
+			XADCopyString(FileName, Dest, 1024);
 			skip = FALSE;
 			if (CopyAs)
 			{
-				sprintf(TreeName, DOpusGetString(locale, MSG_RENAME_FORM), tmp->fib.fib_FileName);
-				strcpy(Drawer, tmp->fib.fib_FileName);
+				snprintf(TreeName, 1024, DOpusGetString(locale, MSG_RENAME_FORM), tmp->fib.fib_FileName);
+				XADCopyString(Drawer, tmp->fib.fib_FileName, 1024);
 				switch (AsyncRequestTags(data->ipc,
 										 REQTYPE_SIMPLE,
 										 NULL,
@@ -825,12 +1107,13 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 					skip = TRUE;
 					break;
 				default:
-					AddPart(FileName, Drawer, 1024);
+					if (!XADIsSafeRelativePath(Drawer) || !AddPart(FileName, Drawer, 1024))
+						skip = TRUE;
 					break;
 				}
 			}
-			else
-				AddPart(FileName, tmp->fib.fib_FileName, 1024);
+			else if (!XADIsSafeRelativePath(tmp->fib.fib_FileName) || !AddPart(FileName, tmp->fib.fib_FileName, 1024))
+				skip = TRUE;
 
 			if (!skip)
 			{
@@ -897,9 +1180,18 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 				}
 				else
 				{
+					size_t rootlen = strlen(data->rootpath);
+
 					xfi = data->ArcInf->xai_FileInfo;
-					strcpy(Drawer, &data->listpath[strlen(data->rootpath)]);
-					AddPart(Drawer, tmp->fib.fib_FileName, 1024);
+					if (strlen(data->listpath) >= rootlen)
+						XADCopyString(Drawer, &data->listpath[rootlen], 1024);
+					else
+						Drawer[0] = 0;
+					if (!XADIsSafeRelativePath(tmp->fib.fib_FileName) || !AddPart(Drawer, tmp->fib.fib_FileName, 1024))
+					{
+						tmp = tmp->Next;
+						continue;
+					}
 					total = strlen(Drawer);
 					SetProgressWindowTags(
 						data->ptr, PW_FileName, (IPTR)tmp->fib.fib_FileName, PW_FileNum, ++count, TAG_DONE);
@@ -907,8 +1199,20 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 					{
 						if ((!strncmp(Drawer, xfi->xfi_FileName, total)) && (xfi->xfi_FileName[total] == '/'))
 						{
-							strcpy(TreeName, FileName);
-							AddPart(TreeName, &xfi->xfi_FileName[total + 1], 1024);
+							const char *rel = &xfi->xfi_FileName[total + 1];
+
+							if (!XADIsSafeRelativePath(xfi->xfi_FileName) ||
+								(*rel ? !XADIsSafeRelativePath(rel) : !XADFileInfoIsDirectory(xfi)))
+							{
+								xfi = xfi->xfi_Next;
+								continue;
+							}
+							XADCopyString(TreeName, FileName, 1024);
+							if (*rel && !AddPart(TreeName, rel, 1024))
+							{
+								xfi = xfi->xfi_Next;
+								continue;
+							}
 							SetProgressWindowTags(data->ptr,
 												  PW_Info,
 												  (IPTR)&xfi->xfi_FileName[total],
@@ -981,7 +1285,12 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 
 					XADSetDrawerAttributes(data->ArcInf->xai_FileInfo, xfi, Drawer, FileName, TreeName, 1024);
 				}
-				sprintf(data->buf, "lister select %s \"%s\" off", data->lists, FilePart(tmp->fib.fib_FileName));
+				{
+					char safe_sel[sizeof(tmp->fib.fib_FileName)];
+
+					XADCopySanitizedArg(safe_sel, sizeof(safe_sel), FilePart(tmp->fib.fib_FileName));
+					snprintf(data->buf, 1088, "lister select %s \"%s\" off", data->lists, safe_sel);
+				}
 				DC_CALL4(infoptr,
 						 dc_SendCommand,
 						 DC_REGA0,
@@ -1015,9 +1324,12 @@ BOOL _path(struct xoData *data, char *path)
 {
 	char *old = path, *listerpath = data->listpath;
 	struct Tree *tmp, *cur = data->root;
-	char buf[50];
-	int x;
+	char buf[sizeof(cur->fib.fib_FileName)];
+	size_t x;
 	DOpusCallbackInfo *infoptr = &data->hook;
+
+	if (!path)
+		return (FALSE);
 
 	while ((*path != ':') && (*listerpath == *path))
 	{
@@ -1026,7 +1338,19 @@ BOOL _path(struct xoData *data, char *path)
 	}
 	if (*path != ':')
 	{
-		sprintf(data->buf, "lister read %s %s", data->lists, old);
+		char safe_old[512];
+		size_t i = 0;
+
+		while (old[i] && i < sizeof(safe_old) - 1)
+		{
+			char ch = old[i];
+
+			if (ch == '\r' || ch == '\n')
+				ch = ' ';
+			safe_old[i++] = ch;
+		}
+		safe_old[i] = 0;
+		snprintf(data->buf, 1088, "lister read %s %s", data->lists, safe_old);
 		DC_CALL4(
 			infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 		// data->hook.dc_SendCommand(IPCDATA(data->ipc),data->buf,NULL,NULL);
@@ -1035,15 +1359,17 @@ BOOL _path(struct xoData *data, char *path)
 
 	*(++listerpath) = 0;
 	x = strlen(path);
-	if (path[x - 1] == '/')
+	if (x > 0 && path[x - 1] == '/')
 		path[x - 1] = 0;
 
 	while (*path)
 	{
 		tmp = cur;
 		path++;
-		for (x = 0; (buf[x] = *path) && (*path != '/'); x++, path++)
-			;
+		for (x = 0; *path && *path != '/' && x < sizeof(buf) - 1; path++)
+			buf[x++] = *path;
+		while (*path && *path != '/')
+			path++;
 		buf[x] = 0;
 
 		if (!cur->Child)
@@ -1086,6 +1412,9 @@ BOOL ExtractD(struct xoData *data)
 	struct Hook prhk;
 	WORD sel;
 	Att_List *list;
+
+	if (!xdi)
+		return (FALSE);
 
 	xad_init_progress_hook(&prhk, data);
 
@@ -1163,6 +1492,8 @@ BOOL ExtractF(struct xoData *data)
 	data->All = 5;
 
 	xfi = data->ArcInf->xai_FileInfo;
+	if (!xfi)
+		return (FALSE);
 	while (xfi->xfi_Next)
 	{
 		total++;
@@ -1176,7 +1507,13 @@ BOOL ExtractF(struct xoData *data)
 
 	while (xfi && (!over))
 	{
-		strcpy(FileName, xfi->xfi_FileName);
+		if ((xfi->xfi_Flags & (XADFIF_INFOTEXT | XADFIF_NOFILENAME)) || !XADIsSafeRelativePath(xfi->xfi_FileName))
+		{
+			xfi = xfi->xfi_Next;
+			continue;
+		}
+
+		XADCopyString(FileName, xfi->xfi_FileName, sizeof(FileName));
 		*((char *)FilePart(FileName)) = 0;
 
 		SetProgressWindowTags(data->ptr,
@@ -1192,12 +1529,14 @@ BOOL ExtractF(struct xoData *data)
 							  xfi->xfi_Size,
 							  TAG_DONE);
 
-		strcpy(FileName, data->listpath);
-		AddPart(FileName, xfi->xfi_FileName, 1024);
+		XADCopyString(FileName, data->listpath, sizeof(FileName));
+		if (!AddPart(FileName, xfi->xfi_FileName, sizeof(FileName)))
+		{
+			xfi = xfi->xfi_Next;
+			continue;
+		}
 
-		if (xfi->xfi_Flags & (XADFIF_INFOTEXT | XADFIF_NOFILENAME))
-			;
-		else if (XADFileInfoIsDirectory(xfi))
+		if (XADFileInfoIsDirectory(xfi))
 		{
 			if ((dir = CreateDir(FileName)))
 				UnLock(dir);
@@ -1311,42 +1650,50 @@ int LIBFUNC L_Module_Entry(REG(a0, char *args),
 		return (0);
 
 	if (!(data.listp2 = (APTR)DC_CALL2(infoptr, dc_GetSource, DC_REGA0, IPCDATA(ipc), DC_REGA1, arcname)))
+	{
+		FreeMemHandle(data.rhand);
 		return 0;
+	}
 
 	DC_CALL1(infoptr, dc_FirstEntry, DC_REGA0, IPCDATA(ipc));
 
 	if (!(Entry = (APTR)DC_CALL1(infoptr, dc_GetEntry, DC_REGA0, IPCDATA(ipc))))
+	{
+		DC_CALL2(infoptr, dc_EndSource, DC_REGA0, IPCDATA(ipc), DC_REGD0, 0);
+		DC_CALL1(infoptr, dc_UnlockSource, DC_REGA0, IPCDATA(ipc));
+		FreeMemHandle(data.rhand);
 		return 0;
+	}
 
 	filename = (STRPTR)DC_CALL2(infoptr, dc_ExamineEntry, DC_REGA0, Entry, DC_REGD0, EE_NAME);
-
-	/*if( !(data.listp2 = data.hook.dc_GetSource(IPCDATA(ipc), arcname)) ) return 0;
-
-	data.hook.dc_FirstEntry(IPCDATA(ipc));
-
-	if( !(Entry=data.hook.dc_GetEntry(IPCDATA(ipc))) ) return 0;
-
-	filename = (STRPTR)data.hook.dc_ExamineEntry(Entry, EE_NAME);*/
-
-	// note: this one was commented out by the author
-	//	if( (!(data.listp2 = data.hook.dc_GetSource(IPCDATA(ipc), arcname))) ||
-	//(!(Entry=data.hook.dc_GetEntry(IPCDATA(ipc)))) )
 
 	// Remember the real directory the archive lives in (before the
 	// filename is appended); XADOpenInLister needs it to leave the
 	// archive again from the root
-	strcpy(data.origpath, arcname);
+	XADCopyString(data.origpath, arcname, sizeof(data.origpath));
 
 	AddPart(arcname, filename, 512);
 
-	strcpy(data.rootpath, filename);
-
-	strcat(data.rootpath, ":");
+	if (strlen(filename) + 2 > sizeof(data.rootpath))
+	{
+		DC_CALL3(infoptr, dc_EndEntry, DC_REGA0, IPCDATA(ipc), DC_REGA1, Entry, DC_REGD0, TRUE);
+		DC_CALL2(infoptr, dc_EndSource, DC_REGA0, IPCDATA(ipc), DC_REGD0, 0);
+		DC_CALL1(infoptr, dc_UnlockSource, DC_REGA0, IPCDATA(ipc));
+		FreeMemHandle(data.rhand);
+		return 0;
+	}
+	snprintf(data.rootpath, sizeof(data.rootpath), "%s:", filename);
 
 	if (mod_id == 1)
 	{
 		if (!(data.destp = (APTR)DC_CALL2(infoptr, dc_GetDest, DC_REGA0, IPCDATA(ipc), DC_REGA1, data.listpath)))
+		{
+			DC_CALL3(infoptr, dc_EndEntry, DC_REGA0, IPCDATA(ipc), DC_REGA1, Entry, DC_REGD0, TRUE);
+			DC_CALL2(infoptr, dc_EndSource, DC_REGA0, IPCDATA(ipc), DC_REGD0, 0);
+			DC_CALL1(infoptr, dc_UnlockSource, DC_REGA0, IPCDATA(ipc));
+			FreeMemHandle(data.rhand);
 			return 0;
+		}
 
 		DC_CALL2(infoptr, dc_EndDest, DC_REGA0, IPCDATA(ipc), DC_REGD0, 0);
 		/*if(!(data.destp = data.hook.dc_GetDest(IPCDATA(ipc), data.listpath))) return(0);
@@ -1687,6 +2034,11 @@ int LIBFUNC L_Module_Entry(REG(a0, char *args),
 							a6 = (char *)pkt->rm_Args[6];
 							a7 = (char *)pkt->rm_Args[7];
 
+							if (!a0)
+							{
+								ReplyMsg((struct Message *)pkt);
+								continue;
+							}
 							if (!strcmp(a0, "inactive"))
 							{
 								sprintf(buf, "dopus remtrap * %s", data.mp_name);
@@ -1703,9 +2055,9 @@ int LIBFUNC L_Module_Entry(REG(a0, char *args),
 								// data.hook.dc_SendCommand(IPCDATA(ipc), buf, NULL, NULL);
 								over = TRUE;
 							}
-							else if (!stricmp(a0, "doubleclick"))
+							else if (!stricmp(a0, "doubleclick") && a2)
 							{
-								_doubleclick(&data, a2, a6);
+								_doubleclick(&data, a2, a6 ? a6 : "");
 							}
 							else if (!stricmp(a0, "parent"))
 							{
@@ -1715,25 +2067,25 @@ int LIBFUNC L_Module_Entry(REG(a0, char *args),
 							{
 								_root(&data);
 							}
-							else if (!strcmp(a0, "path"))
+							else if (!strcmp(a0, "path") && a2)
 							{
 								over = _path(&data, a2);
 							}
-							else if (strstr(viewcmds, a0))
+							else if (XADIsViewCommand(a0) && a2)
 							{
 								_viewcommand(&data, a0, a2);
 							}
-							else if (!strcmp(a0, "dropfrom"))
+							else if (!strcmp(a0, "dropfrom") && a2 && a3 && a5)
 							{
 								_copy(&data, a2, a5, FALSE);
 								_scandir(&data, a3, a5);
 							}
-							else if ((!stricmp(a0, "copy")) || (!stricmp(a0, "move")))
+							else if (((!stricmp(a0, "copy")) || (!stricmp(a0, "move"))) && a2 && a3 && a7)
 							{
 								_copy(&data, a2, a7, FALSE);
 								_scandir(&data, a3, a7);
 							}
-							else if ((!stricmp(a0, "copyas")) || (!stricmp(a0, "moveas")))
+							else if (((!stricmp(a0, "copyas")) || (!stricmp(a0, "moveas"))) && a2 && a3 && a7)
 							{
 								_copy(&data, a2, a7, TRUE);
 								_scandir(&data, a3, a7);

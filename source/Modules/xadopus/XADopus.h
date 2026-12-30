@@ -64,7 +64,7 @@ struct xoData
 {
 	ULONG ArcMode;
 	IPTR listh;
-	char lists[24], listpath[512], rootpath[108];
+	char lists[24], listpath[512], rootpath[128];
 	struct xadArchiveInfo *ArcInf;
 	struct MsgPort *mp;
 	char mp_name[11 + sizeof(APTR) * 2];  // "XADopus_0x" + %p digits + NUL
@@ -93,7 +93,7 @@ struct xoData
 struct TempFile
 {
 	struct MinNode node;
-	char FileName[110];
+	char FileName[160];
 };
 
 #ifndef __amigaos3__
