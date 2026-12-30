@@ -1,3 +1,10 @@
+[dopus5 next] Copy in passive mode when an FTP server refuses active mode
+ftp.module change; version bump deferred.
+
+- Copying from and to an FTP server switches to passive mode when the
+  server cannot open an active data connection. Reading a directory
+  already did. Opus keeps to passive mode until you disconnect.
+
 [dopus5 next] Fix passive FTP and report failed data connections
 ftp.module change; version bump deferred.
 
