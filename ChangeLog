@@ -1,3 +1,14 @@
+[dopus5 next] Run 68k programs from listers on AROS, fetch SSH libraries
+Program, library, Configure module and build-system change; version bump
+deferred.
+
+- On AROS systems that can run 68k programs, double-clicking one in a
+  lister in name mode starts it. Nothing used to happen; only icon mode
+  started them. 68k programs without an icon now get the tool icon.
+- "make x86_64-aros-v1" and "make aarch64-aros" download and build
+  libssh2 and OpenSSL when the AROS SDK does not have them. The build
+  used to stop in the FTP module.
+
 [dopus5 next] Keep changed settings on AROS, scroll configuration lists
 Program, library and Configure module change; version bump deferred.
 

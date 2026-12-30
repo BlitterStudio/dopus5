@@ -135,11 +135,7 @@ DOPUS_FUNC(function_runprog)
 					 get_our_pubscreen());
 
 			// Is file executable?
-#ifdef __AROS__
-			if (test == 0x7f454c46)
-#else
 			if ((test == 0x000003f3) || (test == 0x7f454c46))
-#endif
 			{
 				// Build requester text
 				lsprintf(handle->work_buffer + 512, GetString(&locale, MSG_ENTER_ARGUMENTS_FOR), entry->name);

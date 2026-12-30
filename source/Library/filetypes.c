@@ -172,12 +172,7 @@ APTR LIBFUNC L_GetMatchHandle(REG(a0, char *name), REG(a6, struct MyLibrary *lib
 				handle->iff_form = longs[2];
 
 			// Executable?
-			else
-#ifdef __AROS__
-				if (longs[0] == 0x7f454c46)
-#else
-				if ((longs[0] == 0x000003f3) || (longs[0] == 0x7f454c46))
-#endif
+			else if ((longs[0] == 0x000003f3) || (longs[0] == 0x7f454c46))
 				handle->flags |= MATCHF_EXECUTABLE;
 		}
 	}

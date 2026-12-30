@@ -450,11 +450,7 @@ struct DiskObject *LIBFUNC L_GetCachedDiskObjectNew(REG(a0, char *name),
 #endif
 
 			// Executable?
-#ifdef __AROS__
-			if (val == 0x7f454c46)
-#else
 			if ((val == 0x000003f3) || (val == 0x7f454c46))
-#endif
 				type = WBTOOL;
 
 			// Close file

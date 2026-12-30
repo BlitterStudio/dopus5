@@ -1,0 +1,30 @@
+--- a/src/misc.c
++++ b/src/misc.c
+@@ -46,6 +46,9 @@
+ 
+ #include <errno.h>
+ #include <assert.h>
++
++/* AROSTCP socket numbers are not posixc file descriptors. */
++#include <proto/bsdsocket.h>
+ 
+ #ifdef _WIN32
+ /* Force parameter type. */
+@@ -159,7 +162,7 @@
+ 
+     (void)abstract;
+ 
+-    rc = recv(sock, buffer, length, flags);
++    rc = recv(sock, buffer, length, flags | MSG_DONTWAIT);
+     if(rc < 0) {
+         int err;
+ #ifdef _WIN32
+@@ -198,7 +201,7 @@
+ 
+     (void)abstract;
+ 
+-    rc = send(sock, buffer, length, flags);
++    rc = send(sock, buffer, length, flags | MSG_DONTWAIT);
+     if(rc < 0) {
+         int err;
+ #ifdef _WIN32
