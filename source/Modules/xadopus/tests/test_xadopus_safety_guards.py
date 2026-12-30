@@ -35,6 +35,7 @@ def extract_c_function(source: str, signature_pattern: str) -> str:
 class XADopusSafetyGuardsTests(unittest.TestCase):
     def test_buffer_and_path_guards_present(self) -> None:
         src = read_src("XADopus.c")
+        hdr = read_src("XADopus.h")
         prog = read_src("XADopus_progress.c")
 
         self.assertNotIn("UBYTE x, buf[50];", src)
@@ -43,7 +44,16 @@ class XADopusSafetyGuardsTests(unittest.TestCase):
         self.assertNotIn("strcpy(tree->fib.fib_FileName, name);", src)
         self.assertNotIn("strcpy(tree->fib.fib_Comment, xfi->xfi_Comment);", src)
         self.assertNotIn('strcat(data.rootpath, ":");', src)
+        self.assertIn("rootpath[128]", hdr)
+        self.assertIn("if (strlen(filename) + 2 > sizeof(data.rootpath))", src)
         self.assertIn("snprintf(data.rootpath, sizeof(data.rootpath), \"%s:\", filename);", src)
+        self.assertIn("char *colon = strchr(data->listpath, ':');", src)
+        self.assertNotIn("while (*path++ != ':')", src)
+        self.assertIn(
+            "(*rel ? !XADIsSafeRelativePath(rel) : !XADFileInfoIsDirectory(xfi))",
+            src,
+        )
+        self.assertIn("if (*rel && !AddPart(TreeName, rel, 1024))", src)
         self.assertIn("if (!FileName || !TreeName || !Drawer)", src)
         self.assertIn("if (!xfi)\n\t\treturn (FALSE);", src)
         self.assertIn("if (!xdi)\n\t\treturn (FALSE);", src)

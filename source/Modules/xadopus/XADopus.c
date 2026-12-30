@@ -789,10 +789,12 @@ void _doubleclick(struct xoData *data, char *name, char *qual)
 void _parent(struct xoData *data)
 {
 	struct Tree *tmp;
-	char *path = data->listpath;
+	char *colon = strchr(data->listpath, ':');
+	char *path;
 
-	while (*path++ != ':')
-		;
+	if (!colon)
+		return;
+	path = colon + 1;
 
 	if (*path)
 	{
@@ -1100,13 +1102,14 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 						{
 							const char *rel = &xfi->xfi_FileName[total + 1];
 
-							if (!*rel || !XADIsSafeRelativePath(xfi->xfi_FileName) || !XADIsSafeRelativePath(rel))
+							if (!XADIsSafeRelativePath(xfi->xfi_FileName) ||
+								(*rel ? !XADIsSafeRelativePath(rel) : !XADFileInfoIsDirectory(xfi)))
 							{
 								xfi = xfi->xfi_Next;
 								continue;
 							}
 							XADCopyString(TreeName, FileName, 1024);
-							if (!AddPart(TreeName, rel, 1024))
+							if (*rel && !AddPart(TreeName, rel, 1024))
 							{
 								xfi = xfi->xfi_Next;
 								continue;
@@ -1572,6 +1575,14 @@ int LIBFUNC L_Module_Entry(REG(a0, char *args),
 
 	AddPart(arcname, filename, 512);
 
+	if (strlen(filename) + 2 > sizeof(data.rootpath))
+	{
+		DC_CALL3(infoptr, dc_EndEntry, DC_REGA0, IPCDATA(ipc), DC_REGA1, Entry, DC_REGD0, TRUE);
+		DC_CALL2(infoptr, dc_EndSource, DC_REGA0, IPCDATA(ipc), DC_REGD0, 0);
+		DC_CALL1(infoptr, dc_UnlockSource, DC_REGA0, IPCDATA(ipc));
+		FreeMemHandle(data.rhand);
+		return 0;
+	}
 	snprintf(data.rootpath, sizeof(data.rootpath), "%s:", filename);
 
 	if (mod_id == 1)
