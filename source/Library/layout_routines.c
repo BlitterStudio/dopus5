@@ -450,7 +450,13 @@ int LIBFUNC L_CalcObjectDims(REG(a0, void *parent),
 		struct Rectangle rect;
 
 		// Get overscan size
-		QueryOverscan(GetVPModeID(&screen->ViewPort), &rect, OSCAN_TEXT);
+		if (!QueryOverscan(GetVPModeID(&screen->ViewPort), &rect, OSCAN_TEXT))
+		{
+			rect.MinX = 0;
+			rect.MinY = 0;
+			rect.MaxX = screen->Width - 1;
+			rect.MaxY = screen->Height - 1;
+		}
 
 		// Position window relative to display clip
 		if (screen->LeftEdge < 0)
@@ -471,8 +477,8 @@ int LIBFUNC L_CalcObjectDims(REG(a0, void *parent),
 
 	/****** Calculate left position *******/
 
-	// Relative to last object?
-	if (pos[0].Left & POS_REL_RIGHT)
+	// Relative to last object? (negative values are POS_CENTER / POS_RIGHT_JUSTIFY sentinels)
+	if (pos[0].Left >= 0 && (pos[0].Left & POS_REL_RIGHT))
 	{
 		short left = pos[0].Left & ~POS_REL_RIGHT;
 
@@ -494,7 +500,9 @@ int LIBFUNC L_CalcObjectDims(REG(a0, void *parent),
 	// Proportion of window space
 	else if (pos[0].Left >= POS_PROPORTION)
 	{
-		div = (pos[0].Left - POS_PROPORTION) * (inner.Width - pos[1].Left);
+		long avail = inner.Width - pos[1].Left;
+
+		div = (pos[0].Left - POS_PROPORTION) * ((avail > 0) ? avail : 0);
 		val = UDivMod32(div, 100);
 		dest_pos->Left = inner.Left + val + pos[1].Left;
 	}
@@ -527,8 +535,8 @@ int LIBFUNC L_CalcObjectDims(REG(a0, void *parent),
 
 	/************ Calculate top position ************/
 
-	// Relative to last object?
-	if (pos[0].Top & POS_REL_RIGHT)
+	// Relative to last object? (negative values are sentinels)
+	if (pos[0].Top >= 0 && (pos[0].Top & POS_REL_RIGHT))
 	{
 		short top = pos[0].Top & ~POS_REL_RIGHT;
 
@@ -598,7 +606,9 @@ int LIBFUNC L_CalcObjectDims(REG(a0, void *parent),
 		/* a proportion of space */
 		else if (pos[0].Width >= POS_PROPORTION)
 		{
-			div = (pos[0].Width - POS_PROPORTION) * (inner.Width - pos[1].Left);
+			long avail = inner.Width - pos[1].Left;
+
+			div = (pos[0].Width - POS_PROPORTION) * ((avail > 0) ? avail : 0);
 			val = UDivMod32(div, 100);
 			dest_pos->Width = val + pos[1].Width;
 		}
@@ -708,7 +718,7 @@ int LIBFUNC L_CalcObjectDims(REG(a0, void *parent),
 	if (dest_pos->Left + dest_pos->Width > inner.Width + inner.Left)
 	{
 		if (flags & WINDOW_LAYOUT_ADJUST && window)
-			sizex = (dest_pos->Left + dest_pos->Width + 4) - inner.Width;
+			sizex = (dest_pos->Left + dest_pos->Width + 4) - (inner.Width + inner.Left);
 		else
 			dest_pos->Left = (inner.Width + inner.Left) - dest_pos->Width;
 	}
@@ -716,7 +726,7 @@ int LIBFUNC L_CalcObjectDims(REG(a0, void *parent),
 	if (dest_pos->Top + dest_pos->Height > inner.Height + inner.Top)
 	{
 		if (flags & WINDOW_LAYOUT_ADJUST && window)
-			sizey = (dest_pos->Top + dest_pos->Height + 4) - inner.Height;
+			sizey = (dest_pos->Top + dest_pos->Height + 4) - (inner.Height + inner.Top);
 		else
 			dest_pos->Top = (inner.Height + inner.Top) - dest_pos->Height;
 	}
@@ -1549,12 +1559,16 @@ ObjectList *LIBFUNC L_AddObjectList(REG(a0, struct Window *window),
 			// Did gadget fail?
 			if (!new_object->gl_info.gl_gadget.gadget)
 			{
-				// It failed, free stuff
+				// It failed, free stuff and clear pointers so cleanup won't double-free
 				FreeGadgets(new_object->gl_info.gl_gadget.context);
 				DisposeObject((Object *)new_object->gl_info.gl_gadget.image);
 				L_FreeMemHandle(new_object->memory);
 				if (taglist)
 					FreeTagItems(taglist);
+				new_object->gl_info.gl_gadget.context = 0;
+				new_object->gl_info.gl_gadget.image = 0;
+				new_object->gl_info.gl_gadget.components = 0;
+				new_object->text = 0;
 				new_object->memory = 0;
 				new_object->tags = 0;
 				break;
@@ -2049,6 +2063,10 @@ void LIBFUNC L_DisplayObject(REG(a0, struct Window *window),
 		// Copy text
 		if ((object->text = alloc_object_memory(&object->memory, strlen(txt) + 1)))
 			strcpy(object->text, txt);
+
+		// Avoid stale underscore index reading past shorter text
+		if (object->type == OD_TEXT)
+			object->gl_info.gl_text.uscore_pos = -1;
 	}
 
 	// Get text pointer

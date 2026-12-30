@@ -138,7 +138,8 @@ typedef struct
 	short tick_count;				  // Number of ticks on current selection
 
 	ULONG wait_bits;
-	BOOL locked;  // Locked open
+	BOOL locked;		  // Locked open
+	BOOL port_installed;  // TRUE once parent_window->UserPort points to data->port
 } PopUpData;
 
 #ifndef __amigaos3__

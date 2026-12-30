@@ -1499,6 +1499,17 @@ void UserLibCleanup(REG(a6, struct MyLibrary *libbase))
 	}
 
 	// Library data?
+	// Free classes before library data (in case an object keeps a class alive)
+	class_free(listview_class);
+	class_free(button_class);
+	class_free(string_class);
+	class_free(check_class);
+	class_free(view_class);
+	class_free(frame_class);
+	class_free(palette_class);
+	class_free(gauge_class);
+	class_free(image_class);
+
 	if ((data = (struct LibData *)libbase->ml_UserData))
 	{
 		// Get workbench data
@@ -1539,15 +1550,6 @@ void UserLibCleanup(REG(a6, struct MyLibrary *libbase))
 	}
 
 	// L_FreeMemHandle(chip_memory);
-	class_free(listview_class);
-	class_free(button_class);
-	class_free(string_class);
-	class_free(check_class);
-	class_free(view_class);
-	class_free(frame_class);
-	class_free(palette_class);
-	class_free(gauge_class);
-	class_free(image_class);
 	if (topaz_font)
 		CloseFont(topaz_font);
 }

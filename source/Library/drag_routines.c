@@ -83,7 +83,7 @@ DragInfo *LIBFUNC L_GetDragInfo(REG(a0, struct Window *window),
 	word_width = (drag->width + 15) >> 4;
 
 	// Allowed custom dragging?
-	if (flags & DRAGF_CUSTOM)
+	if (real && (flags & DRAGF_CUSTOM))
 	{
 		// Check we can do it
 		if (window && L_DragCustomOk(window->WScreen->RastPort.BitMap, libbase))
@@ -101,8 +101,10 @@ DragInfo *LIBFUNC L_GetDragInfo(REG(a0, struct Window *window),
 	drag->sprite.Flags = SAVEBACK | OVERLAY;
 	drag->sprite.Width = (drag->flags & DRAGF_CUSTOM) ? drag->width : word_width;
 	drag->sprite.Height = drag->height;
-	drag->sprite.Depth = window->WScreen->RastPort.BitMap->Depth;
-	drag->sprite.PlanePick = (1 << drag->sprite.Depth) - 1;
+	drag->sprite.Depth = window ? window->WScreen->RastPort.BitMap->Depth : 1;
+	if (!(drag->flags & DRAGF_CUSTOM) && drag->sprite.Depth > 8)
+		drag->sprite.Depth = 8;
+	drag->sprite.PlanePick = (drag->sprite.Depth >= 32) ? (UWORD)0xffff : (UWORD)((1UL << drag->sprite.Depth) - 1);
 
 	// Custom rendering?
 	if (drag->flags & DRAGF_CUSTOM)
@@ -191,7 +193,7 @@ DragInfo *LIBFUNC L_GetDragInfo(REG(a0, struct Window *window),
 		SetFont(&drag->drag_rp, window->RPort->Font);
 
 	// Initialise GEL list if necessary
-	if ((flags & DRAGF_NEED_GELS) && !drag->rastport->GelsInfo)
+	if ((flags & DRAGF_NEED_GELS) && drag->rastport && !drag->rastport->GelsInfo)
 	{
 		DragInfoExtra *extra = (DragInfoExtra *)(drag + 1);
 		InitGels(&extra->head, &extra->tail, &extra->info);
@@ -389,9 +391,9 @@ void LIBFUNC L_GetDragMask(REG(a0, DragInfo *drag))
 				}
 
 				// Convert to 8 bit, masked colour
-				colour0[0] &= mask[0];
-				colour0[1] &= mask[1];
-				colour0[2] &= mask[0];
+				colour0[0] = (colour0[0] >> 24) & mask[0];
+				colour0[1] = (colour0[1] >> 24) & mask[1];
+				colour0[2] = (colour0[2] >> 24) & mask[0];
 
 				// Read the image via direct bitmap memory access. p96ReadPixelArray
 				// has proven unreliable on layerless rastports on some OS3 P96
@@ -750,9 +752,9 @@ void LIBFUNC L_GetDragMask(REG(a0, DragInfo *drag))
 				}
 
 				// Convert to 8 bit, masked colour
-				colour0[0] &= mask[0];
-				colour0[1] &= mask[1];
-				colour0[2] &= mask[0];
+				colour0[0] = (colour0[0] >> 24) & mask[0];
+				colour0[1] = (colour0[1] >> 24) & mask[1];
+				colour0[2] = (colour0[2] >> 24) & mask[0];
 
 				// Read the image via CGX (unlike the P96 path we trust this
 				// call, mirroring master's pre-migration behaviour)
@@ -827,9 +829,14 @@ void LIBFUNC L_GetDragMask(REG(a0, DragInfo *drag))
 			BltBitMap(imagebm, 0, 0, tempbm, 0, 0, drag->sprite.Width, drag->sprite.Height, 0xc0, 0xff, 0);
 			WaitBlit();
 
+			// Clear existing shadow mask before ORing planes
+			memset(drag->bob.ImageShadow, 0, RASSIZE(drag->sprite.Width, drag->sprite.Height));
+
 			// Build mask from image
-			for (plane = 0; plane < depth; plane++)
+			for (plane = 0; plane < depth && plane < tempbm->Depth && plane < 8; plane++)
 			{
+				short bpr_words = tempbm->BytesPerRow >> 1;
+
 				// Get image pointer
 				image = (UWORD *)tempbm->Planes[plane];
 
@@ -838,9 +845,12 @@ void LIBFUNC L_GetDragMask(REG(a0, DragInfo *drag))
 					continue;
 
 				// Build image
-				for (row = 0, off = 0, word = 0; row < drag->sprite.Height; row++)
+				for (row = 0, word = 0; row < drag->sprite.Height; row++)
+				{
+					off = row * bpr_words;
 					for (col = 0; col < columns; col++)
 						((UWORD *)drag->bob.ImageShadow)[word++] |= image[off++];
+				}
 			}
 
 			// Free temporary bitmap
@@ -1279,10 +1289,14 @@ BOOL LIBFUNC L_InitDragDBuf(REG(a0, DragInfo *drag))
 
 	// Allocate dbuf buffer
 	if (!(drag->dbuf->BufBuffer =
-			  (WORD *)AllocVec(RASSIZE((drag->sprite.Width << 4), drag->height) * drag->sprite.Depth, MEMF_CHIP)))
+			  (WORD *)AllocVec(RASSIZE((drag->flags & DRAGF_CUSTOM) ? drag->sprite.Width : (drag->sprite.Width << 4),
+									   drag->height) *
+								   drag->sprite.Depth,
+							   MEMF_CHIP)))
 	{
 		// Failed
 		FreeVec(drag->dbuf);
+		drag->dbuf = 0;
 		return 0;
 	}
 
@@ -1523,16 +1537,21 @@ void LIBFUNC L_RemoveDragImage(REG(a0, DragInfo *drag))
 		}
 
 		// Anything to draw?
-		if (w > 0 && h > 0)
+		if (w > 0 && h > 0 && drag->sprite.VSBob && drag->sprite.VSBob->SaveBuffer)
 		{
 			// Restore background
 			BltBitMapRastPort((struct BitMap *)drag->sprite.VSBob->SaveBuffer, x, y, rp, dx, dy, w, h, 0xc0);
 		}
+		drag->sprite.Flags &= ~BACKSAVED;
 	}
 
 	// Remove sprite from list
-	drag->sprite.PrevVSprite->NextVSprite = drag->sprite.NextVSprite;
-	drag->sprite.NextVSprite->PrevVSprite = drag->sprite.PrevVSprite;
+	if (drag->sprite.PrevVSprite)
+		drag->sprite.PrevVSprite->NextVSprite = drag->sprite.NextVSprite;
+	if (drag->sprite.NextVSprite)
+		drag->sprite.NextVSprite->PrevVSprite = drag->sprite.PrevVSprite;
+	drag->sprite.PrevVSprite = 0;
+	drag->sprite.NextVSprite = 0;
 }
 
 // Is this an RTG bitmap?
