@@ -71,7 +71,11 @@ class LibraryIoDosGuardTests(unittest.TestCase):
 
         devices = read_source("devices.c")
         get_unit = slice_between(devices, "BOOL LIBFUNC L_GetDeviceUnit(")
-        self.assertIn("stccpy(device, devptr, 32);", get_unit)
+        self.assertIn("AROS_BSTR_ADDR(fssm->fssm_Device)", get_unit)
+        self.assertIn("AROS_BSTR_strlen(fssm->fssm_Device)", get_unit)
+        self.assertIn("if (len > 31)", get_unit)
+        self.assertIn("CopyMem(devptr, device, len);", get_unit)
+        self.assertIn("device[len] = 0;", get_unit)
         self.assertNotIn("strcpy(device, devptr);", get_unit)
 
     def test_dos_patch_fixes_delete_leak_relabel_fib_and_write_error(self):

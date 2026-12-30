@@ -398,7 +398,8 @@ struct DiskObject *LIBFUNC L_GetCachedDiskObjectNew(REG(a0, char *name),
 	struct DiskObject *icon;
 	BPTR lock, file;
 	D_S(struct FileInfoBlock, fib)
-	long type = WBPROJECT, val = 0;
+	long type = WBPROJECT;
+	ULONG val = 0;
 
 #if defined(__amigaos4__) || defined(__AROS__)
 	libbase = dopuslibbase_global;
@@ -444,7 +445,7 @@ struct DiskObject *LIBFUNC L_GetCachedDiskObjectNew(REG(a0, char *name),
 		else if ((file = OpenFromLock(lock)))
 		{
 			// Read first longword
-			Read(file, (char *)&val, sizeof(long));
+			Read(file, (char *)&val, sizeof(ULONG));
 #ifdef __AROS__
 			val = AROS_BE2LONG(val);
 #endif

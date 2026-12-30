@@ -1422,16 +1422,16 @@
 		a3,                                                           \
 		char *,                                                       \
 		__p4,                                                         \
-		a4,                                                           \
+		d0,                                                           \
 		APTR,                                                         \
 		__p5,                                                         \
-		a5,                                                           \
+		d1,                                                           \
 		long,                                                         \
 		__p6,                                                         \
-		d0,                                                           \
+		d2,                                                           \
 		ULONG,                                                        \
 		__p7,                                                         \
-		d1,                                                           \
+		d3,                                                           \
 		,                                                             \
 		DOPUS_BASE_NAME,                                              \
 		0,                                                            \
@@ -1683,10 +1683,10 @@
 		 d4,                                                                             \
 		 char **,                                                                        \
 		 __p9,                                                                           \
-		 a4,                                                                             \
+		 d5,                                                                             \
 		 ULONG *,                                                                        \
 		 __p10,                                                                          \
-		 a5,                                                                             \
+		 d6,                                                                             \
 		 ,                                                                               \
 		 DOPUS_BASE_NAME,                                                                \
 		 0,                                                                              \

@@ -266,9 +266,6 @@ struct DOpusCommandList
 
 /***************************************************************************/
 
-#if !defined(__amigaos3__) && !defined(__aarch64__)	 // See ListLock in libraries/dopus5.h
-	#pragma pack(2)
-#endif
 struct LibraryHeader
 {
 	struct Library libBase;
@@ -277,9 +274,6 @@ struct LibraryHeader
 	BPTR segList;
 	struct SignalSemaphore libSem;
 };
-#ifndef __amigaos3__
-	#pragma pack()
-#endif
 
 /***************************************************************************/
 

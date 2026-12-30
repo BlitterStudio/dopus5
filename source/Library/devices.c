@@ -268,11 +268,19 @@ BOOL LIBFUNC L_GetDeviceUnit(REG(a0, BPTR dol_Startup), REG(a1, char *device), R
 		return 0;
 
 	// Get device pointer
+#ifdef __AROS__
+	devptr = AROS_BSTR_ADDR(fssm->fssm_Device);
+
+	// Valid memory?
+	if (!devptr || TypeOfMem(devptr) == 0 || AROS_BSTR_strlen(fssm->fssm_Device) == 0)
+		return 0;
+#else
 	devptr = (char *)BADDR(fssm->fssm_Device);
 
 	// Valid memory?
 	if (TypeOfMem(devptr) == 0 || *devptr == 0)
 		return 0;
+#endif
 
 	// Get envec pointer
 	de = BADDR(fssm->fssm_Environ);
@@ -280,13 +288,23 @@ BOOL LIBFUNC L_GetDeviceUnit(REG(a0, BPTR dol_Startup), REG(a1, char *device), R
 	// Check if it's valid
 	if (*(UBYTE *)fssm == 0 && de && (de->de_TableSize & 0xffffff00) == 0)
 	{
-		// Skip invalid characters
-		while (*devptr && *devptr < ' ')
-			++devptr;
-
 		// Assume it's valid
 		if (device)
-			stccpy(device, devptr, 32);
+		{
+#ifdef __AROS__
+			int len = AROS_BSTR_strlen(fssm->fssm_Device);
+			if (len > 31)
+				len = 31;
+			CopyMem(devptr, device, len);
+			device[len] = 0;
+#else
+			int len = (UBYTE)*devptr++;
+			if (len > 31)
+				len = 31;
+			CopyMem(devptr, device, len);
+			device[len] = 0;
+#endif
+		}
 		if (unit)
 			*unit = fssm->fssm_Unit;
 

@@ -2598,8 +2598,8 @@
 			  AROS_LCA(char *, (___sel), D2),             \
 			  AROS_LCA(char *, (___flags), D3),           \
 			  AROS_LCA(char *, (___buffer), D4),          \
-			  AROS_LCA(char **, (___switchtxt), A4),      \
-			  AROS_LCA(ULONG *, (___switchflags), A5),    \
+			  AROS_LCA(char **, (___switchtxt), D5),      \
+			  AROS_LCA(ULONG *, (___switchflags), D6),    \
 			  struct Library *,                           \
 			  DOPUS_BASE_NAME,                            \
 			  27,                                         \
@@ -2883,10 +2883,10 @@
 			 AROS_LCA(char *, (___title), A1),                                                               \
 			 AROS_LCA(char *, (___buttons), A2),                                                             \
 			 AROS_LCA(char *, (___message), A3),                                                             \
-			 AROS_LCA(char *, (___buffer), A4),                                                              \
-			 AROS_LCA(APTR, (___data), A5),                                                                  \
-			 AROS_LCA(long, (___bufsize), D0),                                                               \
-			 AROS_LCA(ULONG, (___flags), D1),                                                                \
+			 AROS_LCA(char *, (___buffer), D0),                                                              \
+			 AROS_LCA(APTR, (___data), D1),                                                                  \
+			 AROS_LCA(long, (___bufsize), D2),                                                               \
+			 AROS_LCA(ULONG, (___flags), D3),                                                                \
 			 struct Library *,                                                                               \
 			 DOPUS_BASE_NAME,                                                                                \
 			 26,                                                                                             \

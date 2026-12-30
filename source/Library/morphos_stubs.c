@@ -153,10 +153,10 @@ LIBSTUB_9(L_SimpleRequest,
 		  REG(a1, char *title),
 		  REG(a2, char *buttons),
 		  REG(a3, char *message),
-		  REG(a4, char *buffer),
-		  REG(a5, APTR params),
-		  REG(d0, long buffersize),
-		  REG(d1, ULONG flags),
+		  REG(d0, char *buffer),
+		  REG(d1, APTR params),
+		  REG(d2, long buffersize),
+		  REG(d3, ULONG flags),
 		  REG(a6, struct Library *libbase))
 
 // drag_routines.c
@@ -861,8 +861,8 @@ LIBSTUB_12(L_SelectionList,
 		   REG(d2, char *buffer),
 		   REG(d3, char *okay_txt),
 		   REG(d4, char *cancel_txt),
-		   REG(a4, char **switch_txt),
-		   REG(a5, ULONG *switch_flags),
+		   REG(d5, char **switch_txt),
+		   REG(d6, ULONG *switch_flags),
 		   REG(a6, struct MyLibrary *lib))
 LIBSTUB_3(L_SaveSettings, int, REG(a0, CFG_SETS *settings), REG(a1, char *name), REG(a6, struct MyLibrary *libbase))
 LIBSTUB_3(L_SaveButtonBank, int, REG(a0, Cfg_ButtonBank *bank), REG(a1, char *name), REG(a6, struct MyLibrary *libbase))
@@ -1054,7 +1054,7 @@ LIBSTUB_3(L_AddAllocBitmapPatch,
 		  REG(a6, struct MyLibrary *libbase))
 LIBSTUB_2(L_RemAllocBitmapPatch, void, REG(a0, APTR handle), REG(a6, struct MyLibrary *libbase))
 LIBSTUB_1(L_Seed, void, REG(d0, int seed))
-LIBSTUB_1(L_RandomDopus, void, REG(d0, int limit))
+LIBSTUB_1(L_RandomDopus, UWORD, REG(d0, int limit))
 
 // clipboard (protos in clipboard.h)
 
