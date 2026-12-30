@@ -157,11 +157,15 @@ BOOL backdrop_drag_object(BackdropInfo *info, BackdropObject *object)
 	{
 		short row, col, columns = (image->Width + 15) >> 4, drag_columns = (object->drag_info->width + 15) >> 4;
 		UWORD *shadow = (UWORD *)object->drag_info->bob.ImageShadow;
+		UWORD lastbits = (UWORD)(0xffff << (15 - ((image->Width - 1) & 15)));
 
+		// The mask's padding bits beyond the image width can be set, and BOBs
+		// are drawn in whole words, so leave them out
 		for (row = 0; row < image->Height; row++, mask += columns, shadow += drag_columns)
 		{
-			for (col = 0; col < columns; col++)
+			for (col = 0; col < columns - 1; col++)
 				shadow[col] |= mask[col];
+			shadow[col] |= mask[col] & lastbits;
 		}
 	}
 

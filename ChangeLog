@@ -1,3 +1,9 @@
+[dopus5 next] Fix gray blocks beside some dragged icons
+Program change; version bump deferred.
+
+- With custom dragging turned off, some icons no longer show gray blocks
+  on their right side while they are dragged. This started in 5.105.
+
 [dopus5 next] Fix file copying, disk and script errors found in an audit
 Program and library change; version bump deferred.
 
