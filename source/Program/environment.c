@@ -1325,8 +1325,16 @@ int environment_save(Cfg_Environment *env, char *name, short snapshot, CFG_ENVR 
 			 desk = (Cfg_Desktop *)desk->node.mln_Succ)
 		{
 #ifdef __AROS__
-			char buffer[64];  // 12 bytes CFG_DESK + 34 bytes device name + 18 bytes extra
-			CFG_DESK *desk_be = (CFG_DESK *)buffer;
+			CFG_DESK *desk_be;
+
+			if (desk->data.dt_Size < sizeof(CFG_DESK))
+				continue;
+
+			if (!(desk_be = AllocVec(desk->data.dt_Size, MEMF_CLEAR)))
+			{
+				success = ERROR_NO_FREE_STORE;
+				break;
+			}
 
 			CopyMem(&desk->data, desk_be, desk->data.dt_Size);
 
@@ -1337,6 +1345,13 @@ int environment_save(Cfg_Environment *env, char *name, short snapshot, CFG_ENVR 
 				desk_be->dt_Data = AROS_LONG2BE(desk_be->dt_Data);
 
 			if (!(IFFWriteChunk(iff, desk_be, ID_DESK, desk->data.dt_Size)))
+			{
+				success = IoErr();
+				FreeVec(desk_be);
+				break;
+			}
+			FreeVec(desk_be);
+			continue;
 #else
 			// Write chunk
 			if (!(IFFWriteChunk(iff, &desk->data, ID_DESK, desk->data.dt_Size)))
@@ -1462,7 +1477,7 @@ IPC_EntryCode(environment_proc)
 		(locked = environment_lock_load(&load_request, load_port)) && (path = AllocVec(256, 0)))
 	{
 		// Get name, either from packet or current env name
-		strcpy(path, (packet->type == -1) ? packet->name : environment->path);
+		stccpy(path, (packet->type == -1) ? packet->name : environment->path, 256);
 
 		// Save layout?
 		if (packet->type == MENU_SAVE_LAYOUT)
@@ -1494,6 +1509,10 @@ IPC_EntryCode(environment_proc)
 				// Read first word
 				if (Read(file, (char *)test, sizeof(test)) == sizeof(test))
 				{
+#ifdef __AROS__
+					test[0] = AROS_BE2WORD(test[0]);
+					test[1] = AROS_BE2WORD(test[1]);
+#endif
 					// Old style configuration?
 					if (test[0] >= NEW_CONFIG_VERSION && test[1] == CONFIG_MAGIC)
 					{
@@ -1557,7 +1576,7 @@ IPC_EntryCode(environment_proc)
 				char edit_path[256];
 
 				// Configure environment
-				strcpy(edit_path, environment->path);
+				stccpy(edit_path, environment->path, sizeof(edit_path));
 				if ((change = Config_Environment(environment,
 												 GUI->screen_pointer,
 												 GUI->pens,
@@ -1569,8 +1588,8 @@ IPC_EntryCode(environment_proc)
 												 script_list)))
 				{
 					// Save path
-					strcpy(environment->path, edit_path);
-					strcpy(path, edit_path);
+					stccpy(environment->path, edit_path, sizeof(environment->path));
+					stccpy(path, edit_path, 256);
 
 					// Update priority
 					IPC_Command(&main_ipc,
@@ -1653,7 +1672,7 @@ IPC_EntryCode(environment_proc)
 				// Try to save with new name
 				if ((err = environment_save(environment, path, save_layout, 0)) == 0)
 				{
-					strcpy(environment->path, path);
+					stccpy(environment->path, path, sizeof(environment->path));
 					break;
 				}
 
