@@ -297,7 +297,7 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 			// Get name
 			ptr += 3 + var_flag;
 			rexx_skip_space(&ptr);
-			if (!rexx_parse_word(&ptr, varname, sizeof(varname) - 1))
+			if (!rexx_parse_word(&ptr, varname, sizeof(varname) - (var_flag == RETURN_STEM)))
 				var_flag = RETURN_RESULT;
 
 			// Stem?

@@ -26,7 +26,7 @@ class RexxMediumSafetyTests(unittest.TestCase):
         block = source[start:end]
 
         self.assertIn("while (id > 0 && isspace((unsigned char)args[id - 1]))", block)
-        self.assertIn("if (!rexx_parse_word(&ptr, varname, sizeof(varname) - 1))", block)
+        self.assertIn("if (!rexx_parse_word(&ptr, varname, sizeof(varname) - (var_flag == RETURN_STEM)))", block)
         self.assertIn("var_flag = RETURN_RESULT;", block)
 
     def test_add_file_stem_reserves_space_for_dot(self):
