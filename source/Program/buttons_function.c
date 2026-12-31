@@ -149,11 +149,51 @@ void buttons_highlight_button(Buttons *buttons, short state, short do_corners)
 	}
 }
 
+// Tell the editor of a bank to change its bank pointer. The command goes out
+// under the process list lock, so the editor cannot end meanwhile
+// (buttons_edit() renames it and answers its commands under that lock), but the
+// reply is awaited without the lock, which the editor needs exclusively
+static void buttons_tell_editor(Buttons *buttons, Cfg_ButtonBank *old_bank)
+{
+	struct MsgPort *port;
+	IPCMessage *msg;
+	IPTR sent = 0;
+
+	if ((port = CreateMsgPort()))
+		port->mp_Node.ln_Pri = PORT_ASYNC_MAGIC;
+
+	// Lock process list
+	lock_listlock(&GUI->process_list, FALSE);
+
+	// Find editor
+	if (IPC_FindProc(&GUI->process_list, NAME_BUTTON_EDITOR_RUN, 0, 0))
+	{
+		// Set flag in bank
+		buttons->bank->window.flags |= BTNWF_TOOLBAR;
+
+		if (port)
+			sent = IPC_Command(buttons->editor, BUTTONEDIT_CHANGE_BANK, (IPTR)old_bank, buttons->bank, 0, port);
+	}
+
+	// Unlock the process list
+	unlock_listlock(&GUI->process_list);
+
+	// Wait for the editor
+	if (sent)
+	{
+		while (!(msg = (IPCMessage *)GetMsg(port)))
+			WaitPort(port);
+		msg->msg.mn_ReplyPort = 0;
+		IPC_Reply(msg);
+	}
+	if (port)
+		DeleteMsgPort(port);
+}
+
 // Load a new bank into open buttons window
 void buttons_new_bank(Buttons *buttons, short func, Cfg_ButtonBank *use_bank)
 {
 	Cfg_ButtonBank *bank;
-	IPCData *ipc;
 
 	// Check for change
 	if (!buttons_check_change(buttons, 1))
@@ -233,21 +273,8 @@ void buttons_new_bank(Buttons *buttons, short func, Cfg_ButtonBank *use_bank)
 			return;
 	}
 
-	// Lock process list
-	lock_listlock(&GUI->process_list, FALSE);
-
-	// Find editor
-	if ((ipc = IPC_FindProc(&GUI->process_list, NAME_BUTTON_EDITOR_RUN, 0, 0)))
-	{
-		// Set flag in bank
-		buttons->bank->window.flags |= BTNWF_TOOLBAR;
-
-		// Tell editor to change bank pointer
-		IPC_Command(buttons->editor, BUTTONEDIT_CHANGE_BANK, (IPTR)bank, buttons->bank, 0, REPLY_NO_PORT);
-	}
-
-	// Unlock the process list
-	unlock_listlock(&GUI->process_list);
+	// Tell editor to change bank pointer
+	buttons_tell_editor(buttons, bank);
 
 	// Signal for re-open
 	IPC_Command(buttons->ipc, BUTTONEDIT_REOPEN, 0, 0, 0, 0);

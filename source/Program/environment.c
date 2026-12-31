@@ -1463,6 +1463,28 @@ static BOOL environment_lock_load(struct SemaphoreMessage *request, struct MsgPo
 	return TRUE;
 }
 
+// Read an environment with the display closed. FALSE if the display was not
+// closed: the main process gives no answer (IPC_ABORT) when it quits this process
+static BOOL environment_load(char *path, APTR *progress)
+{
+	// Close display
+	if (IPC_Command(&main_ipc, MAINCMD_CLOSE_DISPLAY, TRUE, 0, 0, (struct MsgPort *)-1) == IPC_ABORT)
+		return FALSE;
+
+	// Open progress indicator
+	*progress = OpenProgressWindowTags(PW_Title,
+									   (IPTR)dopus_name,
+									   PW_Info,
+									   (IPTR)GetString(&locale, MSG_ENVIRONMENT_LOADING),
+									   PW_Flags,
+									   PWF_INFO | PWF_GRAPH,
+									   TAG_END);
+
+	// Read environment
+	environment_open(environment, path, 0, *progress);
+	return TRUE;
+}
+
 // Environment handler
 IPC_EntryCode(environment_proc)
 {
@@ -1556,23 +1578,8 @@ IPC_EntryCode(environment_proc)
 					break;
 			}
 
-			// Close display
-			IPC_Command(&main_ipc, MAINCMD_CLOSE_DISPLAY, TRUE, 0, 0, (struct MsgPort *)-1);
-
-			// Open progress indicator
-			progress = OpenProgressWindowTags(PW_Title,
-											  (IPTR)dopus_name,
-											  PW_Info,
-											  (IPTR)GetString(&locale, MSG_ENVIRONMENT_LOADING),
-											  PW_Flags,
-											  PWF_INFO | PWF_GRAPH,
-											  TAG_END);
-
-			// Read environment
-			environment_open(environment, path, 0, progress);
-
-			// Open display
-			reopen = 1;
+			// Read environment and open display
+			reopen = environment_load(path, &progress);
 			break;
 
 		// Edit

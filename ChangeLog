@@ -1,3 +1,13 @@
+[dopus5 next] Processes of Opus no longer wait for each other
+dopus5.library, Program and icon.module change; version bump deferred.
+
+- Opus no longer hangs if a Lister closes, or opens another one, while the
+  toolbar changes or files are dragged over it.
+- Opus no longer hangs at the end if the backdrop picture, an environment
+  or an icon is still being loaded.
+- Closing the button editor no longer hangs if a toolbar bank loads other
+  buttons at the same moment.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 

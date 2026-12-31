@@ -127,10 +127,10 @@ void main_handle_reset(ULONG *flags, APTR data)
 			// Get new toolbar
 			if ((new_bar = OpenToolBar(data, environment->toolbar_path)))
 			{
-				// Lock lister list
-				lock_listlock(&GUI->lister_list, FALSE);
-
-				// Clear toolbar from listers
+				// Clear toolbar from listers. Not under the lister list lock: a
+				// lister that quits, or opens another one, needs the list
+				// exclusively before it can answer; IPC_ListCommand() holds it
+				// only while it sends
 				IPC_ListCommand(&GUI->lister_list, LISTER_TOOLBAR, 0, 0, TRUE);
 
 				// Free old toolbar
@@ -146,9 +146,6 @@ void main_handle_reset(ULONG *flags, APTR data)
 
 				// Give to listers
 				IPC_ListCommand(&GUI->lister_list, LISTER_TOOLBAR, 0, (IPTR)new_bar, TRUE);
-
-				// Unlock lister list
-				unlock_listlock(&GUI->lister_list);
 			}
 		}
 
