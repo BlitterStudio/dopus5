@@ -210,7 +210,8 @@ int check_special_buffer(Lister *lister, BOOL active)
 		if (!lister->old_buffer)
 		{
 			lock_listlock(&GUI->buffer_list, TRUE);
-			lister->old_buffer = lister_new_buffer(lister);
+			if ((lister->old_buffer = lister_new_buffer(lister)))
+				lister->old_buffer->buf_CurrentLister = lister;
 			unlock_listlock(&GUI->buffer_list);
 			if (!lister->old_buffer)
 				return 0;
