@@ -306,6 +306,10 @@ position_rec *GetListerPosition(char *path,
 					if (icon->do_DrawerData->dd_Flags & WBSHOWFLAG_SHOWALL)
 						*mode |= LISTERMODE_SHOW_ALL;
 				}
+
+				// Dual lister?
+				else if (icon->do_DrawerData->dd_Flags & WBSHOWFLAG_DUAL)
+					*mode |= LISTERMODE_DUAL;
 			}
 
 			// Got position
@@ -390,7 +394,13 @@ position_rec *GetListerPosition(char *path,
 
 				// Text mode
 				else
+				{
 					*position = pos->text_dims;
+
+					// Dual lister?
+					if (mode && pos->flags & POSITIONF_DUAL)
+						*mode |= LISTERMODE_DUAL;
+				}
 
 				// Show all?
 				if (mode && !(flags & GLPF_USE_MODE) && pos->flags & POSITIONF_SHOW_ALL)
@@ -562,7 +572,8 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 							*((struct IBox *)&object->icon->do_DrawerData->dd_NewWindow.LeftEdge) = *dims;
 
 							// Clear flags
-							object->icon->do_DrawerData->dd_Flags &= ~(WBSHOWFLAG_SHOWALL | WBSHOWFLAG_ACTION);
+							object->icon->do_DrawerData->dd_Flags &=
+								~(WBSHOWFLAG_SHOWALL | WBSHOWFLAG_ACTION | WBSHOWFLAG_DUAL);
 
 							// Currently in icon mode?
 							if (lister->flags & LISTERF_VIEW_ICONS)
@@ -584,6 +595,8 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 							{
 								// Set viewmode
 								object->icon->do_DrawerData->dd_ViewModes = WBVIEWMODE_NAME;
+								if (lister_dual_one_window(lister))
+									object->icon->do_DrawerData->dd_Flags |= WBSHOWFLAG_DUAL;
 							}
 						}
 						break;
@@ -774,6 +787,12 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 			else
 				pos->flags &= ~POSITIONF_SHOW_ALL;
 
+			// Dual lister?
+			if (lister_dual_one_window(lister))
+				pos->flags |= POSITIONF_DUAL;
+			else
+				pos->flags &= ~POSITIONF_DUAL;
+
 			// Set position flag
 			pos->flags |= POSITIONF_POSITION;
 		}
@@ -799,7 +818,7 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 			CopyMem((char *)dims, (char *)&icon->do_DrawerData->dd_NewWindow.LeftEdge, sizeof(struct IBox));
 
 			// Clear flags
-			icon->do_DrawerData->dd_Flags &= ~(WBSHOWFLAG_SHOWALL | WBSHOWFLAG_ACTION);
+			icon->do_DrawerData->dd_Flags &= ~(WBSHOWFLAG_SHOWALL | WBSHOWFLAG_ACTION | WBSHOWFLAG_DUAL);
 
 			// Currently in icon mode?
 			if (lister->flags & LISTERF_VIEW_ICONS)
@@ -821,6 +840,8 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 			{
 				// Set viewmode
 				icon->do_DrawerData->dd_ViewModes = WBVIEWMODE_NAME;
+				if (lister_dual_one_window(lister))
+					icon->do_DrawerData->dd_Flags |= WBSHOWFLAG_DUAL;
 			}
 
 			// Fix offset

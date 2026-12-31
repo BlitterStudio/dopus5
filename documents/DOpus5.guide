@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.49 (31.12.2026)
+@$VER: Dopus5Guide 58.50 (31.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -2735,8 +2735,20 @@ cascade the current listers over the full screen.
 @node "Lister - Snapshot" "Lister - Snapshot"
  Lister - Snapshot
 
-This snapshots the size and position of the currently active lister.  This
-function does not @{" Snapshot " link "Icons - Snapshot"} icons.
+This snapshots the size and position of the currently active lister, and
+whether it is a @{" Dual Lister " link "Lister - Dual Lister"}.  The snapshot belongs to the directory in the
+active panel.  When you open that directory in a new lister, the lister is
+dual again; the other panel is empty.  To undo this, turn Dual Lister off
+and snapshot the lister again.
+
+If @{" Use Workbench icon positions " link "Environment - Icon Settings"} is on and the drawer has an icon, the
+snapshot is stored in the icon.  Opus then uses it when you open the drawer
+from the icon, but not when you open it from a name-mode lister.
+
+With 'Open New Listers in Dual Mode' set in @{" Lister Display " link "Environment - Lister Display"}, new
+name-mode listers are dual even if they were snapshotted as normal ones.
+
+This function does not @{" Snapshot " link "Icons - Snapshot"} icons.
 
 @endnode
 

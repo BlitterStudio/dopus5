@@ -775,6 +775,13 @@ Lister *lister_open_new(char *path, BackdropObject *object, struct Window *paren
 	// Free buffer
 	FreeVec(full_path);
 
+	// Snapshotted as a dual lister?
+	if (mode & LISTERMODE_DUAL)
+	{
+		cfg->lister.flags |= DLSTF_DUAL;
+		cfg->dual_format = cfg->lister.format;
+	}
+
 	// Create new lister
 	if (!(lister = lister_new(cfg)))
 		return 0;
