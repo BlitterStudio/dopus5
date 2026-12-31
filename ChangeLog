@@ -1,3 +1,12 @@
+[dopus5 next] Errors for modules that do not open
+Program change; version bump deferred.
+
+- A command that Opus does not know shows an error if a module did not
+  open, for example a module from someone else that needs a missing
+  library. The error names the command and the modules. It did nothing.
+- Opus tries these modules again first, so the command works as soon as
+  the library is installed.
+
 [dopus5 next] Long text in lists no longer covers the name
 dopus5.library change; version bump deferred.
 

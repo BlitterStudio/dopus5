@@ -355,14 +355,16 @@ static const struct
 
 // A module did not open, so it cannot tell its commands. Add the known ones: running
 // one opens the module again, which works by then or says what is missing. They are not
-// cached, so the next start asks the module again.
-static void module_add_failed_commands(char *module)
+// cached, so the next start asks the module again. FALSE for any other module.
+static BOOL module_add_failed_commands(char *module)
 {
+	BOOL known = FALSE;
 	short a;
 
 	for (a = 0; a < (short)(sizeof(module_failed_commands) / sizeof(module_failed_commands[0])); a++)
 	{
 		if (stricmp(module, module_failed_commands[a].module) == 0)
+		{
 			module_add_command(module_failed_commands[a].name,
 							   "",
 							   0,
@@ -370,7 +372,11 @@ static void module_add_failed_commands(char *module)
 							   module_failed_commands[a].flags,
 							   module_failed_commands[a].id,
 							   0);
+			known = TRUE;
+		}
 	}
+
+	return known;
 }
 
 // Find a module's cache record and note that the module still exists
@@ -659,6 +665,7 @@ void init_commands_scan(short type)
 					if (CompareDates(&node->date, &anchor->ap_Info.fib_Date) != 0)
 					{
 						// Update datestamp and size, ok to reread
+						node->flags &= ~MNF_FAILED;
 						node->date = anchor->ap_Info.fib_Date;
 						node->size = anchor->ap_Info.fib_Size;
 						if (node->flags & MNF_CACHE)
@@ -859,8 +866,8 @@ void init_commands_scan(short type)
 				}
 
 				// Its commands should still say why they do not work
-				else
-					module_add_failed_commands(anchor->ap_Info.fib_FileName);
+				else if (!module_add_failed_commands(anchor->ap_Info.fib_FileName) && node)
+					node->flags |= MNF_FAILED;
 			}
 
 			// Find next file in directory
@@ -1166,6 +1173,73 @@ CommandList *function_find_internal(char **name, short original)
 	}
 
 	// Not found
+	return 0;
+}
+
+// A command is not known. It may belong to a module that did not open, so open those
+// again. If the command is still not known, say so and name the modules; what they
+// need is known only to them. Without such a module there is no message.
+CommandList *command_find_failed(char **name, short original)
+{
+	CommandList *command;
+	ModuleNode *node;
+	BOOL failed = FALSE;
+	char *text, *ptr;
+	short len;
+
+	if (!*name || !**name)
+		return 0;
+
+	// Have the scan read these modules again
+	lock_listlock(&GUI->modules_list, TRUE);
+	for (node = (ModuleNode *)GUI->modules_list.list.lh_Head; node->node.ln_Succ;
+		 node = (ModuleNode *)node->node.ln_Succ)
+	{
+		if (node->flags & MNF_FAILED)
+		{
+			node->date.ds_Days = -1;
+			failed = TRUE;
+		}
+	}
+	unlock_listlock(&GUI->modules_list);
+
+	if (!failed)
+		return 0;
+	init_commands_scan(SCAN_MODULES);
+	if ((command = function_find_internal(name, original)))
+		return command;
+
+	if (!(text = AllocVec(512, MEMF_CLEAR)))
+		return 0;
+
+	// The command without its arguments; the requester takes its text in double quotes
+	for (ptr = *name, len = 0; *ptr && *ptr != ' ' && len < 40; ptr++)
+		text[len++] = (*ptr == '"') ? '\'' : *ptr;
+	snprintf(text + len,
+			 512 - len,
+			 ": %s\n%s%s",
+			 GetString(&locale, MSG_CLI_BAD_CMD),
+			 GetString(&locale, MSG_AN_ERROR_OCCURED),
+			 GetString(&locale, MSG_OPENING));
+	len = strlen(text);
+
+	// Add the modules that still do not open
+	failed = FALSE;
+	lock_listlock(&GUI->modules_list, FALSE);
+	for (node = (ModuleNode *)GUI->modules_list.list.lh_Head; node->node.ln_Succ;
+		 node = (ModuleNode *)node->node.ln_Succ)
+	{
+		if (node->flags & MNF_FAILED && len + strlen(node->node.ln_Name) + 5 < 512)
+		{
+			len += snprintf(text + len, 512 - len, (failed) ? ", '%s'" : " '%s'", node->node.ln_Name);
+			failed = TRUE;
+		}
+	}
+	unlock_listlock(&GUI->modules_list);
+
+	if (failed)
+		global_requester(text);
+	FreeVec(text);
 	return 0;
 }
 
