@@ -1,3 +1,11 @@
+[dopus5 next] Listers take commands while their path field is active
+Program change; version bump deferred.
+
+- After a click in the path field, a Lister took no commands until you
+  finished the edit, clicked in the window again or activated another one.
+  Functions and ARexx scripts waited for it, and quitting Opus in this
+  state hung.
+
 [dopus5 next] Fix a crash of the XADopus error requester
 xadopus.module change; version bump deferred.
 
