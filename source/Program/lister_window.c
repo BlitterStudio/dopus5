@@ -39,14 +39,16 @@ struct Window *lister_open(Lister *lister, struct Screen *screen)
 	if (!screen && !(screen = GUI->screen_pointer))
 		return 0;
 
-	// Lock window
+	// Lock backdrop list, then window (the order every drawing path takes them in)
+	lock_listlock(&lister->backdrop_info->objects, 0);
 	GetSemaphore(&lister->backdrop_info->window_lock, SEMF_EXCLUSIVE, 0);
 
 	// Open window
 	window = lister_open_window(lister, screen);
 
-	// Unlock window
+	// Unlock window and list
 	FreeSemaphore(&lister->backdrop_info->window_lock);
+	unlock_listlock(&lister->backdrop_info->objects);
 
 	return window;
 }
@@ -487,14 +489,16 @@ struct Window *lister_open_window(Lister *lister, struct Screen *screen)
 // Close a lister display
 void lister_close(Lister *lister, BOOL run_script)
 {
-	// Lock window
+	// Lock backdrop list, then window (the order every drawing path takes them in)
+	lock_listlock(&lister->backdrop_info->objects, 0);
 	GetSemaphore(&lister->backdrop_info->window_lock, SEMF_EXCLUSIVE, 0);
 
 	// Close window
 	lister_close_window(lister, run_script);
 
-	// Unlock window
+	// Unlock window and list
 	FreeSemaphore(&lister->backdrop_info->window_lock);
+	unlock_listlock(&lister->backdrop_info->objects);
 }
 
 void lister_close_window(Lister *lister, BOOL run_script)

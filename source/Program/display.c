@@ -727,7 +727,9 @@ void close_display(int close_flags, BOOL quit_all)
 	// Close main window?
 	if (close_flags & CLOSE_WINDOW)
 	{
-		// Lock backdrop window pointer
+		// Lock backdrop list, then window pointer (the order every drawing
+		// path takes them in)
+		lock_listlock(&GUI->backdrop->objects, 0);
 		GetSemaphore(&GUI->backdrop->window_lock, SEMF_EXCLUSIVE, 0);
 
 		// Clear "display open" flag
@@ -779,8 +781,9 @@ void close_display(int close_flags, BOOL quit_all)
 			backdrop_free_info(GUI->backdrop);
 		}
 
-		// Unlock backdrop window pointer
+		// Unlock backdrop window pointer and list
 		FreeSemaphore(&GUI->backdrop->window_lock);
+		unlock_listlock(&GUI->backdrop->objects);
 
 		// Free backdrop patterns
 		if (!(close_flags & CLOSE_KEEP_PATTERN))

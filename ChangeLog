@@ -1,3 +1,12 @@
+[dopus5 next] Listers no longer block each other
+Program change; version bump deferred.
+
+- Reading a directory again right after another function no longer stops
+  the Lister for good. The function waited for the Lister, and the Lister
+  waited for the function.
+- Opening or closing a Lister with icons, or the Opus window, no longer
+  blocks if a function updates icons at the same moment.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 

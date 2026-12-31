@@ -1136,12 +1136,16 @@ IPC_EntryCode(lister_code)
 					if (select && lmsg->data_free == select)
 					{
 						lister_proc_view_side(lister, select->side);
+						buffer_lock(lister->cur_buffer, FALSE);
 						MakeReselect(select->reselect, lister->cur_buffer, select->flags);
+						buffer_unlock(lister->cur_buffer);
 					}
 					else
 					{
 						lister = lister_dual_active_side(lister);
+						buffer_lock(lister->cur_buffer, FALSE);
 						MakeReselect((ReselectionData *)data, lister->cur_buffer, flags);
+						buffer_unlock(lister->cur_buffer);
 					}
 					lister_dual_active_side(lister);
 					break;
