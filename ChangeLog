@@ -1,3 +1,9 @@
+[dopus5 next] Paths in a new Dual Lister on the device list
+Program change; version bump deferred.
+
+- A new Dual Lister that opens on the device list can show a directory in
+  its second panel. The panel had no buffer of its own for the directory.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
