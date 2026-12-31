@@ -250,27 +250,34 @@ static BOOL group_write_file(char *name, char *path, ULONG *data)
 	return 0;
 }
 
+// Find a name beside a file that no icon of the group has; starts with key
+static void group_unused_name(char *buffer, char *name, ULONG *key)
+{
+	BPTR lock;
+
+	stccpy(buffer, name, 256);
+	for (;;)
+	{
+		lsprintf(FilePart(buffer), "safe%lx", (*key)++);
+		if (!(lock = Lock(buffer, ACCESS_READ)))
+			break;
+		UnLock(lock);
+	}
+}
+
 // Write group data file. The new one gets the place of an existing one when it is
 // complete, as the shortcut must not be lost with it
 BOOL group_write_data(char *name, char *path, short x, short y, ULONG flags)
 {
 	char temp[256 + 16], backup[256 + 16];
 	ULONG data[2], key;
-	BPTR lock;
 
 	// Store position and flags
 	data[0] = ((ULONG)(UWORD)x << 16) | (UWORD)y;
 	data[1] = flags;
 
-	// Find a name that no other icon of the group has
-	stccpy(temp, name, 256);
-	for (key = (ULONG)(IPTR)FindTask(0);; ++key)
-	{
-		lsprintf(FilePart(temp), "safe%lx", key);
-		if (!(lock = Lock(temp, ACCESS_READ)))
-			break;
-		UnLock(lock);
-	}
+	key = (ULONG)(IPTR)FindTask(0);
+	group_unused_name(temp, name, &key);
 	if (!group_write_file(temp, path, data))
 		return 0;
 
@@ -278,8 +285,7 @@ BOOL group_write_data(char *name, char *path, short x, short y, ULONG flags)
 		return 1;
 
 	// Rename() may not replace a file; keep the old one until the new one is there
-	strcpy(backup, temp);
-	strcat(backup, "o");
+	group_unused_name(backup, name, &key);
 	if (Rename(name, backup))
 	{
 		if (Rename(temp, name))
