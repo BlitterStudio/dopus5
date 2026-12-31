@@ -1,3 +1,10 @@
+[dopus5 next] Long text in lists no longer covers the name
+dopus5.library change; version bump deferred.
+
+- In lists with a second column, such as the command list of the function
+  editor, a long description is cut off at the end of the name. It covered
+  the name if the window was not wide enough.
+
 [dopus5 next] Long descriptions in the command list
 Configopus change; version bump deferred.
 

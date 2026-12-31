@@ -1662,8 +1662,12 @@ void listview_draw_item(Class *cl,
 						if (name[pos + tabpos] == '\t' || name[pos + tabpos] == '\a' || name[pos + tabpos] == '\v')
 							break;
 
+					// A second column starts after the first, with a gap
+					if (tab_flag && (x = last_x + rp->TxWidth) > data->text_width)
+						x = data->text_width;
+
 					// Get text size
-					if (tabpos > 0)
+					if (tabpos > 0 && x < data->text_width)
 					{
 						len = TextFit(rp, name + pos, tabpos, &extent, 0, 1, data->text_width - x, data->text_height);
 						width = extent.te_Width;
@@ -1674,10 +1678,10 @@ void listview_draw_item(Class *cl,
 						width = 0;
 					}
 
-					// Tab across if needed
-					if (tab_flag == 1)
+					// Tab across if needed, but not back over the first column
+					if (tab_flag == 1 && x < data->text_width - width)
 						x = data->text_width - width;
-					else if (tab_flag == 2)
+					else if (tab_flag == 2 && x < (data->text_width - width) >> 1)
 						x = (data->text_width - width) >> 1;
 				}
 
