@@ -239,10 +239,9 @@ void function_read_directory(FunctionHandle *handle, Lister *lister, ULONG side,
 		// Display text
 		status_text_side(lister, side, GetString(&locale, MSG_READING_DIRECTORY));
 
-		// Lock buffer
-		buffer_lock(buffer, TRUE);
-
-		// Need to do reslection?
+		// Need to do reslection? Asked before the buffer is locked: the lister
+		// may have to finish a refresh that waits for the buffer before it gets
+		// to this message (it locks the buffer itself for it)
 		if (handle->flags & GETDIRF_RESELECT)
 		{
 			InitReselect(&reselect);
@@ -258,6 +257,9 @@ void function_read_directory(FunctionHandle *handle, Lister *lister, ULONG side,
 			else if (!side)
 				IPC_Command(lister->ipc, LISTER_MAKE_RESELECT, RESELF_SAVE_FILETYPES, (APTR)&reselect, 0, REPLY_NO_PORT);
 		}
+
+		// Lock buffer
+		buffer_lock(buffer, TRUE);
 
 		// Free buffer
 		buffer_freedir(buffer, 0); /******* was 1 ******/
