@@ -1,3 +1,13 @@
+[dopus5 next] Memory after copies, extractions and drags
+dopus5.library, Program and module changes; version bump deferred.
+
+- Copy, Move, Delete and MakeDir no longer lose memory for each file that
+  they change.
+- XADExtract no longer loses memory each time it runs, and neither does
+  each drag on AROS.
+- The date of the file in the title of the text viewer always has the same
+  format.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
