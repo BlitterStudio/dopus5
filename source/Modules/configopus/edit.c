@@ -86,9 +86,12 @@ Cfg_Function *LIBFUNC L_Config_EditFunction(REG(a0, IPCData *ipc),
 					quit_flag = 1;
 			}
 
-			// Quit/hide/activate/show - pass on
-			else if (msg->command == IPC_QUIT || msg->command == IPC_HIDE || msg->command == IPC_SHOW ||
-					 msg->command == IPC_ACTIVATE)
+			// Show - Opus sends its new screen, not a window
+			else if (msg->command == IPC_SHOW)
+				IPC_Command(editor, IPC_SHOW, WINDOW_SCREEN_PARENT, msg->data, 0, 0);
+
+			// Quit/hide/activate - pass on
+			else if (msg->command == IPC_QUIT || msg->command == IPC_HIDE || msg->command == IPC_ACTIVATE)
 			{
 				// Pass through
 				IPC_Command(editor, msg->command, msg->flags, msg->data, 0, 0);
