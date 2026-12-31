@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.46 (30.12.2026)
+@$VER: Dopus5Guide 58.47 (31.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -333,6 +333,7 @@ System libraries:
   @{" Menu Editor                    " link "Menu Editor"}  @{" Move                           " link "Move"}
   @{" MoveAs                         " link "MoveAs"}  @{" None                           " link "None"}
   @{" Opus, About                    " link "Project - About"}  @{" Opus, Backdrop                 " link "Project - Backdrop"}
+  @{" Opus, Check for Updates        " link "Project - Check for Updates"}
   @{" Opus, Execute Command          " link "Project - Execute Command"}  @{" Opus, Help                     " link "Project - Help"}
   @{" Opus, Hide                     " link "Project - Hide"}  @{" Opus, KeyFinder                " link "Project - KeyFinder"}
   @{" Opus, NewShell                 " link "Project - NewShell"}  @{" Opus, Quit                     " link "Project - Quit"}
@@ -2479,6 +2480,43 @@ section.
 
 This command displays information about Directory Opus including the version
 number and your registration details.
+
+@endnode
+
+@node "Project - Check for Updates" "Menu Opus - Check for Updates"
+ Menu Opus - Check for Updates
+
+This command compares the version you are running with the latest release on
+Aminet.  Opus only does this when you select the command.  You need a running
+TCP/IP stack.
+
+If there is a newer version, Opus offers to download the archive for your
+system.  Select a drawer for it.  Opus unpacks the archive in the same drawer
+and offers to start its installer.  Choose your existing installation there
+to keep your settings.  The installer tells you when to quit Directory Opus.
+You can delete the archive and the unpacked drawer afterwards.
+
+Select Later to install the new version yourself: double-click the
+"Install DOpus5" icon in the unpacked drawer.
+
+@{b}GitHub@{ub}
+  Opus verifies that the archive comes from GitHub and is undamaged.  This
+  needs AmiSSL 6 or newer on AmigaOS 3 and AmigaOS 4, and openssl4.library on
+  MorphOS.  The system date must be right, or the certificate check fails.
+  GitHub closes connections that take more than about ten seconds to set up,
+  so this can fail on slow processors.
+
+@{b}Aminet@{ub}
+  This works without AmiSSL and on slow processors, but Opus cannot verify
+  where the archive comes from.  Use GitHub if you can.  Without AmiSSL, and
+  on AROS, only Aminet is offered.
+
+The archive is unpacked with xadmaster.library, or with C:LhA.  Version 12.1
+of xadmaster.library changes file names in LhA archives, so C:LhA is needed
+there.
+
+Aminet has no 64-bit AROS builds.  There, Opus shows the address of the
+release page instead.
 
 @endnode
 

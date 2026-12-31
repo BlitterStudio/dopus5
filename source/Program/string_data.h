@@ -243,6 +243,7 @@ For more information on Directory Opus for Windows please see:
 	#define MSG_HELP_MENU 2706
 	#define MSG_KEYFINDER_MENU 2707
 	#define MSG_NEWSHELL_MENU 2708
+	#define MSG_CHECK_UPDATES_MENU 2709
 	#define MSG_WINDOW_MENU 2800
 	#define MSG_NEW_LISTER_MENU 2801
 	#define MSG_CLOSE_LISTER_MENU 2802
@@ -786,6 +787,7 @@ For more information on Directory Opus for Windows please see:
 	#define MSG_HELP_MENU_STR "Help!"
 	#define MSG_KEYFINDER_MENU_STR "Key Finder..."
 	#define MSG_NEWSHELL_MENU_STR "NewShell..."
+	#define MSG_CHECK_UPDATES_MENU_STR "Check for Updates..."
 	#define MSG_WINDOW_MENU_STR "Listers"
 	#define MSG_NEW_LISTER_MENU_STR "New"
 	#define MSG_CLOSE_LISTER_MENU_STR "Close"
@@ -1346,6 +1348,7 @@ static const struct CatCompArrayType CatCompArray[] = {
 	{MSG_HELP_MENU, (STRPTR)MSG_HELP_MENU_STR},
 	{MSG_KEYFINDER_MENU, (STRPTR)MSG_KEYFINDER_MENU_STR},
 	{MSG_NEWSHELL_MENU, (STRPTR)MSG_NEWSHELL_MENU_STR},
+	{MSG_CHECK_UPDATES_MENU, (STRPTR)MSG_CHECK_UPDATES_MENU_STR},
 	{MSG_WINDOW_MENU, (STRPTR)MSG_WINDOW_MENU_STR},
 	{MSG_NEW_LISTER_MENU, (STRPTR)MSG_NEW_LISTER_MENU_STR},
 	{MSG_CLOSE_LISTER_MENU, (STRPTR)MSG_CLOSE_LISTER_MENU_STR},
@@ -2081,6 +2084,8 @@ static const char CatCompBlock[] = {"\x00\x00\x00\x00\x00\x0C" MSG_ABORTED_STR
 									"\x00"
 									"\x00\x00\x0A\x94\x00\x0C" MSG_NEWSHELL_MENU_STR
 									"\x00"
+									"\x00\x00\x0A\x95\x00\x16" MSG_CHECK_UPDATES_MENU_STR
+									"\x00\x00"
 									"\x00\x00\x0A\xF0\x00\x08" MSG_WINDOW_MENU_STR
 									"\x00"
 									"\x00\x00\x0A\xF1\x00\x04" MSG_NEW_LISTER_MENU_STR

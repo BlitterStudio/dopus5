@@ -39,6 +39,7 @@ const char *const module_exclusions[] = {"configopus.module",
 										 "format.module",
 										 "about.module",
 										 "update.module",
+										 "updatecheck.module",
 										 0};
 
 // New default function

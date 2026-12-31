@@ -1155,6 +1155,11 @@ BOOL menu_process_event(IPTR id, struct MenuItem *item, struct Window *window)
 	}
 	break;
 
+	// Check for updates
+	case MENU_CHECK_UPDATES:
+		misc_startup("dopus_updatecheck", MENU_CHECK_UPDATES, window, 0, 1);
+		break;
+
 	// Help
 	case MENU_HELP:
 		help_show_help(HELP_MAIN, 0);

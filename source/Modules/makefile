@@ -31,7 +31,7 @@ export cpu
 ###########################################################
 MODULES := about cleanup configopus diskcopy diskinfo filetype fixicons \
      format ftp icon join listerformat misc pathformat play print \
-     read show themes xadopus
+     read show themes updatecheck xadopus
 
 BUILD_TARGETS := $(MODULES)
 include ../makefile.platform
@@ -154,6 +154,12 @@ themes:
 	@echo "============== themes_module ==============="
 	@$(MAKE) --no-print-directory -C themes -f makefile.$(PLATFORM) arch=$(arch)
 
+.PHONY : updatecheck
+updatecheck:
+	@echo " "
+	@echo "============ updatecheck_module ============"
+	@$(MAKE) --no-print-directory -C updatecheck -f makefile.$(PLATFORM) arch=$(arch)
+
 .PHONY : xadopus
 xadopus:
 	@echo " "
@@ -168,7 +174,7 @@ clean: clean-about clean-cleanup clean-configopus clean-diskcopy \
        clean-diskinfo clean-filetype clean-fixicons clean-format \
        clean-ftp clean-icon clean-join clean-listerformat clean-misc \
        clean-pathformat clean-play clean-print clean-read clean-show \
-       clean-themes clean-xadopus
+       clean-themes clean-updatecheck clean-xadopus
 	@echo " "
 
 .PHONY : clean-about
@@ -284,6 +290,12 @@ clean-themes:
 	@echo " "
 	@echo "------------ clean themes_module -----------"
 	@$(MAKE) --no-print-directory -C themes -s -f makefile.$(PLATFORM) arch=$(arch) clean
+
+.PHONY : clean-updatecheck
+clean-updatecheck:
+	@echo " "
+	@echo "--------- clean updatecheck_module ---------"
+	@$(MAKE) --no-print-directory -C updatecheck -s -f makefile.$(PLATFORM) arch=$(arch) clean
 
 .PHONY : clean-xadopus
 clean-xadopus:

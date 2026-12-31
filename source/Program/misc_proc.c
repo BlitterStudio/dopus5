@@ -55,7 +55,8 @@ IPCData *misc_startup(char *name, ULONG command, struct Window *window, APTR dat
 					   &ipc,
 					   name,
 					   (IPTR)&misc_proc,
-					   STACK_DEFAULT,
+					   // The update check runs TLS code
+					   (command == MENU_CHECK_UPDATES) ? STACK_LARGE : STACK_DEFAULT,
 					   (IPTR)startup,
 					   (struct Library *)DOSBase))
 			return ipc;
@@ -237,6 +238,29 @@ IPC_EntryCode(misc_proc)
 		case MENU_ABOUT: {
 			// Display about text
 			show_about(startup->window->WScreen, ipc);
+		}
+		break;
+
+		// Check for updates
+		case MENU_CHECK_UPDATES: {
+			struct Library *ModuleBase;
+#ifdef __amigaos4__
+			struct ModuleIFace *IModule;
+#endif
+
+			if ((ModuleBase = OpenModule("updatecheck.module")))
+			{
+#ifdef __amigaos4__
+				if ((IModule = (struct ModuleIFace *)GetInterface(ModuleBase, "main", 1, NULL)))
+#endif
+				{
+					Module_Entry(0, startup->window->WScreen, ipc, &main_ipc, PROG_VERSION, PROG_REVISION);
+#ifdef __amigaos4__
+					DropInterface((struct Interface *)IModule);
+#endif
+				}
+				CloseLibrary(ModuleBase);
+			}
 		}
 		break;
 

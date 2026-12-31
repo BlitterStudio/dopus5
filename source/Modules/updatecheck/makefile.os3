@@ -1,0 +1,45 @@
+include makefile.objs
+include ../module.common
+
+UPDATE_TARGET := os3$(OS3_SUFFIX)
+CFLAGS += $(UPDATE_CFLAGS)
+LIBS := $(filter-out -lamiga,$(LIBS)) -lamisslstubs -lamiga
+
+SHELL:= sh
+NEWDATE  := $(shell date +%d.%m.%Y)
+
+# NAME is assigned in makefile.objs
+DESTDIR  := ../../bin.os3$(OS3_SUFFIX)
+TARGET   := $(DESTDIR)/$(NAME)
+OBJDIR  := .objects/os3$(OS3_SUFFIX)
+
+REMOVE = rm -f
+MAKEDIR := mkdir -p
+
+OBJS = $(COMMON_OBJS) $(OS3_OBJS)
+SRC_OBJS := $(OBJS)
+OBJS := $(addprefix $(OBJDIR)/,$(SRC_OBJS))
+
+all : $(TARGET)
+
+$(TARGET): $(OBJS)
+	@$(MAKEDIR) $(DESTDIR)
+	$(CC) $^ $(LDFLAGS) $(LIBS) -o $@_unstripped
+	@$(STRIP)
+
+$(OBJDIR)/%.o : %.c
+	@echo ">>>>>Compiling $<"
+	@$(MAKEDIR) $(dir $@)
+	@$(CC) -c $< $(CFLAGS) $(INCLUDES) $(WARNINGS) -o $@
+
+.PHONY depend: Makefile.dep
+Makefile.dep : $(SRC_OBJS:.o=.c)
+	@$(CC) -MM $(CFLAGS) $(INCLUDES) $(SRC_OBJS:.o=.c) >Makefile.dep
+
+.PHONY clean:
+clean:
+	@rm -rf $(OBJDIR)
+.PHONY cleanall:
+cleanall : clean
+	@$(REMOVE) $(TARGET) $(TARGET).map $(TARGET).s
+

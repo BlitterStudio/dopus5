@@ -99,6 +99,22 @@ each supported system.
   it started; the library stays in memory until the next reboot.
   Remembered in `ENVARC:DOpus5Preload`.
 
+#### Updating from Opus
+
+"Check for Updates..." in the Opus menu compares the running version with
+the readme of the matching Aminet upload (`DOpus5_<platform>`, for every
+AROS build `DOpus5_i386-aros`), so a release is offered once it is on Aminet.
+Opus can then download the archive for the same build, unpack it with
+`xadmaster.library` or `C:LhA` (`C:LhA` if `xadmaster.library` is 12.1,
+which changes the file names) and start `Install DOpus5`.
+
+- **GitHub** is offered if there is a TLS library (AmiSSL 6 or newer on
+  AmigaOS 3 and 4). Opus verifies the certificate and the SHA-256 of the
+  archive.
+- **Aminet** works everywhere, also on a 68000, but over plain HTTP, so
+  Opus cannot verify the archive. It has no 64-bit AROS builds; there Opus
+  shows the release page address.
+
 #### Installing by hand
 
 The archive keeps the program files and the default configuration apart:
@@ -320,6 +336,12 @@ make -C source/Modules/ftp -f makefile.tests test-libssh2
 ```
 
 CI runs both of these before kicking off the platform release builds.
+
+The parser of the update check has host tests too:
+
+```sh
+make -C source/Modules/updatecheck -f makefile.tests test
+```
 
 The checks for the base archive and the installer script need `lha` (or
 `7z`) on the path:

@@ -23,8 +23,14 @@ modify it under the terms of the AROS Public License version 1.1.
 #endif
 
 #if defined(FTP_TLS_BACKEND_AMISSL)
-	#include "ftp.h"
-	#include "ftp_opusftp.h"
+	#ifdef FTP_TLS_GLOBAL_SOCKETBASE
+		// updatecheck.module has one SocketBase, not one per process
+		#include <dopus/common.h>
+		#include <proto/socket.h>
+	#else
+		#include "ftp.h"
+		#include "ftp_opusftp.h"
+	#endif
 
 	#include <libraries/amisslmaster.h>
 	#include <openssl/x509_vfy.h>
@@ -143,6 +149,12 @@ static void ftp_tls_amissl_close(void)
 	#include <openssl/err.h>
 	#include <openssl/ssl.h>
 	#include <openssl/x509_vfy.h>
+	#include <proto/exec.h>
+
+// The SDK's libraries call openssl4.library through this base. They open it in a
+// constructor, which a module linked with -nostartfiles never runs.
+extern struct Library *OpenSSL4Base;
+static int ftp_tls_openssl_users = 0;
 
 	#define FTP_TLS_HAVE_OPENSSL_API
 #endif
@@ -159,6 +171,10 @@ int ftp_tls_backend_acquire(void)
 #elif defined(FTP_TLS_BACKEND_OPENSSL)
 int ftp_tls_backend_acquire(void)
 {
+	if (!OpenSSL4Base && !(OpenSSL4Base = OpenLibrary("openssl4.library", 4)))
+		return 0;
+
+	++ftp_tls_openssl_users;
 	SSL_library_init();
 	SSL_load_error_strings();
 	return 1;
@@ -179,6 +195,12 @@ void ftp_tls_backend_release(void)
 		--ftp_tls_amissl_users;
 		if (ftp_tls_amissl_users == 0)
 			ftp_tls_amissl_close();
+	}
+#else
+	if (ftp_tls_openssl_users > 0 && --ftp_tls_openssl_users == 0)
+	{
+		CloseLibrary(OpenSSL4Base);
+		OpenSSL4Base = NULL;
 	}
 #endif
 }
@@ -465,11 +487,12 @@ static SSL_SESSION *ftp_tls_get_reusable_session(const struct ftp_tls_session *r
 }
 #endif
 
-int ftp_tls_connect_reuse(struct ftp_tls_session *session,
-						  int socket,
-						  const char *host,
-						  int verify_peer,
-						  const struct ftp_tls_session *reuse_session)
+static int ftp_tls_do_connect(struct ftp_tls_session *session,
+							  int socket,
+							  const char *host,
+							  int verify_peer,
+							  const struct ftp_tls_session *reuse_session,
+							  int rsa_only)
 {
 	const struct ftp_tls_session *resume_source = reuse_session == session ? NULL : reuse_session;
 
@@ -504,6 +527,9 @@ int ftp_tls_connect_reuse(struct ftp_tls_session *session,
 	}
 
 	SSL_set_verify(ssl, verify_peer ? SSL_VERIFY_PEER : SSL_VERIFY_NONE, NULL);
+
+	if (rsa_only)
+		SSL_set1_sigalgs_list(ssl, "RSA-PSS+SHA256:RSA-PSS+SHA384:RSA+SHA256:RSA+SHA384");
 
 	if (host && *host)
 		SSL_set_tlsext_host_name(ssl, host);
@@ -566,8 +592,25 @@ int ftp_tls_connect_reuse(struct ftp_tls_session *session,
 	(void)host;
 	(void)verify_peer;
 	(void)resume_source;
+	(void)rsa_only;
 	return ftp_tls_connect_fail(session, FTP_TLS_ERROR_BACKEND);
 #endif
+}
+
+int ftp_tls_connect_reuse(struct ftp_tls_session *session,
+						  int socket,
+						  const char *host,
+						  int verify_peer,
+						  const struct ftp_tls_session *reuse_session)
+{
+	return ftp_tls_do_connect(session, socket, host, verify_peer, reuse_session, 0);
+}
+
+// Connect with a verified RSA certificate. A 68060 checks an RSA certificate chain in
+// about a third of the time an ECDSA one takes, and some servers do not wait that long.
+int ftp_tls_connect_rsa(struct ftp_tls_session *session, int socket, const char *host)
+{
+	return ftp_tls_do_connect(session, socket, host, 1, NULL, 1);
 }
 
 int ftp_tls_connect(struct ftp_tls_session *session, int socket, const char *host, int verify_peer)

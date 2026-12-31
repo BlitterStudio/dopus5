@@ -1,0 +1,258 @@
+#ifndef UPDATECHECK_STRINGS_H
+#define UPDATECHECK_STRINGS_H
+
+
+/****************************************************************************/
+
+
+/* This file was created automatically by CatComp.
+ * Do NOT edit by hand!
+ */
+
+
+#ifndef EXEC_TYPES_H
+#include <exec/types.h>
+#endif
+
+#ifdef CATCOMP_ARRAY
+#undef CATCOMP_NUMBERS
+#undef CATCOMP_STRINGS
+#define CATCOMP_NUMBERS
+#define CATCOMP_STRINGS
+#endif
+
+#ifdef CATCOMP_BLOCK
+#undef CATCOMP_STRINGS
+#define CATCOMP_STRINGS
+#endif
+
+
+/****************************************************************************/
+
+
+#ifdef CATCOMP_NUMBERS
+
+#define MSG_UPDATE_TITLE 1000
+#define MSG_OK 1001
+#define MSG_CANCEL 1002
+#define MSG_GITHUB 1003
+#define MSG_AMINET 1004
+#define MSG_INSTALL 1005
+#define MSG_LATER 1006
+#define MSG_CHECKING 1007
+#define MSG_DOWNLOADING 1008
+#define MSG_UNPACKING 1009
+#define MSG_CHOOSE_DRAWER 1010
+#define MSG_UP_TO_DATE 1011
+#define MSG_AVAILABLE 1012
+#define MSG_AVAILABLE_AMINET 1013
+#define MSG_NO_ARCHIVE 1014
+#define MSG_READY 1015
+#define MSG_GET_BY_HAND 1016
+#define MSG_NO_TCPIP 1017
+#define MSG_NO_CONNECTION 1018
+#define MSG_BAD_CERTIFICATE 1019
+#define MSG_CONNECTION_LOST 1020
+#define MSG_BAD_ANSWER 1021
+#define MSG_BAD_CHECKSUM 1022
+#define MSG_WRITE_ERROR 1023
+#define MSG_UNPACK_ERROR 1024
+#define MSG_NO_MEMORY 1025
+#define MSG_NO_INSTALLER 1026
+
+#endif /* CATCOMP_NUMBERS */
+
+
+/****************************************************************************/
+
+
+#ifdef CATCOMP_STRINGS
+
+#define MSG_UPDATE_TITLE_STR "Directory Opus Update"
+#define MSG_OK_STR "_OK"
+#define MSG_CANCEL_STR "_Cancel"
+#define MSG_GITHUB_STR "_GitHub"
+#define MSG_AMINET_STR "_Aminet"
+#define MSG_INSTALL_STR "_Install"
+#define MSG_LATER_STR "_Later"
+#define MSG_CHECKING_STR "Checking for updates..."
+#define MSG_DOWNLOADING_STR "Downloading update..."
+#define MSG_UNPACKING_STR "Unpacking update..."
+#define MSG_CHOOSE_DRAWER_STR "Select a drawer for the download"
+#define MSG_UP_TO_DATE_STR "Directory Opus %lu.%lu is up to date.\n\nThe latest release on Aminet is %lu.%lu."
+#define MSG_AVAILABLE_STR "Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nWhere should Opus download it from?\nIt can only verify the archive from GitHub."
+#define MSG_AVAILABLE_AMINET_STR "Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nDownload it from Aminet? Opus cannot verify\nthe archive, as it finds no TLS library\n(such as AmiSSL 6)."
+#define MSG_NO_ARCHIVE_STR "GitHub has no new archive for this\nsystem (%s) yet. Try Aminet instead."
+#define MSG_READY_STR "The new version is in\n%s\n\nStart its installer now? It tells you\nwhen to quit Directory Opus."
+#define MSG_GET_BY_HAND_STR "Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nDownload it from\n%s"
+#define MSG_NO_TCPIP_STR "Checking for updates needs a running\nTCP/IP stack."
+#define MSG_NO_CONNECTION_STR "Could not connect to %s."
+#define MSG_BAD_CERTIFICATE_STR "GitHub's certificate could not be verified.\n\nCheck that the system date is right and that\nthe AmiSSL certificates are up to date."
+#define MSG_CONNECTION_LOST_STR "%s closed the connection.\n\nGitHub does this when a slow Amiga needs\nmore than about ten seconds to connect.\nTry Aminet instead then."
+#define MSG_BAD_ANSWER_STR "%s sent an unexpected answer\n(HTTP status %ld). Try again later."
+#define MSG_BAD_CHECKSUM_STR "The downloaded archive is damaged\nand was deleted."
+#define MSG_WRITE_ERROR_STR "The archive could not be written.\nIs there enough free space?"
+#define MSG_UNPACK_ERROR_STR "The archive could not be unpacked.\n\nIt is saved as\n%s"
+#define MSG_NO_MEMORY_STR "Not enough memory!"
+#define MSG_NO_INSTALLER_STR "The installer could not be started.\n\nStart \"Install DOpus5\" yourself in\n%s"
+
+#endif /* CATCOMP_STRINGS */
+
+
+/****************************************************************************/
+
+
+#ifdef CATCOMP_ARRAY
+
+struct CatCompArrayType
+{
+    LONG   cca_ID;
+    STRPTR cca_Str;
+};
+
+static const struct CatCompArrayType CatCompArray[] =
+{
+    {MSG_UPDATE_TITLE,(STRPTR)MSG_UPDATE_TITLE_STR},
+    {MSG_OK,(STRPTR)MSG_OK_STR},
+    {MSG_CANCEL,(STRPTR)MSG_CANCEL_STR},
+    {MSG_GITHUB,(STRPTR)MSG_GITHUB_STR},
+    {MSG_AMINET,(STRPTR)MSG_AMINET_STR},
+    {MSG_INSTALL,(STRPTR)MSG_INSTALL_STR},
+    {MSG_LATER,(STRPTR)MSG_LATER_STR},
+    {MSG_CHECKING,(STRPTR)MSG_CHECKING_STR},
+    {MSG_DOWNLOADING,(STRPTR)MSG_DOWNLOADING_STR},
+    {MSG_UNPACKING,(STRPTR)MSG_UNPACKING_STR},
+    {MSG_CHOOSE_DRAWER,(STRPTR)MSG_CHOOSE_DRAWER_STR},
+    {MSG_UP_TO_DATE,(STRPTR)MSG_UP_TO_DATE_STR},
+    {MSG_AVAILABLE,(STRPTR)MSG_AVAILABLE_STR},
+    {MSG_AVAILABLE_AMINET,(STRPTR)MSG_AVAILABLE_AMINET_STR},
+    {MSG_NO_ARCHIVE,(STRPTR)MSG_NO_ARCHIVE_STR},
+    {MSG_READY,(STRPTR)MSG_READY_STR},
+    {MSG_GET_BY_HAND,(STRPTR)MSG_GET_BY_HAND_STR},
+    {MSG_NO_TCPIP,(STRPTR)MSG_NO_TCPIP_STR},
+    {MSG_NO_CONNECTION,(STRPTR)MSG_NO_CONNECTION_STR},
+    {MSG_BAD_CERTIFICATE,(STRPTR)MSG_BAD_CERTIFICATE_STR},
+    {MSG_CONNECTION_LOST,(STRPTR)MSG_CONNECTION_LOST_STR},
+    {MSG_BAD_ANSWER,(STRPTR)MSG_BAD_ANSWER_STR},
+    {MSG_BAD_CHECKSUM,(STRPTR)MSG_BAD_CHECKSUM_STR},
+    {MSG_WRITE_ERROR,(STRPTR)MSG_WRITE_ERROR_STR},
+    {MSG_UNPACK_ERROR,(STRPTR)MSG_UNPACK_ERROR_STR},
+    {MSG_NO_MEMORY,(STRPTR)MSG_NO_MEMORY_STR},
+    {MSG_NO_INSTALLER,(STRPTR)MSG_NO_INSTALLER_STR},
+};
+
+#endif /* CATCOMP_ARRAY */
+
+
+/****************************************************************************/
+
+
+#ifdef CATCOMP_BLOCK
+
+static const char CatCompBlock[] =
+{
+    "\x00\x00\x03\xE8\x00\x16"
+    MSG_UPDATE_TITLE_STR "\x00"
+    "\x00\x00\x03\xE9\x00\x04"
+    MSG_OK_STR "\x00"
+    "\x00\x00\x03\xEA\x00\x08"
+    MSG_CANCEL_STR "\x00"
+    "\x00\x00\x03\xEB\x00\x08"
+    MSG_GITHUB_STR "\x00"
+    "\x00\x00\x03\xEC\x00\x08"
+    MSG_AMINET_STR "\x00"
+    "\x00\x00\x03\xED\x00\x0A"
+    MSG_INSTALL_STR "\x00\x00"
+    "\x00\x00\x03\xEE\x00\x08"
+    MSG_LATER_STR "\x00\x00"
+    "\x00\x00\x03\xEF\x00\x18"
+    MSG_CHECKING_STR "\x00"
+    "\x00\x00\x03\xF0\x00\x16"
+    MSG_DOWNLOADING_STR "\x00"
+    "\x00\x00\x03\xF1\x00\x14"
+    MSG_UNPACKING_STR "\x00"
+    "\x00\x00\x03\xF2\x00\x22"
+    MSG_CHOOSE_DRAWER_STR "\x00\x00"
+    "\x00\x00\x03\xF3\x00\x50"
+    MSG_UP_TO_DATE_STR "\x00"
+    "\x00\x00\x03\xF4\x00\x90"
+    MSG_AVAILABLE_STR "\x00"
+    "\x00\x00\x03\xF5\x00\xA8"
+    MSG_AVAILABLE_AMINET_STR "\x00"
+    "\x00\x00\x03\xF6\x00\x48"
+    MSG_NO_ARCHIVE_STR "\x00"
+    "\x00\x00\x03\xF7\x00\x5E"
+    MSG_READY_STR "\x00\x00"
+    "\x00\x00\x03\xF8\x00\x54"
+    MSG_GET_BY_HAND_STR "\x00"
+    "\x00\x00\x03\xF9\x00\x34"
+    MSG_NO_TCPIP_STR "\x00\x00"
+    "\x00\x00\x03\xFA\x00\x1A"
+    MSG_NO_CONNECTION_STR "\x00\x00"
+    "\x00\x00\x03\xFB\x00\x82"
+    MSG_BAD_CERTIFICATE_STR "\x00"
+    "\x00\x00\x03\xFC\x00\x86"
+    MSG_CONNECTION_LOST_STR "\x00\x00"
+    "\x00\x00\x03\xFD\x00\x42"
+    MSG_BAD_ANSWER_STR "\x00\x00"
+    "\x00\x00\x03\xFE\x00\x34"
+    MSG_BAD_CHECKSUM_STR "\x00\x00"
+    "\x00\x00\x03\xFF\x00\x3E"
+    MSG_WRITE_ERROR_STR "\x00"
+    "\x00\x00\x04\x00\x00\x36"
+    MSG_UNPACK_ERROR_STR "\x00"
+    "\x00\x00\x04\x01\x00\x14"
+    MSG_NO_MEMORY_STR "\x00\x00"
+    "\x00\x00\x04\x02\x00\x4C"
+    MSG_NO_INSTALLER_STR "\x00\x00"
+};
+
+#endif /* CATCOMP_BLOCK */
+
+
+/****************************************************************************/
+
+
+struct LocaleInfo
+{
+    APTR li_LocaleBase;
+    APTR li_Catalog;
+};
+
+
+#ifdef CATCOMP_CODE
+
+STRPTR GetString(struct LocaleInfo *li, LONG stringNum)
+{
+LONG   *l;
+UWORD  *w;
+STRPTR  builtIn;
+
+    l = (LONG *)CatCompBlock;
+
+    while (*l != stringNum)
+    {
+        w = (UWORD *)((ULONG)l + 4);
+        l = (LONG *)((ULONG)l + (ULONG)*w + 6);
+    }
+    builtIn = (STRPTR)((ULONG)l + 6);
+
+#define XLocaleBase LocaleBase
+#define LocaleBase li->li_LocaleBase
+    
+    if (LocaleBase)
+        return(GetCatalogStr(li->li_Catalog,stringNum,builtIn));
+#define LocaleBase XLocaleBase
+#undef XLocaleBase
+
+    return(builtIn);
+}
+
+
+#endif /* CATCOMP_CODE */
+
+
+/****************************************************************************/
+
+
+#endif /* UPDATECHECK_STRINGS_H */
