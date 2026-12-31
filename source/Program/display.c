@@ -760,8 +760,8 @@ void close_display(int close_flags, BOOL quit_all)
 			FreeVisualInfo(GUI->visual_info);
 			GUI->visual_info = 0;
 
-			// Free icon remapping
-			backdrop_free_remap(GUI->backdrop, GUI->window);
+			// Free icon remapping (the list is locked already)
+			backdrop_free_remap_locked(GUI->backdrop, GUI->window);
 
 			// Free lister and button remapping
 			ObtainSemaphore(&GUI->iconify_icon_lock);
