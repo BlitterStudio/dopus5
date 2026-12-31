@@ -1,3 +1,11 @@
+[dopus5 next] Dragging files and icons
+dopus5.library and Program change; version bump deferred.
+
+- Icons dropped from Workbench or another program no longer make Opus read
+  past the end of their message.
+- While files are dragged, Opus reads the Shift key from the right event.
+  It looked at a message that it had already given back.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
