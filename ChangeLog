@@ -1,3 +1,22 @@
+[dopus5 next] Fix problems found in the OS3 test run
+Program, ftp, xadopus and themes module change; version bump deferred.
+
+- Copying drawers from an FTP server that cannot open active
+  connections no longer leaves them out the first time.
+- A drawer the server does not list shows the reason, with Try Again,
+  Skip and Abort. It used to be left out of a copy without a message.
+- Listers show the right protection bits with SFTP and MLSD servers.
+- Drawers without files are deselected after an FTP copy.
+- Empty drawers in Zip archives are extracted.
+- "ConvertTheme FROM x AS y" saves to y. It used the name x if y was a
+  name without a path.
+- "lister reload" works with names of more than 39 characters and gives
+  an error without a name.
+- "dopus setappicon <handle> busy on|off" no longer returns an error.
+- A "%" in the text of an ARexx requester is shown as it is.
+- A Lister shows the new icon file after you snapshot an icon with a
+  space in its name.
+
 [dopus5 next] Group the Environment pages by topic
 Configure module change; version bump deferred.
 
@@ -51,7 +70,7 @@ Program and library change; version bump deferred.
 [dopus5 next] Fix ARexx hangs and crashes
 Program change; version bump deferred.
 
-- "dopus set appicon" no longer leaves the list of AppIcons locked,
+- "dopus setappicon" no longer leaves the list of AppIcons locked,
   which could stop later ARexx commands.
 - "lister copy" waits until the entries are copied, and copying a lister
   onto itself does nothing. It used to empty the lister.

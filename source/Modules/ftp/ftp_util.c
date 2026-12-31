@@ -1098,8 +1098,15 @@ int mlsd_line_to_entryinfo(struct entry_info *entry, const char *line, ULONG fla
 		}
 		else if (!stricmp(factname, "UNIX.mode"))
 		{
-			entry->ei_unixprot = atoi(value);
-			entry->ei_prot = prot_unix_to_amiga(entry->ei_unixprot);
+			char *end;
+			ULONG mode = strtoul(value, &end, 8);
+
+			// Some servers send 0o644. Keep the defaults if it is not an octal number
+			if (end != value && !*end)
+			{
+				entry->ei_unixprot = mode;
+				entry->ei_prot = prot_unix_to_amiga(mode);
+			}
 			// entry->ei_prot = FIBF_READ|FIBF_WRITE|FIBF_EXECUTE|FIBF_DELETE;
 			D(bug(" -> unix protection bits %d amiga protection bits %d\n", entry->ei_unixprot, entry->ei_prot));
 		}
@@ -1805,7 +1812,7 @@ LONG prot_unix_to_amiga(ULONG mode)
 	LONG bits = 0xf;
 
 	// we don't need the group/other permissions
-	mode /= 100;
+	mode >>= 6;
 
 	if (mode & 4)
 		bits &= ~FIBF_READ;

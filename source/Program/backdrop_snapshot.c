@@ -387,9 +387,11 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 					{
 						char name[256];
 
-						// Get icon name
-						strcpy(name, (object->icon->do_Type == WBDISK) ? "Disk" : object->name);
-						strcat(name, ".info");
+						// Get icon name, in quotes as it can have spaces
+						snprintf(name,
+								 sizeof(name),
+								 "\"%s.info\"",
+								 (object->icon->do_Type == WBDISK) ? "Disk" : object->name);
 
 						// Reload the file
 						rexx_lister_reload_file(info->lister, name);

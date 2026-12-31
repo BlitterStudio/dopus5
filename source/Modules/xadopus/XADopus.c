@@ -1197,9 +1197,15 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 						data->ptr, PW_FileName, (IPTR)tmp->fib.fib_FileName, PW_FileNum, ++count, TAG_DONE);
 					while (xfi && (!over))
 					{
-						if ((!strncmp(Drawer, xfi->xfi_FileName, total)) && (xfi->xfi_FileName[total] == '/'))
+						// The name of the drawer itself can come with or without a slash
+						if ((!strncmp(Drawer, xfi->xfi_FileName, total)) &&
+							(xfi->xfi_FileName[total] == '/' ||
+							 (!xfi->xfi_FileName[total] && XADFileInfoIsDirectory(xfi))))
 						{
-							const char *rel = &xfi->xfi_FileName[total + 1];
+							const char *rel = &xfi->xfi_FileName[total];
+
+							if (*rel)
+								++rel;
 
 							if (!XADIsSafeRelativePath(xfi->xfi_FileName) ||
 								(*rel ? !XADIsSafeRelativePath(rel) : !XADFileInfoIsDirectory(xfi)))

@@ -1375,7 +1375,7 @@ void lister_xfer(struct ftp_node *remotenode, IPCMessage *msg)
 								// Get result for ARexx
 								if (success == 3 && xm->xm_flags & XFER_MOVE)
 									rexx_result = 1;
-								else if (success == 2 && !(xm->xm_flags & XFER_MOVE))
+								else if (success >= 2 && !(xm->xm_flags & XFER_MOVE))
 									rexx_result = 1;
 
 								if (desthandle && !(xm->xm_flags & XFER_SUBDIR))
@@ -1441,7 +1441,7 @@ void lister_xfer(struct ftp_node *remotenode, IPCMessage *msg)
 								{
 									if (success == 3 && xm->xm_flags & XFER_MOVE)
 										rexx_lst_remove(remotenode->fn_opus, srchandle, ei.ei_name);
-									else if (success == 2 && !(xm->xm_flags & XFER_MOVE))
+									else if (success >= 2 && !(xm->xm_flags & XFER_MOVE))
 										rexx_lst_select(remotenode->fn_opus, srchandle, ei.ei_name, 0);
 								}
 							}
@@ -2368,7 +2368,7 @@ void lister_getput(struct ftp_node *thisnode, IPCMessage *msg)
 								// Set ARexx result
 								if (success == 3 && xm->xm_flags & XFER_MOVE)
 									rexx_result = 1;
-								else if (success == 2 && !(xm->xm_flags & XFER_MOVE))
+								else if (success >= 2 && !(xm->xm_flags & XFER_MOVE))
 									rexx_result = 1;
 
 								// Add entry to destination
@@ -2389,7 +2389,7 @@ void lister_getput(struct ftp_node *thisnode, IPCMessage *msg)
 								{
 									if (success == 3 && xm->xm_flags & XFER_MOVE)
 										rexx_lst_remove(thisnode->fn_opus, srchandle, ei.ei_name);
-									else if (success == 2 && !(xm->xm_flags & XFER_MOVE))
+									else if (success >= 2 && !(xm->xm_flags & XFER_MOVE))
 										rexx_lst_select(thisnode->fn_opus, srchandle, ei.ei_name, 0);
 								}
 							}

@@ -240,6 +240,35 @@ int rec_retry_dele(endpoint *ep, struct ftp_node *prognode, struct entry_info *e
 }
 
 //
+//	List a source directory. Keep retrying as long as user presses "Try Again"...
+//
+//	Returns the list, or 0 for failure
+//
+static struct rec_entry_list *rec_retry_list(endpoint *ep, struct ftp_node *prognode, char *dirname)
+{
+	struct rec_entry_list *rel = 0;
+	int reqresult = 1;
+
+	while (reqresult == 1)
+	{
+		// Aborted?
+		if (prognode->fn_flags & LST_ABORT)
+			return 0;
+
+		reqresult = -1;
+
+		if (!(rel = ep->ep_list(ep, dirname)) && !(prognode->fn_flags & LST_ABORT))
+			reqresult = ep->ep_errorreq(ep, prognode, ERRORREQ_RETRYABORT);
+	}
+
+	// Aborted?
+	if (reqresult == 0)
+		prognode->fn_flags |= LST_ABORT;
+
+	return rel;
+}
+
+//
 //	Keep retrying a RMD as long as user presses "Try Again"...
 //
 //	Returns 0/1 for success
@@ -984,7 +1013,7 @@ int do_normal_rec_copy(struct hook_rec_data *hc,
 {
 	// Get list of entryinfos from file system or FTP server
 	if ((hc->hc_recur_flags & RECURF_NORECUR) ||
-		(l->source_list = hc->hc_source->ep_list(hc->hc_source, entry->ei_name)))
+		(l->source_list = rec_retry_list(hc->hc_source, hc->hc_prognode, entry->ei_name)))
 	{
 		// Make dir on dest
 		if (hc->hc_dest->ep_mkdir(hc->hc_dest, l->destname))
@@ -1130,7 +1159,8 @@ int do_broken_rec_copy(struct hook_rec_data *hc,
 	if (hc->hc_source->ep_cwd(hc->hc_source, entry->ei_name))
 	{
 		// Get list of entryinfos from file system or FTP server
-		if ((hc->hc_recur_flags & RECURF_NORECUR) || (l->source_list = hc->hc_source->ep_list(hc->hc_source, 0)))
+		if ((hc->hc_recur_flags & RECURF_NORECUR) ||
+			(l->source_list = rec_retry_list(hc->hc_source, hc->hc_prognode, 0)))
 		{
 			// Make dir on dest
 			if (hc->hc_dest->ep_mkdir(hc->hc_dest, l->destname))
@@ -1230,10 +1260,8 @@ int do_broken_rec_copy(struct hook_rec_data *hc,
 			if (l->source_list)
 				free_entry_list(l->source_list);
 		}
-		else if (hc->hc_recur_flags & RECURF_NORECUR)
-		{
-			retval = 3;
-		}
+		else
+			retval = 0;
 
 		// CD source back up to original dir
 		hc->hc_source->ep_cdup(hc->hc_source);
@@ -1670,7 +1698,7 @@ int do_normal_rec_delete(struct hook_rec_data *hc, struct delete_locals *l, stru
 	D(bug("normal delete\n"));
 
 	// Get list of entry_infos from FTP server
-	if ((l->entry_list = hc->hc_source->ep_list(hc->hc_source, entry->ei_name)))
+	if ((l->entry_list = rec_retry_list(hc->hc_source, hc->hc_prognode, entry->ei_name)))
 	{
 		// Directory contains more entries?
 		if (l->entry_list->rl_entry_count)
@@ -1716,6 +1744,8 @@ int do_normal_rec_delete(struct hook_rec_data *hc, struct delete_locals *l, stru
 		// Free entry list
 		free_entry_list(l->entry_list);
 	}
+	else
+		retval = 0;
 
 	return retval;
 }
@@ -1728,7 +1758,7 @@ int do_broken_rec_delete(struct hook_rec_data *hc, struct delete_locals *l, stru
 	if (hc->hc_source->ep_cwd(hc->hc_source, entry->ei_name))
 	{
 		// Get list of entry_infos from FTP server
-		if ((l->entry_list = hc->hc_source->ep_list(hc->hc_source, 0)))
+		if ((l->entry_list = rec_retry_list(hc->hc_source, hc->hc_prognode, 0)))
 		{
 			// Directory contains more entries?
 			if (l->entry_list->rl_entry_count)
@@ -1760,6 +1790,8 @@ int do_broken_rec_delete(struct hook_rec_data *hc, struct delete_locals *l, stru
 			// Free entry list
 			free_entry_list(l->entry_list);
 		}
+		else
+			retval = 0;
 
 		// CD source back up to original dir
 		hc->hc_source->ep_cdup(hc->hc_source);
@@ -2791,6 +2823,10 @@ struct rec_entry_list *rec_ftp_list(endpoint *ep, char *dirname)
 		if (ep->ep_ftpnode->fn_protocol == FTP_PROTOCOL_SFTP)
 		{
 			list_result = ftp_sftp_list(&ep->ep_ftpnode->fn_sftp, send_dirname, sftp_callback_func, &ui) ? 0 : -1;
+			if (list_result)
+				sprintf(ep->ep_ftpnode->fn_ftp.fi_serverr,
+						"550 %s\r\n",
+						ftp_sftp_error_message(&ep->ep_ftpnode->fn_sftp));
 		}
 		else
 		{
