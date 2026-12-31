@@ -1,3 +1,11 @@
+[dopus5 next] Keep the Function Editor open when the display changes
+configopus.module change; version bump deferred.
+
+- Opus no longer crashes when it opens its display again, after Hide or a
+  change of the environment or screen mode, while the function editor of
+  Icons/New/Command or EditCommand is open. The editor took the new screen
+  for a window.
+
 [dopus5 next] FTP Move keeps files that did not arrive
 ftp.module change; version bump deferred.
 
