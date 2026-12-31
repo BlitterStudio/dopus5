@@ -1,0 +1,21 @@
+NAME := updatecheck.module
+
+COMMON_OBJS := 	init/libinit.o updatecheck.o updatecheck_strings.o \
+				update_net.o update_parse.o update_unpack.o
+
+# AROS has no TLS library. ftp_tls.c is the FTP module's.
+TLS_OBJS    :=	ftp_tls.o
+vpath ftp_tls.c ../ftp
+
+OS4_OBJS    :=	$(TLS_OBJS) init/amiga.o init/aos4_ppc_libstub.o \
+				init/aos4_68k_to_ppc_vectors.o
+
+OS3_OBJS    :=	$(TLS_OBJS) init/amiga.o
+
+MOS_OBJS    :=	$(TLS_OBJS) init/mos_ppc_libstub.o
+
+OS3_INCLUDE :=	-I/usr/local/amiga/m68k-amigaos/netinclude
+
+# UPDATE_TARGET, set below by each makefile, is the archive suffix from
+# source/makefile.platform
+UPDATE_CFLAGS = -DFTP_TLS_GLOBAL_SOCKETBASE -DUPDATE_TARGET='"$(UPDATE_TARGET)"'

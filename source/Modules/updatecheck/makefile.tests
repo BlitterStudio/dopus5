@@ -1,0 +1,20 @@
+# Directory Opus 5
+# Copyright 2026 Dimitris Panokostas
+
+CC ?= cc
+CFLAGS ?= -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=undefined
+TEST_BUILD_DIR ?= /tmp/dopus5-updatecheck-tests
+
+UPDATE_PARSE_TEST := $(TEST_BUILD_DIR)/update_parse_tests
+
+.PHONY: test clean
+
+test: $(UPDATE_PARSE_TEST)
+	$(UPDATE_PARSE_TEST)
+
+$(UPDATE_PARSE_TEST): tests/update_parse_tests.c update_parse.c update_parse.h
+	mkdir -p $(TEST_BUILD_DIR)
+	$(CC) $(CFLAGS) tests/update_parse_tests.c update_parse.c -o $@
+
+clean:
+	$(RM) $(UPDATE_PARSE_TEST)

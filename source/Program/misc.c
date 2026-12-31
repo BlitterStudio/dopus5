@@ -30,7 +30,7 @@ const char *const dopus_modules[] = {"about.module",	"cleanup.module",	 "configo
 									 "icon.module",		"join.module",		 "listerformat.module",
 									 "misc.module",		"pathformat.module", "play.module",
 									 "print.module",	"read.module",		 "show.module",
-									 "themes.module",	"xadopus.module",	 0};
+									 "themes.module",	"updatecheck.module", "xadopus.module",	 0};
 
 // Get the name of the screen we are currently on
 char *get_our_pubscreen()

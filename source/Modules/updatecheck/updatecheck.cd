@@ -1,0 +1,85 @@
+; *************************************************
+; Catalog description file for updatecheck.module
+; *************************************************
+;
+MSG_UPDATE_TITLE (1000//)
+Directory Opus Update
+;
+MSG_OK (//)
+_OK
+;
+MSG_CANCEL (//)
+_Cancel
+;
+MSG_GITHUB (//)
+_GitHub
+;
+MSG_AMINET (//)
+_Aminet
+;
+MSG_INSTALL (//)
+_Install
+;
+MSG_LATER (//)
+_Later
+;
+MSG_CHECKING (//)
+Checking for updates...
+;
+MSG_DOWNLOADING (//)
+Downloading update...
+;
+MSG_UNPACKING (//)
+Unpacking update...
+;
+MSG_CHOOSE_DRAWER (//)
+Select a drawer for the download
+;
+MSG_UP_TO_DATE (//)
+Directory Opus %lu.%lu is up to date.\n\nThe latest release on Aminet is %lu.%lu.
+;
+MSG_AVAILABLE (//)
+Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nWhere should Opus download it from?\nIt can only verify the archive from GitHub.
+;
+MSG_AVAILABLE_AMINET (//)
+Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nDownload it from Aminet? Opus cannot verify\nthe archive, as it finds no TLS library\n(such as AmiSSL 6).
+;
+MSG_NO_ARCHIVE (//)
+GitHub has no new archive for this\nsystem (%s) yet. Try Aminet instead.
+;
+MSG_READY (//)
+The new version is in\n%s\n\nStart its installer now? It tells you\nwhen to quit Directory Opus.
+;
+MSG_GET_BY_HAND (//)
+Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nDownload it from\n%s
+;
+MSG_NO_TCPIP (//)
+Checking for updates needs a running\nTCP/IP stack.
+;
+MSG_NO_CONNECTION (//)
+Could not connect to %s.
+;
+MSG_BAD_CERTIFICATE (//)
+GitHub's certificate could not be verified.\n\nCheck that the system date is right and that\nthe AmiSSL certificates are up to date.
+;
+MSG_CONNECTION_LOST (//)
+%s closed the connection.\n\nGitHub does this when a slow Amiga needs\nmore than about ten seconds to connect.\nTry Aminet instead then.
+;
+MSG_BAD_ANSWER (//)
+%s sent an unexpected answer\n(HTTP status %ld). Try again later.
+;
+MSG_BAD_CHECKSUM (//)
+The downloaded archive is damaged\nand was deleted.
+;
+MSG_WRITE_ERROR (//)
+The archive could not be written.\nIs there enough free space?
+;
+MSG_UNPACK_ERROR (//)
+The archive could not be unpacked.\n\nIt is saved as\n%s
+;
+MSG_NO_MEMORY (//)
+Not enough memory!
+;
+MSG_NO_INSTALLER (//)
+The installer could not be started.\n\nStart "Install DOpus5" yourself in\n%s
+;

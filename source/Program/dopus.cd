@@ -634,6 +634,9 @@ Key Finder...
 MSG_NEWSHELL_MENU (2708//)
 NewShell...
 ;
+MSG_CHECK_UPDATES_MENU (//)
+Check for Updates...
+;
 ;
 ;
 ; Lister menu

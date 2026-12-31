@@ -47,6 +47,12 @@ jobs:
           make -C source/Library -f tests/makefile.tests test
           make -C source/Library -f tests/makefile.concurrency-tests test
 
+      - name: Run update check host tests (ASan/UBSan)
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          make -C source/Modules/updatecheck -f makefile.tests CFLAGS="-Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined" test
+
       - name: Run Library concurrency host tests (TSan)
         env:
           TSAN_OPTIONS: halt_on_error=1

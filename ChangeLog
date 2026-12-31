@@ -1,3 +1,15 @@
+[dopus5 next] Check for updates from the Opus menu
+Program change, new updatecheck.module; version bump deferred.
+
+- "Check for Updates..." in the Opus menu compares your version with the
+  latest release on Aminet. Opus only checks when you select it.
+- It can download the archive for your system, unpack it and start its
+  installer. With AmiSSL 6 or newer it downloads from GitHub and verifies
+  the archive. It can also download from Aminet, which needs no AmiSSL,
+  but then it cannot verify the archive.
+- Aminet has no 64-bit AROS builds, so Opus shows the address of the
+  release page there.
+
 [dopus5 next] Fix problems found in the OS3 test run
 Program, ftp, xadopus and themes module change; version bump deferred.
 
