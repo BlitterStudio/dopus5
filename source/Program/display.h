@@ -258,6 +258,7 @@ typedef struct
 
 	Cfg_ButtonBank *scripts;  // Scripts
 	struct SignalSemaphore scripts_lock;
+	struct SignalSemaphore scan_lock;	// One module and command scan at a time
 
 	struct ListLock function_list;	// Running functions
 

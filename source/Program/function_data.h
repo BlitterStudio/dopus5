@@ -273,5 +273,6 @@ typedef struct _ModuleNode
 
 #define MNF_TEMP (1 << 0)
 #define MNF_CACHE (1 << 1)	// Commands known, can go in the module cache
+#define MNF_FAILED (1 << 2)	// Did not open, commands not known
 
 #endif

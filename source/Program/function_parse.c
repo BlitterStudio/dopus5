@@ -64,8 +64,11 @@ int function_parse_function(FunctionHandle *handle)
 		// Internal command?
 		if (instruction->type == INST_COMMAND)
 		{
+			short original = (handle->function->function.flags2 & FUNCF2_ORIGINAL) ? 1 : 0;
+
 			// Get command
-			if ((command = function_find_internal(&ptr, (handle->function->function.flags2 & FUNCF2_ORIGINAL) ? 1 : 0)))
+			if ((command = function_find_internal(&ptr, original)) ||
+				(command = command_find_failed(&ptr, original)))
 			{
 				// Command that can be overridden by a script?
 				if (command->flags & FUNCF_SCRIPT_OVERRIDE && done_script == -1)

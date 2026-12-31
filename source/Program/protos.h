@@ -75,6 +75,7 @@ void startup_init_commands(void);
 void update_commands(ULONG flag);
 void init_commands_scan(short);
 void command_expunge(char *name);
+struct _CommandList *command_find_failed(char **name, short original);
 CommandList *add_command(char *, char *, char *, char *, ULONG, char *, Att_List *, char *, ULONG);
 void command_new(BackdropInfo *, IPCData *, char *);
 void command_remove(char *);
