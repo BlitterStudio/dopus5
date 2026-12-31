@@ -1565,8 +1565,9 @@ unsigned int get(struct ftp_info *info,
 			reply = info->fi_aborted ? ftp_read_abor_replies(info) : getreply(info);
 
 			// RETR successful? - Don't set error if we forced it!
+			// A lost connection or a timeout has already set another error
 			if (reply / 100 != COMPLETE && (!info->fi_aborted || reply == 421))
-				if (!info->fi_errno)
+				if (!(info->fi_errno & FTPERR_XFER_MASK))
 				{
 					info->fi_errno |= FTPERR_XFER_SRCERR;
 					stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);

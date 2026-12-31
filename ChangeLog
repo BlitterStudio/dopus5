@@ -7,6 +7,7 @@ ftp.module change; version bump deferred.
   happened to an empty file after any error.
 - A download whose last part does not fit on the local disk is an error. It
   counted as complete, and Move deleted the file on the server.
+- A download that ends because the connection is lost is an error, too.
 
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
