@@ -40,6 +40,7 @@ typedef struct ListerDualState
 	short highlight_side; // Panel holding the drag-over highlight
 	BOOL locked;
 	UBYTE rescan_sides; // Panels with a rescan queued while the lister was busy
+	char *restore_path[LISTER_DUAL_SIDES]; // Directory from a saved layout, still to be read
 	ListFormat format[LISTER_DUAL_SIDES]; // Working format of each panel (lister->format for the shown one)
 	DirBuffer *old_buffer[LISTER_DUAL_SIDES]; // Buffer each panel returns to from a device list
 	DirBuffer *buffer[LISTER_DUAL_SIDES];
@@ -176,6 +177,8 @@ static void lister_dual_free_state(Lister *lister)
 
 		// Unpublish the state before freeing it; other processes look it up
 		lister_dual_set_state(lister, 0);
+		FreeMemH(state->restore_path[LISTER_DUAL_LEFT]);
+		FreeMemH(state->restore_path[LISTER_DUAL_RIGHT]);
 		FreeVec(state);
 	}
 }
@@ -2014,6 +2017,11 @@ static void lister_dual_refresh_view_panel(Lister *lister, ListerDualState *stat
 	if (!lister_valid_window(lister))
 		return;
 
+	// The first directory next to a device list brings the field titles back
+	if (lister->more_flags & LISTERF_HIDE_TITLE && lister->cur_buffer != lister->special_buffer &&
+		!(lister->cur_buffer->more_flags & DWF_HIDE_TITLE))
+		lister_dual_init_filelist(lister);
+
 	if (flags & REFRESHF_UPDATE_NAME)
 		lister_refresh_name(lister);
 
@@ -2414,6 +2422,128 @@ BOOL lister_dual_do_rescans(Lister *lister)
 	lister_dual_switch_view(lister, state, side);
 	read_directory(lister, lister->cur_buffer->buf_Path, GETDIRF_RESELECT);
 	lister_dual_switch_view(lister, state, state->active);
+	return TRUE;
+}
+
+// Store both panels in a lister definition for a saved layout: the active
+// panel as a normal lister would be, the other one in the dual fields. FALSE
+// for a normal lister. Called from the environment process.
+BOOL lister_dual_store(Lister *lister, Cfg_Lister *cfg)
+{
+	ListerDualState *state;
+	DirBuffer *buffer;
+	char path[LISTER_DUAL_SIDES][512];
+	short active, other;
+
+	FreeMemH(cfg->dual_path);
+	cfg->dual_path = 0;
+	cfg->lister.flags &= ~(DLSTF_DUAL | DLSTF_DUAL_RIGHT);
+
+	// The lister process may switch panels or leave dual mode
+	Forbid();
+	if (!(state = lister_dual_get_state(lister)) || !(state->flags & DUALF_ONE_WINDOW))
+	{
+		Permit();
+		return FALSE;
+	}
+	active = state->active;
+	other = lister_dual_other_side(active);
+	lister_dual_get_format(lister, active, &cfg->lister.format);
+	lister_dual_get_format(lister, other, &cfg->dual_format);
+
+	// LISTERF_DEVICE_LIST does not say which panel shows the list, so take the
+	// type of list from the buffer
+	buffer = lister_dual_side_buffer(lister, active);
+	cfg->lister.flags &= ~(DLSTF_DEVICE_LIST | DLSTF_DEV_FULL | DLSTF_DEV_BRIEF | DLSTF_CACHE_LIST);
+	if (buffer == lister->special_buffer)
+	{
+		if (buffer->more_flags & DWF_CACHE_LIST)
+			cfg->lister.flags |= DLSTF_CACHE_LIST;
+		else if (buffer->more_flags & DWF_DEVICE_LIST)
+		{
+			cfg->lister.flags |= DLSTF_DEVICE_LIST;
+			if (buffer->more_flags & DWF_DEV_FULL)
+				cfg->lister.flags |= DLSTF_DEV_FULL;
+			else if (buffer->more_flags & DWF_DEV_BRIEF)
+				cfg->lister.flags |= DLSTF_DEV_BRIEF;
+		}
+	}
+	stccpy(path[active], buffer->buf_Path, sizeof(path[active]));
+
+	// Lists, FTP sites and archives open in the active panel only; for a
+	// list, store the directory behind it
+	buffer = lister_dual_side_buffer(lister, other);
+	if (buffer == lister->special_buffer)
+		buffer = (other == state->view) ? lister->old_buffer : state->old_buffer[other];
+	path[other][0] = 0;
+	if (state->restore_path[other])
+		stccpy(path[other], state->restore_path[other], sizeof(path[other]));
+	else if (buffer && !buffer->buf_CustomHandler[0])
+		stccpy(path[other], buffer->buf_Path, sizeof(path[other]));
+	Permit();
+
+	// The active panel is always the source
+	cfg->lister.flags |= DLSTF_DUAL | DLSTF_SOURCE;
+	cfg->lister.flags &= ~DLSTF_DEST;
+	if (active == LISTER_DUAL_RIGHT)
+		cfg->lister.flags |= DLSTF_DUAL_RIGHT;
+
+	if (path[active][0] && (cfg->path = AllocMemH(0, strlen(path[active]) + 1)))
+		strcpy(cfg->path, path[active]);
+	if (path[other][0] && (cfg->dual_path = AllocMemH(0, strlen(path[other]) + 1)))
+		strcpy(cfg->dual_path, path[other]);
+	return TRUE;
+}
+
+// Set up the panels of a new dual lister from a saved layout. The caller reads
+// the active panel; the other directory waits until that is done, because each
+// read locks the lister.
+void lister_dual_restore(Lister *lister, Cfg_Lister *cfg)
+{
+	ListerDualState *state;
+	short other;
+
+	if (!(state = lister_dual_get_state(lister)) || !(state->flags & DUALF_ONE_WINDOW))
+		return;
+
+	if (cfg->lister.flags & DLSTF_DUAL_RIGHT)
+	{
+		state->active = LISTER_DUAL_RIGHT;
+		lister_dual_switch_view(lister, state, state->active);
+	}
+
+	other = lister_dual_other_side(state->active);
+	lister_dual_set_format(lister, other, &cfg->dual_format);
+
+	if (cfg->dual_path)
+	{
+		// Take the path over; saving a layout replaces it in the definition
+		Forbid();
+		state->restore_path[other] = cfg->dual_path;
+		cfg->dual_path = 0;
+		Permit();
+	}
+}
+
+// Read the directory lister_dual_restore() left for later. FALSE if there is none.
+BOOL lister_dual_read_restored(Lister *lister)
+{
+	ListerDualState *state;
+	char *path;
+	short side;
+
+	if (!(state = lister_dual_get_state(lister)) || !(state->flags & DUALF_ONE_WINDOW))
+		return FALSE;
+
+	side = (state->restore_path[LISTER_DUAL_LEFT]) ? LISTER_DUAL_LEFT : LISTER_DUAL_RIGHT;
+	if (!(path = state->restore_path[side]))
+		return FALSE;
+	state->restore_path[side] = 0;
+
+	lister_dual_switch_view(lister, state, side);
+	read_directory(lister, path, GETDIRF_CANMOVEEMPTY | GETDIRF_CANCHECKBUFS);
+	lister_dual_switch_view(lister, state, state->active);
+	FreeMemH(path);
 	return TRUE;
 }
 

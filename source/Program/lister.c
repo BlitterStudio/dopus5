@@ -235,17 +235,21 @@ void lister_update(Lister *lister)
 		// Update position in configuration structure
 		lister->lister->lister.pos[0] = lister->dimensions.wd_Normal;
 
-		// Update list format
-		lister->lister->lister.format = lister->format;
-
 		// Free current path
 		FreeMemH(lister->lister->path);
 		lister->lister->path = 0;
 
-		// Get current path
-		path = lister->cur_buffer->buf_Path;
-		if (path[0] && (lister->lister->path = AllocMemH(0, strlen(path) + 1)))
-			strcpy(lister->lister->path, path);
+		// A dual lister stores the path and format of both panels
+		if (!lister_dual_store(lister, lister->lister))
+		{
+			// Update list format
+			lister->lister->lister.format = lister->format;
+
+			// Get current path
+			path = lister->cur_buffer->buf_Path;
+			if (path[0] && (lister->lister->path = AllocMemH(0, strlen(path) + 1)))
+				strcpy(lister->lister->path, path);
+		}
 
 		// Is lister iconified?
 		if (lister->flags & LISTERF_ICONIFIED)

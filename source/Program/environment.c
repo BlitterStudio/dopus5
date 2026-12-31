@@ -1036,6 +1036,9 @@ int environment_save(Cfg_Environment *env, char *name, short snapshot, CFG_ENVR 
 
 				if (old_env_valid && CompareListFormat(&cfg_lister->lister.format, &opendata->env.list_format) == 0)
 					cfg_lister->lister.format = data->list_format;
+				if (old_env_valid && cfg_lister->lister.flags & DLSTF_DUAL &&
+					CompareListFormat(&cfg_lister->dual_format, &opendata->env.list_format) == 0)
+					cfg_lister->dual_format = data->list_format;
 
 				// Write lister data
 				if (!(SaveListerDef(iff, cfg_lister)))

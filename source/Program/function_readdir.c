@@ -237,7 +237,7 @@ void function_read_directory(FunctionHandle *handle, Lister *lister, ULONG side,
 		IPC_Command(lister->ipc, LISTER_REFRESH_PATH, side, 0, 0, 0);
 
 		// Display text
-		status_text(lister, GetString(&locale, MSG_READING_DIRECTORY));
+		status_text_side(lister, side, GetString(&locale, MSG_READING_DIRECTORY));
 
 		// Lock buffer
 		buffer_lock(buffer, TRUE);

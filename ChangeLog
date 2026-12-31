@@ -1,3 +1,11 @@
+[dopus5 next] Save Dual Listers with the layout
+Program and library change; version bump deferred.
+
+- Save Layout stores Dual Lister mode with the directory and the sort and
+  display format of both panels, and which panel is active. Listers that
+  were dual used to open as normal ones the next time Opus started.
+- Save the layout once more to store it; existing layouts open as before.
+
 [dopus5 next] Check for updates from the Opus menu
 Program change, new updatecheck.module; version bump deferred.
 
