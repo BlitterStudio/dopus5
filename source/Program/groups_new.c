@@ -232,19 +232,18 @@ BOOL group_dereference(BPTR lock, char *name, char *path, Point *position, ULONG
 static BOOL group_write_file(char *name, char *path, ULONG *data)
 {
 	APTR file;
-	long size = 4 + strlen(path) + 1 + sizeof(ULONG) * 2;
+	long len = strlen(path);
+	BOOL ok;
 
 	if (!(file = OpenBuf(name, MODE_NEWFILE, 384)))
 		return 0;
 
 	// Write pointer info, position and flags
-	WriteBuf(file, "GRP\0", 4);
-	WriteBuf(file, path, -1);
-	WriteBuf(file, "\n", 1);
-	WriteBuf(file, (char *)data, sizeof(ULONG) * 2);
+	ok = WriteBuf(file, "GRP\0", 4) == 4 && WriteBuf(file, path, len) == len && WriteBuf(file, "\n", 1) == 1 &&
+		 WriteBuf(file, (char *)data, sizeof(ULONG) * 2) == sizeof(ULONG) * 2;
 
-	// All of it is still in the buffer
-	if (CloseBuf(file) == size)
+	// Most of it is still in the buffer
+	if (CloseBuf(file) >= 0 && ok)
 		return 1;
 
 	DeleteFile(name);
@@ -256,14 +255,22 @@ static BOOL group_write_file(char *name, char *path, ULONG *data)
 BOOL group_write_data(char *name, char *path, short x, short y, ULONG flags)
 {
 	char temp[256 + 16];
-	ULONG data[2];
+	ULONG data[2], key;
+	BPTR lock;
 
 	// Store position and flags
 	data[0] = ((ULONG)(UWORD)x << 16) | (UWORD)y;
 	data[1] = flags;
 
+	// Find a name that no other icon of the group has
 	stccpy(temp, name, 256);
-	lsprintf(FilePart(temp), "safe%lx", (ULONG)(IPTR)FindTask(0));
+	for (key = (ULONG)(IPTR)FindTask(0);; ++key)
+	{
+		lsprintf(FilePart(temp), "safe%lx", key);
+		if (!(lock = Lock(temp, ACCESS_READ)))
+			break;
+		UnLock(lock);
+	}
 	if (!group_write_file(temp, path, data))
 		return 0;
 
