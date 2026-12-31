@@ -1,3 +1,13 @@
+[dopus5 next] Open new listers of ScanDir and FindFile in dual mode
+Program change; version bump deferred.
+
+- "ScanDir NEW" and the new lister that FindFile opens follow the setting
+  Open New Listers in Dual Mode. They always opened as normal listers.
+- FindFile selects the file it found when it opens a new lister. It did
+  not if the directory had to be read first.
+- FindFile and Search no longer deselect the file if it was selected the
+  last time the directory was shown.
+
 [dopus5 next] Save Dual Listers with the layout
 Program and library change; version bump deferred.
 

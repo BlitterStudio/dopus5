@@ -2406,6 +2406,9 @@ void select_global_wild(Lister *lister, SelectData *data, PathList *dest_list)
 		// If exclusive, deselect this to start with
 		if (data->type & SELECTF_EXCLUSIVE && sel)
 		{
+			// A match is selected again below
+			sel = 0;
+
 			// Icon?
 			if (object && object->state)
 			{

@@ -188,8 +188,9 @@ DOPUS_FUNC(function_scandir)
 		if ((lister = lister_new(cfg)))
 		{
 			BPTR lock;
+			ULONG init_flags = LISTERF_MAKE_SOURCE;
 
-			// A new lister has no panels
+			// The new lister reads into its active panel
 			side = 0;
 
 			// Got a path and can lock it?
@@ -215,8 +216,11 @@ DOPUS_FUNC(function_scandir)
 					lister->work_buffer, 0, 0, &cfg->lister.pos[0], &mode, &lister->format, 0, 0, GLPF_USE_MODE);
 			}
 
+			if (environment->env->lister_options & LISTEROPTF_DUAL_DEFAULT)
+				init_flags |= LISTERF_DUAL;
+
 			// Send initialise command
-			IPC_Command(lister->ipc, LISTER_INIT, LISTERF_MAKE_SOURCE, GUI->screen_pointer, 0, 0);
+			IPC_Command(lister->ipc, LISTER_INIT, init_flags, GUI->screen_pointer, 0, 0);
 		}
 	}
 
