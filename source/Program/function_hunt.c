@@ -196,13 +196,17 @@ DOPUS_FUNC(function_hunt)
 					else if (ret == 2)
 					{
 						Lister *lister;
+						ULONG init_flags = 0;
+
+						if (environment->env->lister_options & LISTEROPTF_DUAL_DEFAULT)
+							init_flags |= LISTERF_DUAL;
 
 						// Open new lister
 						if ((lister = lister_open_new(
 								 handle->work_buffer + 512, 0, 0, function_lister_current(&handle->source_paths))))
 						{
 							// Initialise lister
-							IPC_Command(lister->ipc, LISTER_INIT, 0, GUI->screen_pointer, 0, 0);
+							IPC_Command(lister->ipc, LISTER_INIT, init_flags, GUI->screen_pointer, 0, 0);
 
 							// Do wildcard selection
 							function_select_file(

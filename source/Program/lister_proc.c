@@ -1228,6 +1228,15 @@ IPC_EntryCode(lister_code)
 				case LISTER_SELECT_WILD: {
 					SelectWildData *select = (SelectWildData *)data;
 
+					// A new lister has nothing to select until its first directory is read.
+					// Don't wait for a busy lister, the sender may be the one that locked it
+					if (lister->flags2 & LISTERF2_UNAVAILABLE &&
+						lister_new_waiter(lister, lmsg, 0, LISTERWAIT_AUTO_CMD))
+					{
+						lmsg = 0;
+						break;
+					}
+
 					if (select && lmsg->data_free == select)
 					{
 						lister_proc_view_side(lister, select->side);

@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.48 (31.12.2026)
+@$VER: Dopus5Guide 58.49 (31.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -4153,7 +4153,8 @@ that have no free pen for it.
     one lister window into two panels with separate paths and scroll
     positions.  Icon-mode and icon-action listers still open as normal
     single-panel listers.  Listers of a saved layout open the way they
-    were when you selected @{" Save Layout " link "Settings - Save Layout"}.
+    were when you selected @{" Save Layout " link "Settings - Save Layout"}.  The ARexx command
+    'lister new' always opens a normal lister.
 
   Striped Rows:
     Draws every second row of a name mode lister with the 'Alternate
