@@ -1,3 +1,11 @@
+[dopus5 next] FTP messages and long paths
+ftp.module change; version bump deferred.
+
+- The message with the reply of an FTP server, for example after a rename
+  that failed, no longer uses random memory as options of the requester.
+- Transfers between directories with long paths no longer write past the
+  end of the progress text. A text that does not fit ends with "...".
+
 [dopus5 next] Listers and functions share directory buffers safely
 Program change; version bump deferred.
 
