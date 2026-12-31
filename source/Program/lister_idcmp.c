@@ -221,6 +221,25 @@ static void lister_handle_vertical_scroll_key(Lister *lister, UWORD code, int sc
 	}
 }
 
+// Remember the gadget that is held down; returns whether it is selected
+static BOOL lister_hold_gadget(Lister *lister, struct Gadget *gadget)
+{
+	// The path field can stay active for long, and the lister takes no
+	// commands, not even IPC_QUIT, while a gadget is held down
+	if (gadget->GadgetID == GAD_PATH)
+		return FALSE;
+
+	// Store gadget
+	if (lister->down_gadget != gadget)
+	{
+		lister->down_gadget = gadget;
+		ModifyIDCMP(lister->window, lister->window->IDCMPFlags | IDCMP_INTUITICKS);
+		lister->window->Flags |= WFLG_REPORTMOUSE;
+	}
+
+	return (BOOL)((gadget->Flags & GFLG_SELECTED) != 0);
+}
+
 // Process lister IDCMP messages
 void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 {
@@ -1033,16 +1052,8 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 		// End a direct edit
 		lister_end_edit(lister, EDITF_KEEP);
 
-		// Store gadget
-		if (lister->down_gadget != msg->IAddress)
-		{
-			lister->down_gadget = msg->IAddress;
-			ModifyIDCMP(lister->window, lister->window->IDCMPFlags | IDCMP_INTUITICKS);
-			lister->window->Flags |= WFLG_REPORTMOUSE;
-		}
-
-		// Is gadget selected?
-		if (!(lister->down_gadget->Flags & GFLG_SELECTED))
+		// Store gadget; is it selected?
+		if (!lister_hold_gadget(lister, (struct Gadget *)msg->IAddress))
 			break;
 
 		// Look at gadget ID
