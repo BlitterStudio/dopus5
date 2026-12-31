@@ -254,7 +254,7 @@ static BOOL group_write_file(char *name, char *path, ULONG *data)
 // complete, as the shortcut must not be lost with it
 BOOL group_write_data(char *name, char *path, short x, short y, ULONG flags)
 {
-	char temp[256 + 16];
+	char temp[256 + 16], backup[256 + 16];
 	ULONG data[2], key;
 	BPTR lock;
 
@@ -277,13 +277,20 @@ BOOL group_write_data(char *name, char *path, short x, short y, ULONG flags)
 	if (Rename(temp, name))
 		return 1;
 
-	// Rename() may not replace a file
-	if (!DeleteFile(name))
+	// Rename() may not replace a file; keep the old one until the new one is there
+	strcpy(backup, temp);
+	strcat(backup, "o");
+	if (Rename(name, backup))
 	{
-		DeleteFile(temp);
-		return 0;
+		if (Rename(temp, name))
+		{
+			DeleteFile(backup);
+			return 1;
+		}
+		Rename(backup, name);
 	}
-	return Rename(temp, name) != 0;
+	DeleteFile(temp);
+	return 0;
 }
 
 // Snapshot position in group
