@@ -1,3 +1,10 @@
+[dopus5 next] Abort the second half of a copy between two servers
+ftp.module change; version bump deferred.
+
+- If two servers cannot copy directly, Opus downloads the file first and
+  then uploads it. Aborting now also stops the upload. It did nothing
+  until the upload was complete.
+
 [dopus5 next] Errors for modules that do not open
 Program change; version bump deferred.
 
