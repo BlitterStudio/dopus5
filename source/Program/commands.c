@@ -952,11 +952,8 @@ void command_expunge(char *name)
 			// Remove from list
 			Remove((struct Node *)cmd);
 
-			// Remove PopUp extensions
+			// Remove PopUp extensions. The entry is not freed (see add_command)
 			remove_popup_ext(cmd->name);
-
-			// Free entry
-			FreeMemH(cmd);
 		}
 	}
 
@@ -1068,15 +1065,10 @@ CommandList *add_command(char *name,
 			command->flags |= FUNCF_PRIVATE;
 		}
 
-		// External module?
-		if (old->flags & FUNCF_EXTERNAL_FUNCTION)
-		{
-			// Free entry
-			FreeMemH(old);
-		}
-
-		// Otherwise, add it to the secondary list
-		else
+		// An external command is not freed: parsed functions keep a pointer to it, and
+		// command_find_failed() can replace it while a function is parsed. A command of
+		// ours goes to the secondary list.
+		if (!(old->flags & FUNCF_EXTERNAL_FUNCTION))
 		{
 			// Lock original command list
 			lock_listlock(&GUI->original_cmd_list, TRUE);
@@ -1434,11 +1426,8 @@ void command_remove(char *name)
 			// Remove from list
 			Remove((struct Node *)cmd);
 
-			// Remove PopUp extensions
+			// Remove PopUp extensions. The entry is not freed (see add_command)
 			remove_popup_ext(cmd->name);
-
-			// Free entry
-			FreeMemH(cmd);
 		}
 	}
 
