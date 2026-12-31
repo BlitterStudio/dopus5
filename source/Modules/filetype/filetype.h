@@ -63,7 +63,7 @@ typedef struct
 struct filetype_info
 {
 	char fti_path[256 + 1];
-	char fti_filename[30 + 1];		 /* Null terminated. Max 30 chars used for now */
+	char fti_filename[256];			 /* Null terminated. The whole name: the file is opened by it */
 	LONG fti_iff_type;				 /* IFF FORM type */
 	ULONG fti_datatype_group;		 /* Group that the DataType is in */
 	ULONG fti_datatype_ID;			 /* ID for DataType (same as IFF FORM type) */

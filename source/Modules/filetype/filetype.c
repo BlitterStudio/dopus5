@@ -1973,7 +1973,7 @@ static void fti_bytes_print(char *buf, struct filetype_info *fti, int nocase)
 
 static void creator_display_info(creator_data *data)
 {
-	char buf[4 * BYTECOUNT + 1]; /* Room for longest possible string */
+	char buf[4 * BYTECOUNT + 256]; /* Room for longest possible string, or "#?" and a file name */
 	char *match_bytes;
 	ULONG name = FALSE;
 	ULONG iff = FALSE;
