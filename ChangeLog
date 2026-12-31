@@ -1,3 +1,9 @@
+[dopus5 next] Saving filetypes
+Program and Configopus change; version bump deferred.
+
+- Opus waits until the filetypes are saved before it reads them again. It
+  could read a file that was only half written.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
