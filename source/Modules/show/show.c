@@ -1692,17 +1692,16 @@ BOOL show_get_dtpic(show_data *data, struct Node *node)
 				else
 					data->picture_type = 0;
 
-				// A true colour picture has no palette to load (AROS still gives
-				// a colour register table, and 2 << 23 colours read far past it)
-				if (data->depth > 8)
-				{
-					data->numcolours = 0;
-					data->cregs = 0;
-				}
-
 				// Get number of colours if not set
-				else if (!data->numcolours)
-					data->numcolours = 2 << (data->depth - 1);
+				if (!data->numcolours)
+				{
+					// A true colour picture has no palette to load (AROS still gives
+					// a colour register table, and 2 << 23 colours read far past it)
+					if (data->depth > 8)
+						data->cregs = 0;
+					else
+						data->numcolours = 2 << (data->depth - 1);
+				}
 
 				// Disable DOS requesters
 				((struct Process *)FindTask(NULL))->pr_WindowPtr = (APTR)-1;
