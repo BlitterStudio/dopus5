@@ -1,5 +1,5 @@
 # Directory Opus 5
-# Host unit tests for Library/Program string and buffer safety fixes
+# Host unit tests for Library/Program string and buffer safety fixes and safe IFF files
 
 CC ?= cc
 CFLAGS ?= -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=undefined
@@ -7,17 +7,23 @@ TEST_BUILD_DIR ?= /tmp/dopus5-string-tests
 
 STRING_SAFETY_TEST := $(TEST_BUILD_DIR)/string_safety_tests
 STRING_SAFETY_SRCS := tests/string_safety_tests.c strings.c 64bit.c buffered_io.c
+IFF_SAFE_TEST := $(TEST_BUILD_DIR)/iff_safe_tests
+IFF_SAFE_SRCS := tests/iff_safe_tests.c iff.c buffered_io.c
 
 .PHONY: test clean
 
-test: $(STRING_SAFETY_TEST)
+test: $(STRING_SAFETY_TEST) $(IFF_SAFE_TEST)
 	$(STRING_SAFETY_TEST)
+	$(IFF_SAFE_TEST)
 
 $(STRING_SAFETY_TEST): $(STRING_SAFETY_SRCS) amiga.c tests/host_dopuslib/dopuslib.h | $(TEST_BUILD_DIR)
 	$(CC) $(CFLAGS) -Itests/host_dopuslib -include tests/host_dopuslib/dopuslib.h $(STRING_SAFETY_SRCS) -o $@
+
+$(IFF_SAFE_TEST): $(IFF_SAFE_SRCS) iff.h async.h tests/host_dopuslib/dopuslib.h | $(TEST_BUILD_DIR)
+	$(CC) $(CFLAGS) -Itests/host_dopuslib -include tests/host_dopuslib/dopuslib.h $(IFF_SAFE_SRCS) -o $@
 
 $(TEST_BUILD_DIR):
 	mkdir -p $@
 
 clean:
-	$(RM) $(STRING_SAFETY_TEST)
+	$(RM) $(STRING_SAFETY_TEST) $(IFF_SAFE_TEST)
