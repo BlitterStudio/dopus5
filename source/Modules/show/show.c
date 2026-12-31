@@ -1582,6 +1582,33 @@ short show_print(show_data *data, struct Window *help_window, ObjectList *list)
 	return ret;
 }
 
+// Get the size and depth of a datatypes picture
+static void show_dtpic_size(show_data *data)
+{
+	struct BitMapHeader *bmh = 0;
+
+	data->width = data->frameinfo.fri_Dimensions.Width;
+	data->height = data->frameinfo.fri_Dimensions.Height;
+	data->depth = data->frameinfo.fri_Dimensions.Depth;
+
+	// The picture.datatype of AROS fills in only dtf_ContentsInfo for
+	// DTM_FRAMEBOX, so the frame stays empty; the bitmap header has the size
+	if (data->width <= 0 || data->height <= 0 || data->depth <= 0)
+	{
+		GetDTAttrs(data->dt_object, PDTA_BitMapHeader, &bmh, TAG_END);
+		if (bmh)
+		{
+			data->width = bmh->bmh_Width;
+			data->height = bmh->bmh_Height;
+			data->depth = bmh->bmh_Depth;
+		}
+	}
+
+	// A depth of 32 counts an alpha channel, which a screen does not have
+	if (data->depth > 24)
+		data->depth = 24;
+}
+
 // Get picture through datatypes
 BOOL show_get_dtpic(show_data *data, struct Node *node)
 {
@@ -1600,6 +1627,7 @@ BOOL show_get_dtpic(show_data *data, struct Node *node)
 			data->framebox.dtf_FrameInfo = &data->frameinfo;
 			data->framebox.dtf_SizeFrameInfo = sizeof(struct FrameInfo);
 			data->framebox.dtf_FrameFlags = 0;
+			memset(&data->frameinfo, 0, sizeof(data->frameinfo));
 			DoMethodA(data->dt_object, (Msg)&data->framebox);
 
 			// Do layout
@@ -1644,9 +1672,7 @@ BOOL show_get_dtpic(show_data *data, struct Node *node)
 #endif
 
 				// Store screen size
-				data->width = data->frameinfo.fri_Dimensions.Width;
-				data->height = data->frameinfo.fri_Dimensions.Height;
-				data->depth = data->frameinfo.fri_Dimensions.Depth;
+				show_dtpic_size(data);
 
 				// AROS can return a laid-out picture datatype without a usable bitmap
 				if (!data->dt_bm || data->width <= 0 || data->height <= 0 || data->depth <= 0)
@@ -1666,8 +1692,16 @@ BOOL show_get_dtpic(show_data *data, struct Node *node)
 				else
 					data->picture_type = 0;
 
+				// A true colour picture has no palette to load (AROS still gives
+				// a colour register table, and 2 << 23 colours read far past it)
+				if (data->depth > 8)
+				{
+					data->numcolours = 0;
+					data->cregs = 0;
+				}
+
 				// Get number of colours if not set
-				if (!data->numcolours)
+				else if (!data->numcolours)
 					data->numcolours = 2 << (data->depth - 1);
 
 				// Disable DOS requesters
