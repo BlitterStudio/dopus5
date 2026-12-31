@@ -1,10 +1,9 @@
 [dopus5 next] Dropping files and icons on other windows
 Program, icon.module and Configopus change; version bump deferred.
 
-- Dropping files or icons on the window of another program no longer uses
-  that window if it closes at the same moment.
-- After a drop on such a window, a process of Opus no longer keeps
-  multitasking switched off until it waits the next time.
+- After icons are dropped on the window of another program, or a button on
+  a button bank, a process of Opus no longer keeps multitasking switched
+  off until it waits the next time.
 
 [dopus5 next] Keep the old file when saving snapshots or FTP settings fails
 Library change; version bump deferred.

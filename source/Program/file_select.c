@@ -25,47 +25,6 @@ For more information on Directory Opus for Windows please see:
 
 #define EDIT_TIMEOUT 750000
 
-// Find the window under the mouse, if any. Until the AppList is locked, it is
-// only a key to look up, not to use
-static struct Window *select_drop_window(struct Screen *screen, short mouse_x, short mouse_y)
-{
-	struct Window *window = 0;
-	struct Layer *layer;
-
-	Forbid();
-	if ((layer = WhichLayer(&screen->LayerInfo, mouse_x, mouse_y)))
-		window = layer->Window;
-	Permit();
-	return window;
-}
-
-// Build the AppMessage for a drop on an AppWindow. The AppList is locked when
-// there is a message, so the window stays until UnlockAppList()
-static DOpusAppMessage *select_drop_message(Lister *lister,
-											DirEntry *entry,
-											BOOL multi_drag,
-											struct Window *window,
-											struct AppWindow **app_window,
-											BOOL *refresh)
-{
-	DOpusAppMessage *msg;
-
-	// Not with the AppList locked: this locks and examines files, which may wait
-	if (!(msg = alloc_appmsg_files(entry, lister->cur_buffer, multi_drag)))
-		return 0;
-
-	// The entries are deselected now
-	*refresh = 1;
-
-	// The window may have gone meanwhile
-	if (!(*app_window = appwindow_lock(window)))
-	{
-		FreeAppMessage(msg);
-		return 0;
-	}
-	return msg;
-}
-
 // Select files with the mouse
 // Called from LISTER PROCESS
 short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse_y)
@@ -1017,6 +976,7 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 		if (drag_ok == DRAG_OK)
 		{
 			struct Window *window = 0;
+			struct Layer *layer;
 			DOpusAppMessage *msg;
 			struct AppWindow *app_window = 0;
 			BOOL ok = 1, refresh = 0;
@@ -1026,32 +986,39 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 			mouse_x = lister->window->WScreen->MouseX;
 			mouse_y = lister->window->WScreen->MouseY;
 
-			// Find which window we dropped it on
-			if ((window = select_drop_window(lister->window->WScreen, mouse_x, mouse_y)))
-			{
-				// Is it over the 'parent' area of this lister?
-				if (window == lister->window && mouse_x - lister->window->LeftEdge >= 0 &&
-					mouse_x - lister->window->LeftEdge < lister->window->BorderLeft &&
-					mouse_y - lister->window->TopEdge >= lister->window->BorderTop &&
-					mouse_y - lister->window->TopEdge <= lister->window->Height - lister->window->BorderBottom)
-				{
-					// Set flag to say we dropped in 'parent' area
-					over_parent = DROPF_PARENT;
-				}
+			// Forbid while we do this
+			Forbid();
 
-				// Check it's not ours, unless we dropped onto a directory or
-				// onto the other panel of a dual lister
-				if (window != lister->window || over_entry || over_parent ||
-					(lister_dual_one_window(lister) &&
-					 lister_dual_side_at(lister, mouse_x - window->LeftEdge, mouse_y - window->TopEdge) ==
-						 lister_dual_dest_index(lister)))
+			// Find which layer we dropped it on
+			if ((layer = WhichLayer(&lister->window->WScreen->LayerInfo, mouse_x, mouse_y)))
+			{
+				// Does layer have a window?
+				if ((window = layer->Window))
 				{
-					// See if window is in list of AppWindows
-					if ((app_window = appwindow_lock(window)))
-						UnlockAppList();
-					else
-						ok = 0;
+					// Is it over the 'parent' area of this lister?
+					if (window == lister->window && mouse_x - lister->window->LeftEdge >= 0 &&
+						mouse_x - lister->window->LeftEdge < lister->window->BorderLeft &&
+						mouse_y - lister->window->TopEdge >= lister->window->BorderTop &&
+						mouse_y - lister->window->TopEdge <= lister->window->Height - lister->window->BorderBottom)
+					{
+						// Set flag to say we dropped in 'parent' area
+						over_parent = DROPF_PARENT;
+					}
+
+					// Check it's not ours, unless we dropped onto a directory or
+					// onto the other panel of a dual lister
+					if (window != lister->window || over_entry || over_parent ||
+						(lister_dual_one_window(lister) &&
+						 lister_dual_side_at(lister, mouse_x - window->LeftEdge, mouse_y - window->TopEdge) ==
+							 lister_dual_dest_index(lister)))
+					{
+						// See if window is in list of AppWindows
+						if (!(app_window = WB_FindAppWindow(window)))
+							ok = 0;
+					}
 				}
+				else
+					ok = 0;
 			}
 			else
 				ok = 0;
@@ -1065,8 +1032,8 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 			{
 				struct MsgPort *port;
 
-				// Build the AppMessage and lock the AppList
-				if ((msg = select_drop_message(lister, entry, multi_drag, window, &app_window, &refresh)))
+				// Allocate AppMessage
+				if ((msg = alloc_appmsg_files(entry, lister->cur_buffer, multi_drag)))
 				{
 					// Get window information
 					port = WB_AppWindowData(app_window, &msg->da_Msg.am_ID, &msg->da_Msg.am_UserData);
@@ -1100,9 +1067,6 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 									DirBuffer *dest_buffer;
 									short dest_side;
 
-									// The lister can leave dual mode or change its buffer meanwhile
-									Forbid();
-
 									// A dual lister takes the drop in the panel under the pointer
 									if ((dest_side = lister_dual_side_at(
 											 dest, msg->da_Msg.am_MouseX, msg->da_Msg.am_MouseY)) >= 0)
@@ -1119,7 +1083,6 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 
 									// Get path
 									strcpy(pathname, dest_buffer->buf_Path);
-									Permit();
 									dest_path = pathname;
 
 									// Add on sub-directory, or do parent
@@ -1191,10 +1154,16 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 					if (msg)
 						PutMsg(port, (struct Message *)msg);
 
-					// Unlock the AppList
-					UnlockAppList();
+					// Refresh the lister
+					refresh = 1;
 				}
+
+				// FindAppWindow left us in (nested) Forbid()
+				Permit();
 			}
+
+			// Unbusy
+			Permit();
 
 			// Need to refresh?
 			if (refresh)

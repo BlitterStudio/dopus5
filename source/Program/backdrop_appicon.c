@@ -421,46 +421,27 @@ DOpusAppMessage *backdrop_appmessage(BackdropInfo *info, BOOL need_obj)
 	return msg;
 }
 
-// Drop stuff on a window if it is an AppWindow; x and y are screen-relative.
-// Returns FALSE when the window is not an AppWindow.
-BOOL backdrop_drop_appwindow(BackdropInfo *info, struct Window *window, short x, short y)
+// Drop stuff on an AppWindow (nb: will be in Forbid() when we get here)
+void backdrop_drop_appwindow(BackdropInfo *info, struct AppWindow *appwindow, short x, short y)
 {
 	DOpusAppMessage *msg;
-	struct AppWindow *appwindow;
 	struct MsgPort *port;
 
-	// Not an AppWindow?
-	if (!(appwindow = appwindow_lock(window)))
-		return FALSE;
-	UnlockAppList();
-
-	// Build AppMessage outside the AppList lock; it locks files, which may wait
-	lock_listlock(&info->objects, 0);
-	msg = backdrop_appmessage(info, 1);
-	unlock_listlock(&info->objects);
-	if (!msg)
-		return TRUE;
-
-	// Lock the AppList again; the window may have gone meanwhile
-	if (!(appwindow = appwindow_lock(window)))
+	// Build AppMessage
+	if ((msg = backdrop_appmessage(info, 1)))
 	{
-		FreeAppMessage(msg);
-		return TRUE;
+		// Complete message
+		msg->da_Msg.am_Type = MTYPE_APPWINDOW;
+		msg->da_Msg.am_MouseX = x;
+		msg->da_Msg.am_MouseY = y;
+		port = WB_AppWindowData(appwindow, &msg->da_Msg.am_ID, &msg->da_Msg.am_UserData);
+
+		// Send the message
+		if (port)
+			PutMsg(port, (struct Message *)msg);
+		else
+			FreeAppMessage(msg);
 	}
-
-	// Complete message
-	msg->da_Msg.am_Type = MTYPE_APPWINDOW;
-	msg->da_Msg.am_MouseX = x - window->LeftEdge;
-	msg->da_Msg.am_MouseY = y - window->TopEdge;
-	port = WB_AppWindowData(appwindow, &msg->da_Msg.am_ID, &msg->da_Msg.am_UserData);
-
-	// Send the message
-	if (port)
-		PutMsg(port, (struct Message *)msg);
-	else
-		FreeAppMessage(msg);
-	UnlockAppList();
-	return TRUE;
 }
 
 // Send message to an AppIcon

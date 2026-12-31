@@ -396,8 +396,9 @@ BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsign
 			{
 				short x, y;
 				struct Layer *layer;
-				struct Window *window, *drop_window = 0;
-				BOOL fail = 0, appwindow = 0;
+				struct Window *window;
+				struct AppWindow *appwindow = 0;
+				BOOL fail = 0;
 
 				// Convert mouse coordinates to screen-relative
 				x = msg->MouseX + info->window->LeftEdge;
@@ -473,10 +474,24 @@ BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsign
 						else
 							ok = 1;
 
-						// Ok to drop? An AppWindow gets the objects
+						// Ok to drop?
 						if (ok)
 						{
-							drop_window = window;
+							// Forbid
+							Forbid();
+
+							// AppWindow?
+							if ((appwindow = WB_FindAppWindow(window)))
+							{
+								// Do app stuff
+								backdrop_drop_appwindow(info, appwindow, x - window->LeftEdge, y - window->TopEdge);
+
+								// WB_FindAppWindow() left us in (nested) Forbid()
+								Permit();
+							}
+
+							// Permit
+							Permit();
 							fail = 1;
 						}
 					}
@@ -488,10 +503,6 @@ BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsign
 
 				// Unlock layer
 				UnlockScreenLayer(info->window->WScreen);
-
-				// Drop on an AppWindow, unless it has gone meanwhile
-				if (drop_window)
-					appwindow = backdrop_drop_appwindow(info, drop_window, x, y);
 
 				// Ok to reposition?
 				if (!fail)
