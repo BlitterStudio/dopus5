@@ -1100,6 +1100,9 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 									DirBuffer *dest_buffer;
 									short dest_side;
 
+									// The lister can leave dual mode or change its buffer meanwhile
+									Forbid();
+
 									// A dual lister takes the drop in the panel under the pointer
 									if ((dest_side = lister_dual_side_at(
 											 dest, msg->da_Msg.am_MouseX, msg->da_Msg.am_MouseY)) >= 0)
@@ -1116,6 +1119,7 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 
 									// Get path
 									strcpy(pathname, dest_buffer->buf_Path);
+									Permit();
 									dest_path = pathname;
 
 									// Add on sub-directory, or do parent
