@@ -420,6 +420,13 @@ static void environment_harmonise_default_look(Cfg_Environment *env, char *name,
 
 	// Only touch known factory settings; anything else is the user's choice
 	cfg = env->env;
+
+	// Once for an environment: a later choice of the user (an option of the
+	// look turned off and saved) stays at the next load
+	if (cfg->env_flags & ENVF_LOOK_HARMONISED)
+		return;
+	cfg->env_flags |= ENVF_LOOK_HARMONISED;
+
 	if (!environment_has_old_aros_default_look(cfg) && !environment_has_old_aros_workbench_look(cfg) &&
 		!environment_has_shipped_look(cfg))
 		return;

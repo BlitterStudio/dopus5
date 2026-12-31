@@ -1,3 +1,15 @@
+[dopus5 next] Options, keys and file requesters on AROS
+Program change; version bump deferred.
+
+- Options of the default environment stay as you saved them. On AROS
+  real-time icon scrolling, thin borders, the backdrop window, inline
+  editing and other options, and the colours of Listers, were set back at
+  every start. (AROS)
+- Home, End, Page Up and Page Down of a PC keyboard scroll a Lister.
+  (AROS)
+- Open With and other file requesters no longer crash if the requester
+  ends without a file name.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
