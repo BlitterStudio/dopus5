@@ -79,6 +79,7 @@ Lister *read_new_lister(char *path, Lister *parent, UWORD qual)
 	if ((cfg = NewLister(path)))
 	{
 		char fullpath[512];
+		struct DiskObject *icon = 0;
 		BPTR lock;
 		short mode;
 		position_rec *pos;
@@ -89,13 +90,25 @@ Lister *read_new_lister(char *path, Lister *parent, UWORD qual)
 			NameFromLock(lock, fullpath, 512);
 			AddPart(fullpath, "", 512);
 			UnLock(lock);
+
+			// The snapshot may be in the drawer's icon
+			icon = GetListSnapshotIcon(fullpath);
 		}
 		else
 			stccpy(fullpath, path, sizeof(fullpath));
 
 		// Get position
-		pos = GetListerPosition(
-			fullpath, 0, 0, &cfg->lister.pos[0], &mode, &cfg->lister.format, (parent) ? parent->window : 0, parent, 0);
+		pos = GetListerPosition(fullpath,
+								0,
+								icon,
+								&cfg->lister.pos[0],
+								&mode,
+								&cfg->lister.format,
+								(parent) ? parent->window : 0,
+								parent,
+								0);
+		if (icon)
+			FreeDiskObject(icon);
 
 		// Split display?
 		if (qual & (IEQUALIFIER_LALT | IEQUALIFIER_RALT))

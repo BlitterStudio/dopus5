@@ -112,6 +112,7 @@ position_rec *GetListerPosition(char *,
 								struct Window *,
 								struct ListerWindow *,
 								unsigned long);
+struct DiskObject *GetListSnapshotIcon(char *);
 position_rec *PositionUpdate(struct ListerWindow *, short);
 void PositionAutoSave(struct ListerWindow *);
 void PositionAutoLeave(struct ListerWindow *);

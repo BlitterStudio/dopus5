@@ -492,6 +492,39 @@ position_rec *GetListerPosition(char *path,
 	return 0;
 }
 
+// Get the icon of a drawer if a list view was snapshotted in it, for a lister that is
+// not opened from the icon. Most drawer icons just have the default view mode or show
+// icons; those must not turn a name mode lister into an icon window.
+struct DiskObject *GetListSnapshotIcon(char *path)
+{
+	struct DiskObject *icon;
+	char icon_path[512 + 4], *ptr;
+
+	if (!(environment->env->display_options & DISPOPTF_ICON_POS) || !path[0])
+		return 0;
+
+	// Strip trailing '/' character
+	stccpy(icon_path, path, 512);
+	if (*(ptr = icon_path + strlen(icon_path) - 1) == '/')
+		*ptr = 0;
+
+	// Disk?
+	else if (*ptr == ':')
+		strcat(ptr, "Disk");
+
+	if (!(icon = GetDiskObject(icon_path)))
+		return 0;
+
+	if (!icon->do_DrawerData || icon->do_DrawerData->dd_ViewModes == WBVIEWMODE_DEFAULT ||
+		icon->do_DrawerData->dd_ViewModes == WBVIEWMODE_ICON)
+	{
+		FreeDiskObject(icon);
+		return 0;
+	}
+
+	return icon;
+}
+
 // Update position list for a lister
 position_rec *PositionUpdate(Lister *lister, short flags)
 {
