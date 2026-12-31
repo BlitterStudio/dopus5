@@ -1,3 +1,11 @@
+[dopus5 next] Commands say which library they need
+Program change; version bump deferred.
+
+- XADOpen, XADOpenInLister and XADExtract show an error that names
+  xadmaster.library if it is missing. They did nothing if it was already
+  missing when Opus started. DiskInfo does the same for the mathieee
+  libraries. The commands work as soon as the library is installed.
+
 [dopus5 next] Name the library a module needs
 Program and diskinfo change; version bump deferred.
 
