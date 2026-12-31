@@ -928,6 +928,9 @@ static unsigned int recursive_getput_via_temp(struct hook_rec_data *hc,
 
 		result = actual ? REC_GETPUT_ERROR_END : REC_GETPUT_ERROR_START;
 	}
+	// Aborted just after the download?
+	else if (hc->hc_prognode->fn_flags & LST_ABORT)
+		result = REC_GETPUT_ABORTED;
 	else
 	{
 		hc->hc_dest->ep_ftpnode->fn_ftp.fi_flags &= ~FTP_PASSIVE;
@@ -936,7 +939,8 @@ static unsigned int recursive_getput_via_temp(struct hook_rec_data *hc,
 
 		recursive_getput_xfer_ui(hc, entry->ei_size);
 
-		lst_addabort(hc->hc_dest->ep_ftpnode,
+		// The abort button belongs to the source lister, but the destination lister does the upload
+		lst_addabort(hc->hc_source->ep_ftpnode,
 					 SIGBREAKF_CTRL_D,
 					 (struct Task *)hc->hc_dest->ep_ftpnode->fn_ipc->proc);
 
@@ -948,7 +952,7 @@ static unsigned int recursive_getput_via_temp(struct hook_rec_data *hc,
 									   tempname,
 									   resume ? hc->hc_misc_bytes : 0);
 
-		lst_remabort(hc->hc_dest->ep_ftpnode);
+		lst_remabort(hc->hc_source->ep_ftpnode);
 
 		if (hc->hc_dest->ep_ftpnode->fn_ftp.fi_aborted && !hc->hc_dest->ep_ftpnode->fn_ftp.fi_errno)
 			result = REC_GETPUT_ABORTED;
