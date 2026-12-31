@@ -6,8 +6,7 @@ Program change; version bump deferred.
   types that another program had saved were lost.
 - Dragging an icon in the Cache List no longer replaces the icon of that
   directory.
-- The position of an AppIcon whose name has more than 31 characters is
-  found again. Each snapshot added another record for it.
+- The position of an AppIcon with a long name is found again.
 
 [dopus5 next] Keep the old file when saving snapshots or FTP settings fails
 Library change; version bump deferred.
