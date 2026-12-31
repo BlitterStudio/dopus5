@@ -38,15 +38,16 @@ struct getsizes_progress
 // Number of entries directly inside a directory
 static ULONG getsizes_count_entries(FunctionHandle *handle, FunctionEntry *entry)
 {
-	FileInfoBlock64 *fib = (FileInfoBlock64 *)handle->s_info;
+	struct FileInfoBlock *fib = (struct FileInfoBlock *)handle->s_info;
 	BPTR lock;
 	ULONG count = 0;
 
 	function_build_source(handle, entry, handle->work_buffer);
 	if ((lock = Lock(handle->work_buffer, ACCESS_READ)))
 	{
-		if (ExamineLock64(lock, fib) && fib->fib_DirEntryType > 0)
-			while (ExamineNext64(lock, fib))
+		// The sizes are not needed. After an abort the caller stops at the next entry
+		if (Examine(lock, fib) && fib->fib_DirEntryType > 0)
+			while (ExNext(lock, fib) && !function_check_abort(handle))
 				++count;
 		UnLock(lock);
 	}
