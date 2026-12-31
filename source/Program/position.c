@@ -492,6 +492,29 @@ position_rec *GetListerPosition(char *path,
 	return 0;
 }
 
+// Is the position of this very directory in the position list?
+BOOL HaveListerPosition(char *path)
+{
+	struct List *search = (struct List *)&GUI->positions;
+	struct Node *entry;
+	BOOL found;
+
+	lock_listlock(&GUI->positions, FALSE);
+
+	while ((entry = FindNameI(search, path)))
+	{
+		// Position info?
+		if (entry->ln_Type == PTYPE_POSITION)
+			break;
+		search = (struct List *)entry;
+	}
+	found = (entry && ((position_rec *)entry)->flags & POSITIONF_POSITION) ? TRUE : FALSE;
+
+	unlock_listlock(&GUI->positions);
+
+	return found;
+}
+
 // Get the icon of a drawer if a list view was snapshotted in it, for a lister that is
 // not opened from the icon. Most drawer icons just have the default view mode or show
 // icons; those must not turn a name mode lister into an icon window.

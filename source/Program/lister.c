@@ -730,6 +730,7 @@ Lister *lister_open_new(char *path, BackdropObject *object, struct Window *paren
 	short mode;
 	position_rec *pos;
 	BPTR lock;
+	struct DiskObject *icon;
 	char *full_path, device[40], *ptr;
 
 	// Allocate buffer for full path
@@ -761,10 +762,16 @@ Lister *lister_open_new(char *path, BackdropObject *object, struct Window *paren
 	// Check path is terminated
 	AddPart(full_path, "", 512);
 
+	// A stand-in for a missing icon knows nothing about this drawer, so a snapshot
+	// in the position list goes first
+	icon = (object) ? object->icon : 0;
+	if (icon && object->flags & BDOF_FAKE_ICON && HaveListerPosition(full_path))
+		icon = 0;
+
 	// Get position
 	pos = GetListerPosition(full_path,
 							device,
-							(object) ? object->icon : 0,
+							icon,
 							&cfg->lister.pos[0],
 							&mode,
 							&cfg->lister.format,

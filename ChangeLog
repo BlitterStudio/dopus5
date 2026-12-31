@@ -1,3 +1,11 @@
+[dopus5 next] Use snapshots of drawers and disks without an icon
+Program change; version bump deferred.
+
+- A drawer without an icon that you open from an icon window with Show
+  All opens as you snapshotted it: position, size and view mode. It used
+  the settings of the default icon. The same goes for disks without a
+  Disk.info.
+
 [dopus5 next] Use snapshots in icons when opening from a list
 Program change; version bump deferred.
 
