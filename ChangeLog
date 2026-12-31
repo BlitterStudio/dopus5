@@ -5,8 +5,6 @@ dopus5.library and Program change; version bump deferred.
   Opus can paste theirs. Text from older versions of Opus still works.
 - Text with accented letters can be pasted while you edit a name in a
   Lister. All of it was refused.
-- Opus no longer keeps the clipboard locked for other programs if it could
-  not write to it.
 
 [dopus5 next] Keep the old file when saving snapshots or FTP settings fails
 Library change; version bump deferred.
