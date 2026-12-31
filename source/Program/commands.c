@@ -538,6 +538,8 @@ static void module_cache_save(void)
 	}
 }
 
+static void commands_scan(short type);
+
 // Update disk-based commands
 void update_commands(ULONG flag)
 {
@@ -554,9 +556,17 @@ void update_commands(ULONG flag)
 		init_commands_scan(SCAN_USER);
 }
 
-// Initialises the module and command discovery scan.
+// Initialises the module and command discovery scan. Scans keep their state in the
+// modules list, so there must be only one at a time.
 // See documents/dopus5/ModuleDiscovery.md for details on the discovery workflow.
 void init_commands_scan(short type)
+{
+	ObtainSemaphore(&GUI->scan_lock);
+	commands_scan(type);
+	ReleaseSemaphore(&GUI->scan_lock);
+}
+
+static void commands_scan(short type)
 {
 	struct AnchorPath *anchor;
 	ModuleNode *node = 0;
@@ -1182,6 +1192,14 @@ CommandList *command_find_failed(char **name, short original)
 	if (!*name || !**name)
 		return 0;
 
+	// Another function may have found it by the time a scan has ended
+	ObtainSemaphore(&GUI->scan_lock);
+	if ((command = function_find_internal(name, original)))
+	{
+		ReleaseSemaphore(&GUI->scan_lock);
+		return command;
+	}
+
 	// Have the scan read these modules again
 	lock_listlock(&GUI->modules_list, TRUE);
 	for (node = (ModuleNode *)GUI->modules_list.list.lh_Head; node->node.ln_Succ;
@@ -1195,9 +1213,12 @@ CommandList *command_find_failed(char **name, short original)
 	}
 	unlock_listlock(&GUI->modules_list);
 
+	if (failed)
+		init_commands_scan(SCAN_MODULES);
+	ReleaseSemaphore(&GUI->scan_lock);
+
 	if (!failed)
 		return 0;
-	init_commands_scan(SCAN_MODULES);
 	if ((command = function_find_internal(name, original)))
 		return command;
 

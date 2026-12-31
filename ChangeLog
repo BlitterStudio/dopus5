@@ -6,6 +6,8 @@ Program change; version bump deferred.
   library. The error names the command and the modules. It did nothing.
 - Opus tries these modules again first, so the command works as soon as
   the library is installed.
+- Opus no longer loses the commands of modules if it looks for modules
+  twice at the same time.
 
 [dopus5 next] Long text in lists no longer covers the name
 dopus5.library change; version bump deferred.

@@ -688,6 +688,7 @@ void startup_init_gui()
 	InitSemaphore(&GUI->findfile_lock);
 	InitSemaphore(&GUI->filter_lock);
 	InitSemaphore(&GUI->scripts_lock);
+	InitSemaphore(&GUI->scan_lock);
 	InitSemaphore(&GUI->user_menu_lock);
 	InitSemaphore(&GUI->custom_pen_lock);
 	InitSemaphore(&GUI->iconify_icon_lock);
