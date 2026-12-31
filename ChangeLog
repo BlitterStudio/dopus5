@@ -1,3 +1,11 @@
+[dopus5 next] Name the library a module needs
+Program and diskinfo change; version bump deferred.
+
+- If xadmaster.library is missing or does not open, the error for the
+  archive commands names that library. It named xadopus.module.
+- A missing mathieee library no longer crashes the Amiga when Opus starts
+  or when you open the disk information window. (OS3)
+
 [dopus5 next] FTP and ARexx no longer stop Opus
 Program change; version bump deferred.
 

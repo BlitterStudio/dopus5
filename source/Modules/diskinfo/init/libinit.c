@@ -985,6 +985,12 @@ ULONG initBase(struct LibraryHeader *lib)
 {
 	//***  ENTER();
 
+	// libnix presets its library bases to -1, and freeBase() closes what is not NULL
+	MathIeeeSingBasBase = NULL;
+	MathIeeeSingTransBase = NULL;
+	MathIeeeDoubBasBase = NULL;
+	MathIeeeDoubTransBase = NULL;
+
 	if ((DOSBase = (APTR)OpenLibrary("dos.library", 37)) != NULL && GETINTERFACE(IDOS, DOSBase))
 		if ((UtilityBase = (APTR)OpenLibrary("utility.library", 37)) != NULL && GETINTERFACE(IUtility, UtilityBase))
 			if ((GfxBase = (APTR)OpenLibrary("graphics.library", 37)) != NULL && GETINTERFACE(IGraphics, GfxBase))
