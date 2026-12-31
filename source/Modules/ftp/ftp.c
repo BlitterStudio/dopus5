@@ -1329,6 +1329,18 @@ static VOID set_timeout(struct ftp_info *info, struct timeval *timer)
 
 /*************************************************************/
 
+// Close a downloaded file. Its end is still in the buffer, and the disk may be full
+static void close_local_file(struct ftp_info *info, APTR f)
+{
+	if (FlushBuf(f) < 0 && !info->fi_errno && !info->fi_aborted)
+	{
+		info->fi_errno |= FTPERR_XFER_DSTERR;
+		info->fi_ioerr = IoErr();
+	}
+
+	CloseBuf(f);
+}
+
 //
 //	Get a remote file, calling the update function after each block arrives
 //	Returns the total bytes received.
@@ -1561,7 +1573,7 @@ unsigned int get(struct ftp_info *info,
 				}
 		}
 
-		CloseBuf(f);
+		close_local_file(info, f);
 
 		// Delete empty files if there was an error and we created it
 		if (info->fi_errno && bytes == 0 && !restart)
