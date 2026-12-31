@@ -127,15 +127,20 @@ void main_handle_reset(ULONG *flags, APTR data)
 			// Get new toolbar
 			if ((new_bar = OpenToolBar(data, environment->toolbar_path)))
 			{
+				// New listers must not take the old toolbar any more
+				old = GUI->toolbar;
+				GUI->toolbar = 0;
+
 				// Clear toolbar from listers. Not under the lister list lock: a
 				// lister that quits, or opens another one, needs the list
 				// exclusively before it can answer; IPC_ListCommand() holds it
-				// only while it sends
+				// only while it sends. A lister that is opening another one
+				// answers when that one is in the list, which can have the old
+				// toolbar already, so ask twice
+				IPC_ListCommand(&GUI->lister_list, LISTER_TOOLBAR, 0, 0, TRUE);
 				IPC_ListCommand(&GUI->lister_list, LISTER_TOOLBAR, 0, 0, TRUE);
 
 				// Free old toolbar
-				old = GUI->toolbar;
-				GUI->toolbar = 0;
 				FreeToolBar(old);
 
 				// Get cache for new toolbar
