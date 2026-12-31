@@ -754,8 +754,8 @@ BOOL lister_select_cache(Lister *lister, DirBuffer *test_buffer)
 	DirBuffer *buffer;
 	BOOL ret = 0;
 
-	// Lock buffer list
-	lock_listlock(&GUI->buffer_list, FALSE);
+	// Lock buffer list; exclusively, as check_special_buffer() may add a buffer
+	lock_listlock(&GUI->buffer_list, TRUE);
 
 	// Go through all buffers
 	for (buffer = (DirBuffer *)GUI->buffer_list.list.lh_Head; buffer->node.ln_Succ;
