@@ -463,10 +463,27 @@ static BOOL XADFileInfoIsDirectory(struct xadFileInfo *xfi)
 	return (BOOL)(namelen > 0 && xfi->xfi_FileName[namelen - 1] == '/');
 }
 
+// The name without a leading "./", which tar stores for "tar -c ."; AmigaDOS
+// has no name for the current directory
+static char *XADFileInfoName(struct xadFileInfo *xfi)
+{
+	char *name = xfi->xfi_FileName ? (char *)xfi->xfi_FileName : "";
+
+	while (name[0] == '.' && name[1] == '/')
+		name += 2;
+	return name;
+}
+
 static BOOL XADFileInfoSkipListerEntry(struct xadFileInfo *xfi)
 {
-	return (BOOL)(!xfi || (xfi->xfi_Flags & (XADFIF_INFOTEXT | XADFIF_NOFILENAME)) ||
-				  !xfi->xfi_FileName || !xfi->xfi_FileName[0]);
+	char *name = xfi ? XADFileInfoName(xfi) : "";
+
+	return (BOOL)(!*name || !strcmp(name, ".") || (xfi->xfi_Flags & (XADFIF_INFOTEXT | XADFIF_NOFILENAME)));
+}
+
+static BOOL XADFileInfoExtractable(struct xadFileInfo *xfi)
+{
+	return (BOOL)(!XADFileInfoSkipListerEntry(xfi) && XADIsSafeRelativePath(XADFileInfoName(xfi)));
 }
 
 static void UpdateTreeFromXADFileInfo(struct Tree *tree,
@@ -518,7 +535,7 @@ static LONG XADDrawerDepth(struct xadFileInfo *xfi, char *prefix, ULONG prefixle
 	if (XADFileInfoSkipListerEntry(xfi) || !XADFileInfoIsDirectory(xfi))
 		return -1;
 
-	name = xfi->xfi_FileName;
+	name = XADFileInfoName(xfi);
 	if (prefixlen && (strncmp(name, prefix, prefixlen) || (name[prefixlen] && name[prefixlen] != '/')))
 		return -1;
 
@@ -556,10 +573,10 @@ static void XADSetDrawerAttributes(struct xadFileInfo *list,
 			if (XADDrawerDepth(xfi, prefix, prefixlen) != maxdepth)
 				continue;
 
-			if (!XADIsSafeRelativePath(xfi->xfi_FileName))
+			if (!XADFileInfoExtractable(xfi))
 				continue;
 
-			rest = xfi->xfi_FileName + prefixlen;
+			rest = XADFileInfoName(xfi) + prefixlen;
 			if (prefixlen && *rest)
 				rest++;
 			if (*rest && !XADIsSafeRelativePath(rest))
@@ -592,8 +609,8 @@ void BuildTree(struct xoData *data)
 		}
 
 		directory = XADFileInfoIsDirectory(xfi);
-		tree = FindDrw(data, (UBYTE *)xfi->xfi_FileName);
-		name = FilePart(xfi->xfi_FileName);
+		tree = FindDrw(data, (UBYTE *)XADFileInfoName(xfi));
+		name = FilePart(XADFileInfoName(xfi));
 
 		/* FindDrw() already materialised a trailing-slash directory path.
 		   Do not add FilePart("dir/") as an empty child entry. */
@@ -1197,17 +1214,18 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 						data->ptr, PW_FileName, (IPTR)tmp->fib.fib_FileName, PW_FileNum, ++count, TAG_DONE);
 					while (xfi && (!over))
 					{
+						char *entry_name = XADFileInfoName(xfi);
+
 						// The name of the drawer itself can come with or without a slash
-						if ((!strncmp(Drawer, xfi->xfi_FileName, total)) &&
-							(xfi->xfi_FileName[total] == '/' ||
-							 (!xfi->xfi_FileName[total] && XADFileInfoIsDirectory(xfi))))
+						if ((!strncmp(Drawer, entry_name, total)) &&
+							(entry_name[total] == '/' || (!entry_name[total] && XADFileInfoIsDirectory(xfi))))
 						{
-							const char *rel = &xfi->xfi_FileName[total];
+							const char *rel = &entry_name[total];
 
 							if (*rel)
 								++rel;
 
-							if (!XADIsSafeRelativePath(xfi->xfi_FileName) ||
+							if (!XADIsSafeRelativePath(entry_name) ||
 								(*rel ? !XADIsSafeRelativePath(rel) : !XADFileInfoIsDirectory(xfi)))
 							{
 								xfi = xfi->xfi_Next;
@@ -1221,7 +1239,7 @@ void _copy(struct xoData *data, char *name, char *Dest, BOOL CopyAs)
 							}
 							SetProgressWindowTags(data->ptr,
 												  PW_Info,
-												  (IPTR)&xfi->xfi_FileName[total],
+												  (IPTR)&entry_name[total],
 												  PW_FileDone,
 												  0,
 												  PW_FileSize,
@@ -1488,7 +1506,7 @@ BOOL ExtractF(struct xoData *data)
 	struct Hook prhk;
 	char FileName[1024];
 	BPTR dir;
-	ULONG total = 1;
+	ULONG total = 0;
 	BOOL over = FALSE;
 	xadERROR err;
 	BOOL retry;
@@ -1500,10 +1518,12 @@ BOOL ExtractF(struct xoData *data)
 	xfi = data->ArcInf->xai_FileInfo;
 	if (!xfi)
 		return (FALSE);
-	while (xfi->xfi_Next)
+
+	// Count only the entries that the loop below extracts
+	for (; xfi; xfi = xfi->xfi_Next)
 	{
-		total++;
-		xfi = xfi->xfi_Next;
+		if (XADFileInfoExtractable(xfi))
+			total++;
 	}
 	xfi = data->ArcInf->xai_FileInfo;
 
@@ -1513,13 +1533,13 @@ BOOL ExtractF(struct xoData *data)
 
 	while (xfi && (!over))
 	{
-		if ((xfi->xfi_Flags & (XADFIF_INFOTEXT | XADFIF_NOFILENAME)) || !XADIsSafeRelativePath(xfi->xfi_FileName))
+		if (!XADFileInfoExtractable(xfi))
 		{
 			xfi = xfi->xfi_Next;
 			continue;
 		}
 
-		XADCopyString(FileName, xfi->xfi_FileName, sizeof(FileName));
+		XADCopyString(FileName, XADFileInfoName(xfi), sizeof(FileName));
 		*((char *)FilePart(FileName)) = 0;
 
 		SetProgressWindowTags(data->ptr,
@@ -1536,7 +1556,7 @@ BOOL ExtractF(struct xoData *data)
 							  TAG_DONE);
 
 		XADCopyString(FileName, data->listpath, sizeof(FileName));
-		if (!AddPart(FileName, xfi->xfi_FileName, sizeof(FileName)))
+		if (!AddPart(FileName, XADFileInfoName(xfi), sizeof(FileName)))
 		{
 			xfi = xfi->xfi_Next;
 			continue;

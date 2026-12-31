@@ -5,6 +5,35 @@ xadopus.module change; version bump deferred.
   the error. The requester used a screen pointer that was never set. The
   same goes for the password requester of an encrypted archive.
 
+[dopus5 next] Keep the Function Editor open when the display changes
+configopus.module change; version bump deferred.
+
+- Opus no longer crashes when it opens its display again, after Hide or a
+  change of the environment or screen mode, while the function editor of
+  Icons/New/Command or EditCommand is open. The editor took the new screen
+  for a window.
+
+[dopus5 next] FTP Move keeps files that did not arrive
+ftp.module change; version bump deferred.
+
+- Move deleted the source file although the transfer had failed, when all
+  bytes were sent before the error, for example when the server answers
+  "552 Disk full". It did so whatever you chose in the requester. The same
+  happened to an empty file after any error.
+- A download whose last part does not fit on the local disk is an error. It
+  counted as complete, and Move deleted the file on the server.
+- A download that ends because the connection is lost is an error, too.
+
+[dopus5 next] Extract archives whose names start with "./"
+xadopus.module change; version bump deferred.
+
+- Archives made with "tar -c ." extract again. Every name in them starts
+  with "./", and the check for names outside the destination left them all
+  out, without a message. Names with "..", a volume or a "." further inside
+  are still left out.
+- The Lister of such an archive shows its files and drawers directly, not
+  inside a drawer named ".".
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
