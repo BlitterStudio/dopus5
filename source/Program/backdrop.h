@@ -516,6 +516,7 @@ enum {
 
 #define WBSHOWFLAG_SHOWALL (1 << 1)
 #define WBSHOWFLAG_ACTION (1 << 28)
+#define WBSHOWFLAG_DUAL (1 << 29)  // Dual lister (name mode)
 
 void popup_default_menu(BackdropInfo *, PopUpHandle *, short *);
 BOOL popup_lister_view_menu(Lister *, PopUpHandle *);

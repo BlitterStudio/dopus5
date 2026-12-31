@@ -88,6 +88,7 @@ typedef struct position_record
 #define LISTERMODE_ICON 1
 #define LISTERMODE_SHOW_ALL 2
 #define LISTERMODE_ICON_ACTION 4
+#define LISTERMODE_DUAL 8
 
 #define POSITIONF_USER (1 << 16)		 // User-edited position
 #define POSITIONF_NEW (1 << 17)			 // New creation
@@ -99,6 +100,7 @@ typedef struct position_record
 #define POSITIONF_TEMP (1 << 23)		 // Temporary entry only
 #define POSITIONF_POSITION (1 << 24)	 // Has position info
 #define POSITIONF_NEW_FLAG (1 << 25)
+#define POSITIONF_DUAL (1 << 26)  // Open as dual lister (name mode)
 
 void GetPositions(struct ListLock *list, APTR memory, char *name);
 position_rec *GetListerPosition(char *,

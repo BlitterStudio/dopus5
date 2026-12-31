@@ -1,3 +1,10 @@
+[dopus5 next] Snapshot remembers Dual Lister mode
+Program change; version bump deferred.
+
+- "Snapshot Lister" stores Dual Lister mode with the position and size.
+  When you open the drawer in a new Lister, it is dual again and the
+  second panel is empty. Snapshot it as a normal Lister to undo this.
+
 [dopus5 next] Open new listers of ScanDir and FindFile in dual mode
 Program change; version bump deferred.
 

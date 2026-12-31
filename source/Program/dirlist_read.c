@@ -104,6 +104,13 @@ Lister *read_new_lister(char *path, Lister *parent, UWORD qual)
 			lister_init_new(cfg, parent);
 		}
 
+		// Snapshotted as a dual lister?
+		else if (mode & LISTERMODE_DUAL)
+		{
+			cfg->lister.flags |= DLSTF_DUAL;
+			cfg->dual_format = cfg->lister.format;
+		}
+
 		// Create a new lister
 		if ((new_lister = lister_new(cfg)))
 		{

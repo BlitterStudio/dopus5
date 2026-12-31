@@ -1843,19 +1843,16 @@ void lister_cleanup(Lister *lister, BOOL bye)
 {
 	struct Node *node;
 
+	// Update our position, while we still know if this is a dual lister
+	if (bye && !(environment->env->lister_options & LISTEROPTF_SNAPSHOT))
+		PositionUpdate(lister, 0);
+
 	// Detach from any dual lister state
 	lister_dual_detach_closing(lister);
 
 	// Send goodbye message?
 	if (bye)
-	{
-		// Update our position
-		if (!(environment->env->lister_options & LISTEROPTF_SNAPSHOT))
-			PositionUpdate(lister, 0);
-
-		// Send goodbye message
 		IPC_Goodbye(lister->ipc, &main_ipc, WINDOW_LISTER);
-	}
 
 	// Is lister iconified?
 	if (lister->appicon)
