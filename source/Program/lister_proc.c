@@ -600,13 +600,18 @@ IPC_EntryCode(lister_code)
 							if (cfg->lister.flags & DLSTF_NOACTIVE)
 								lister->more_flags |= LISTERF_NO_ACTIVE;
 
+							// Dual lister, from a saved layout or by default?
+							if (cfg->lister.flags & DLSTF_DUAL)
+							{
+								if (lister_dual_enter(lister))
+									lister_dual_restore(lister, cfg);
+							}
+							else if (flags & LISTERF_DUAL)
+								lister_dual_enter(lister);
+
 							// Need to open?
 							if (open && data)
 							{
-								// Dual lister default?
-								if (flags & LISTERF_DUAL)
-									lister_dual_enter(lister);
-
 								// Open window
 								lister_open(lister, (struct Screen *)data);
 
@@ -667,29 +672,17 @@ IPC_EntryCode(lister_code)
 								else
 									func = def_function_devicelist;
 
-								// Dual lister default?
-								if (flags & LISTERF_DUAL)
-									lister_dual_enter(lister);
-
 								// Launch function
 								lister_launch_special_pair(lister, func);
 							}
 
 							// Cache list?
 							else if (cfg->lister.flags & DLSTF_CACHE_LIST)
-							{
-								// Dual lister default?
-								if (flags & LISTERF_DUAL)
-									lister_dual_enter(lister);
-
 								lister_launch_special_pair(lister, def_function_cachelist);
-							}
-							else
-							{
-								// Dual lister default?
-								if (flags & LISTERF_DUAL)
-									lister_dual_enter(lister);
-							}
+
+							// Nothing to read in the active panel, so the other one need not wait
+							else if (!cfg->path)
+								lister_dual_read_restored(lister);
 
 							// Clear the 'first time' flag
 							lister->flags &= ~LISTERF_FIRST_TIME;
@@ -921,6 +914,11 @@ IPC_EntryCode(lister_code)
 								quit_flag = 1;
 								lister->flags |= LISTERF_BUSY;
 							}
+
+							// Second panel of a saved layout. Wait for a function to end; at startup
+							// display_lock_all() unlocks listers before the first panel is read
+							else if (!flags && lister_dual_read_restored(lister))
+								;
 
 							// Pending rescan
 							else if (lister->flags & LISTERF_RESCAN)

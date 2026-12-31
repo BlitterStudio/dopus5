@@ -159,8 +159,16 @@ long LIBFUNC L_SaveListerDef(REG(a0, struct _IFFHandle *iff), REG(a1, Cfg_Lister
 		return 0;
 #endif
 
+	// Dual lister? Older versions read the first path and skip the rest
+	if (lister->lister.flags & DLSTF_DUAL)
+	{
+		if (!(write_string(iff, lister->path)) || !(write_string(iff, lister->dual_path)) ||
+			!(L_IFFWriteChunkBytes(iff, (char *)&lister->dual_format, sizeof(ListFormat))))
+			return 0;
+	}
+
 	// Write lister path
-	if (lister->path && lister->path[0] && !(write_string(iff, lister->path)))
+	else if (lister->path && lister->path[0] && !(write_string(iff, lister->path)))
 		return 0;
 
 	// Pop chunk

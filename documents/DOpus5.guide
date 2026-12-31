@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.47 (31.12.2026)
+@$VER: Dopus5Guide 58.48 (31.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -2638,6 +2638,12 @@ with the @{" Set " link "Set"} command, for example "Set Dual Toggle",
 "Set Dual On" or "Set Dual Off".  From ARexx, name the lister with
 "command source <handle> Set Dual On".
 
+To have a dual lister open when Opus starts, set it up and select
+@{" Save Layout " link "Settings - Save Layout"} in the Settings menu.  This stores the directory and the
+display format of both panels.  If the inactive panel shows an FTP site or
+an archive, that panel opens empty.  To open new listers in this mode, set
+'Open New Listers in Dual Mode' in @{" Lister Display " link "Environment - Lister Display"}.
+
 Commands that need a source and are not started from a lister (a button
 bank, a hotkey, ARexx "command" without a lister) use the active panel of
 a dual lister when no other lister is a source, and its other panel as
@@ -3324,7 +3330,9 @@ Environment under than name 'Default'.
 @node "Settings - Save Layout" "Settings - Save Layout"
  Settings - Save Layout
 
-This command lets you save the current Desktop layout on demand.
+This command lets you save the current Desktop layout on demand.  The
+listers that are open now, including @{" Dual Listers " link "Lister - Dual Lister"}, open again
+the next time Opus starts.
 
 If a saved layout references custom button banks that can't be found
 on disk when the layout is next loaded, DOpus prompts you with the
@@ -4144,7 +4152,8 @@ that have no free pen for it.
     @{" Dual Lister " link "Lister - Dual Lister"} mode.  Dual mode splits
     one lister window into two panels with separate paths and scroll
     positions.  Icon-mode and icon-action listers still open as normal
-    single-panel listers.
+    single-panel listers.  Listers of a saved layout open the way they
+    were when you selected @{" Save Layout " link "Settings - Save Layout"}.
 
   Striped Rows:
     Draws every second row of a name mode lister with the 'Alternate

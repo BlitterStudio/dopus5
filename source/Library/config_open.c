@@ -154,6 +154,20 @@ short LIBFUNC L_ReadSettings(REG(a0, CFG_SETS *settings), REG(a1, char *name))
 	return success;
 }
 
+// Read a path of a dual lister; an empty one means the panel shows no directory
+static char *read_dual_path(string_handle *handle)
+{
+	char *path;
+
+	if ((path = read_config_string(0, handle)) && !path[0])
+	{
+		L_FreeMemH(path);
+		path = 0;
+	}
+
+	return path;
+}
+
 // Read a lister definition
 Cfg_Lister *LIBFUNC L_ReadListerDef(REG(a0, struct _IFFHandle *iff), REG(d0, ULONG id))
 {
@@ -221,7 +235,18 @@ Cfg_Lister *LIBFUNC L_ReadListerDef(REG(a0, struct _IFFHandle *iff), REG(d0, ULO
 #endif
 		// Read lister path
 		init_config_string(iff, &handle);
-		lister->path = read_config_string(0, &handle);
+		if (lister->lister.flags & DLSTF_DUAL)
+		{
+			// Path of the active panel, then path and format of the other one
+			lister->path = read_dual_path(&handle);
+			lister->dual_path = read_dual_path(&handle);
+			if (handle.pointer && handle.size >= (long)sizeof(ListFormat))
+				CopyMem(handle.pointer, (char *)&lister->dual_format, sizeof(ListFormat));
+			else
+				lister->dual_format = lister->lister.format;
+		}
+		else
+			lister->path = read_config_string(0, &handle);
 		free_config_string(&handle);
 	}
 

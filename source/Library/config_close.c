@@ -44,6 +44,7 @@ void LIBFUNC L_FreeListerDef(REG(a0, Cfg_Lister *lister))
 	if (lister)
 	{
 		L_FreeMemH(lister->path);
+		L_FreeMemH(lister->dual_path);
 		FreeVec(lister);
 	}
 }
