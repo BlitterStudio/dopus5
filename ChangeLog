@@ -1,3 +1,10 @@
+[dopus5 next] Password fields
+dopus5.library and ftp.module change; version bump deferred.
+
+- A long password no longer writes past the end of a password field.
+- The connect window of the FTP module takes passwords of up to 128
+  characters. It cut them to 64 without a message.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
