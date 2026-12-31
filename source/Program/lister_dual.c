@@ -2315,6 +2315,14 @@ DirBuffer *lister_dual_side_buffer(Lister *lister, short side)
 	return buffer;
 }
 
+// Buffer of the active panel, for other processes: cur_buffer is the other
+// panel's while the lister process draws that. Get it once and keep it, so a
+// lock is released on the buffer it was taken on.
+DirBuffer *lister_dual_active_buffer(Lister *lister)
+{
+	return lister_dual_side_buffer(lister, lister_dual_active_index(lister));
+}
+
 // Panel under a window-relative coordinate, or -1
 short lister_dual_side_at(Lister *lister, short x, short y)
 {
@@ -2468,10 +2476,13 @@ BOOL lister_dual_store(Lister *lister, Cfg_Lister *cfg)
 				cfg->lister.flags |= DLSTF_DEV_BRIEF;
 		}
 	}
-	stccpy(path[active], buffer->buf_Path, sizeof(path[active]));
 
-	// Lists, FTP sites and archives open in the active panel only; for a
-	// list, store the directory behind it
+	// The path of an FTP site or an archive can't be read again
+	path[active][0] = 0;
+	if (!buffer->buf_CustomHandler[0])
+		stccpy(path[active], buffer->buf_Path, sizeof(path[active]));
+
+	// Lists open in the active panel only; store the directory behind it
 	buffer = lister_dual_side_buffer(lister, other);
 	if (buffer == lister->special_buffer)
 		buffer = (other == state->view) ? lister->old_buffer : state->old_buffer[other];

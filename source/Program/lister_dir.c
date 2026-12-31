@@ -142,28 +142,32 @@ void lister_set_sort(Lister *lister, short item, UWORD qual)
 // Resort a lister
 BOOL lister_resort(Lister *lister, short type)
 {
-	DirBuffer *buffer;
-
 	// Valid lister and buffer?
-	if (!lister || !(buffer = lister->cur_buffer))
+	if (!lister || !lister->cur_buffer)
 		return 0;
 
+	return buffer_resort(lister->cur_buffer, &lister->format, type);
+}
+
+// Resort a buffer to a format, for processes that are not the lister's own
+BOOL buffer_resort(DirBuffer *buffer, ListFormat *format, short type)
+{
 	// Does buffer have a special sort format?
 	if (buffer->flags & DWF_SPECIAL_SORT)
 		return 0;
 
 	// See if we need to resort
-	if (!type && !(type = resort_test(&buffer->buf_ListFormat, &lister->format)))
+	if (!type && !(type = resort_test(&buffer->buf_ListFormat, format)))
 	{
-		buffer->buf_ListFormat = lister->format;
+		buffer->buf_ListFormat = *format;
 		return 0;
 	}
 
 	// Store new sort method in buffer
-	buffer->buf_ListFormat = lister->format;
+	buffer->buf_ListFormat = *format;
 
 	// Lock buffer
-	buffer_lock(lister->cur_buffer, TRUE);
+	buffer_lock(buffer, TRUE);
 
 	// Has sort method changed?
 	if (type & RESORT_SORT)
