@@ -25,6 +25,7 @@ For more information on Directory Opus for Windows please see:
 #define _DOPUS_APPMSG
 
 DOpusAppMessage *alloc_appmsg_files(DirEntry *, DirBuffer *, BOOL);
+struct AppWindow *appwindow_lock(struct Window *);
 struct ArgArray *AppArgArray(DOpusAppMessage *, short);
 void FreeArgArray(struct ArgArray *);
 void set_appmsg_data(DOpusAppMessage *, IPTR, IPTR, IPTR);

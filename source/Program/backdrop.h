@@ -341,7 +341,7 @@ short geo_box_intersect(struct Rectangle *, struct Rectangle *);
 BackdropObject *backdrop_add_appicon(AppEntry *appicon, BackdropInfo *info, short);
 void backdrop_rem_appicon(BackdropInfo *info, AppEntry *icon);
 struct _DOpusAppMessage *backdrop_appmessage(BackdropInfo *info, BOOL);
-void backdrop_drop_appwindow(BackdropInfo *info, struct AppWindow *appwindow, short, short);
+BOOL backdrop_drop_appwindow(BackdropInfo *info, struct Window *window, short, short);
 void backdrop_sort_objects(BackdropInfo *info, short, BOOL);
 void backdrop_image_bitmap(BackdropInfo *, struct Image *, UWORD *, struct BitMap *);
 

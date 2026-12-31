@@ -843,6 +843,9 @@ void _config_buttons_drop_button(config_buttons_data *data, short x, short y)
 			// Get bank pointer (this will break forbid)
 			bank = (Cfg_ButtonBank *)IPC_Command(ipc, BUTTONEDIT_GIMME_BANK, 0, &pos, 0, REPLY_NO_PORT);
 
+			// Permit now the bank is ours
+			Permit();
+
 			// Start editing that bank
 			_config_buttons_new_bank(data, bank, ipc);
 
