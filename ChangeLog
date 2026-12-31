@@ -1,3 +1,14 @@
+[dopus5 next] Long instructions in functions
+Program change; version bump deferred.
+
+- An instruction of a function can be longer than 512 characters. A longer
+  one was cut, or overwrote memory.
+- A command that does not fit into the maximum command line length stops
+  with an error. It ran without its end.
+- Selected files that do not fit into one line still run in several
+  commands. Text and requesters behind the names are the same in each of
+  them.
+
 [dopus5 next] XADopus and names with spaces
 xadopus.module and Program change; version bump deferred.
 

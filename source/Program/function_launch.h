@@ -363,6 +363,7 @@ typedef struct _FunctionHandle
 	short ret_code;
 
 	ULONG func_additional_flags;
+	short command_line_length;	// Maximum expanded line length for this function
 } FunctionHandle;
 
 typedef struct _FunctionReturn
@@ -502,11 +503,9 @@ void build_device_list(Lister *lister);
 
 void function_run_function(FunctionHandle *);
 int function_parse_function(FunctionHandle *);
-void function_parse_arguments(FunctionHandle *, InstructionParsed *);
-void function_parse_instruction(FunctionHandle *, char *, unsigned char *, ULONG *);
+BOOL function_parse_arguments(FunctionHandle *, InstructionParsed *);
 short function_run(FunctionHandle *);
 int function_build_instruction(FunctionHandle *, InstructionParsed *, unsigned char *, char *);
-int function_add_filename(char *, char *, char *, int, short);
 void function_build_default(FunctionHandle *handle, char *def_string, char *buffer);
 BOOL function_check_paths(FunctionHandle *handle);
 short function_check_single(FunctionHandle *, long, long, short);
@@ -577,7 +576,7 @@ void function_progress_info(FunctionHandle *handle, char *info);
 short func_requester(FunctionHandle *handle,
 					 unsigned char *instruction,
 					 char *buf,
-					 short max_len,
+					 int max_len,
 					 short func_len,
 					 short *position);
 

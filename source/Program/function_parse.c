@@ -22,10 +22,67 @@ For more information on Directory Opus for Windows please see:
 */
 
 #include "dopus.h"
+#include <limits.h>
 
 #define MAXPARSEDEPTH 10
 
+static void function_parse_instruction(FunctionHandle *, const char *, size_t, unsigned char *, ULONG *);
 static int function_prepare_dest_entries(FunctionHandle *handle, PathNode **dest_path, InstructionParsed *ins);
+
+// Parse the arguments of a command, and clear the flags for what they supply
+static ULONG function_command_args(InstructionParsed *parse, ULONG flags)
+{
+	char *ptr;
+
+	// ReadArgs parse
+	if (!(parse->funcargs = ParseArgs(parse->command->template, parse->string)) || !parse->command->template_key)
+		return flags;
+
+	// Can this supply a source?
+	if ((ptr = strchr(parse->command->template_key, FUNCKEY_SOURCE)))
+	{
+		// Source supplied?
+		if ((ptr = (char *)parse->funcargs->FA_ArgArray[atoi(ptr + 1)]) && (strchr(ptr, ':') || strchr(ptr, '/')))
+		{
+			// Clear "need source" flag
+			flags &= ~FUNCF_NEED_SOURCE;
+		}
+	}
+
+	// Can this supply a destination?
+	if ((ptr = strchr(parse->command->template_key, FUNCKEY_DIR)))
+	{
+		// Source supplied?
+		if ((ptr = (char *)parse->funcargs->FA_ArgArray[atoi(ptr + 1)]) && (strchr(ptr, ':') || strchr(ptr, '/')))
+		{
+			// Clear "need dest" flag
+			flags &= ~FUNCF_NEED_DEST;
+		}
+	}
+
+	// Can this supply a file?
+	if ((ptr = strchr(parse->command->template_key, FUNCKEY_FILE)) ||
+		(ptr = strchr(parse->command->template_key, FUNCKEY_FILENO)))
+	{
+		// File supplied?
+		if (parse->funcargs->FA_ArgArray[atoi(ptr + 1)])
+		{
+			// Clear "need files" flag
+			flags &= ~FUNCF_NEED_ENTRIES;
+			flags |= FUNCF_WANT_ENTRIES;
+		}
+	}
+
+	// New argument?
+	if ((ptr = strchr(parse->command->template_key, FUNCKEY_NEW)))
+	{
+		// New flag set?
+		if (parse->funcargs->FA_ArgArray[atoi(ptr + 1)])
+			parse->new_arg = 1;
+	}
+
+	return flags;
+}
 
 // Parse a function
 int function_parse_function(FunctionHandle *handle)
@@ -34,7 +91,12 @@ int function_parse_function(FunctionHandle *handle)
 	InstructionParsed *parse;
 	Cfg_Function *function[MAXPARSEDEPTH];
 	short user_depth, done_script = -1;
-	BOOL extflag = 0;
+	BOOL extflag = 0, valid = TRUE;
+
+	// Use the same allocation and expansion limit for the whole function.
+	handle->command_line_length = environment->env->settings.command_line_length;
+	if (handle->command_line_length < 256)
+		handle->command_line_length = 256;
 
 	// Clear table
 	for (user_depth = 0; user_depth < MAXPARSEDEPTH; user_depth++)
@@ -51,9 +113,7 @@ int function_parse_function(FunctionHandle *handle)
 		 instruction && instruction->node.mln_Succ;
 		 instruction = next)
 	{
-		// function_parse_instruction() starts no code after 512 characters, but one
-		// code can take several
-		char *ptr, buf[512 + 8];
+		char *ptr;
 		ULONG flags = 0;
 		CommandList *command = 0;
 
@@ -131,98 +191,44 @@ int function_parse_function(FunctionHandle *handle)
 		// Skip labels
 		if (instruction->type != INST_LABEL)
 		{
-			// Allocate new entry
-			if ((parse = AllocMemH(handle->memory, sizeof(InstructionParsed))))
+			size_t length = ptr ? strlen(ptr) : 0;
+			// Each bytecode consumes at least as many source bytes as it emits,
+			// including the end marker for an unterminated requester or variable.
+			// Expansion uses signed word positions with two bytes of lookahead.
+			if (length > SHRT_MAX - 2 || !(parse = AllocMemH(handle->memory, sizeof(*parse) + length + 1)))
 			{
-				// Initialise
-				parse->type = instruction->type;
-
-				// Internal command?
-				parse->command = command;
-
-				// Parse instruction
-				function_parse_instruction(handle, ptr, buf, &flags);
-
-				// Get command flags
-				if (parse->command)
-					flags |= parse->command->flags;
-
-				// External command
-				else
-					extflag = 1;
-
-				// Copy argument string
-				if (buf[0])
-				{
-					if ((parse->string = AllocMemH(handle->memory, strlen(buf) + 1)))
-					{
-						strcpy(parse->string, buf);
-
-						// If it's a command, parse it
-						if (parse->command && parse->command->template)
-						{
-							// ReadArgs parse
-							if ((parse->funcargs = ParseArgs(parse->command->template, parse->string)) &&
-								parse->command->template_key)
-							{
-								char *ptr;
-
-								// Can this supply a source?
-								if ((ptr = strchr(parse->command->template_key, FUNCKEY_SOURCE)))
-								{
-									// Source supplied?
-									if ((ptr = (char *)parse->funcargs->FA_ArgArray[atoi(ptr + 1)]) &&
-										(strchr(ptr, ':') || strchr(ptr, '/')))
-									{
-										// Clear "need source" flag
-										flags &= ~FUNCF_NEED_SOURCE;
-									}
-								}
-
-								// Can this supply a destination?
-								if ((ptr = strchr(parse->command->template_key, FUNCKEY_DIR)))
-								{
-									// Source supplied?
-									if ((ptr = (char *)parse->funcargs->FA_ArgArray[atoi(ptr + 1)]) &&
-										(strchr(ptr, ':') || strchr(ptr, '/')))
-									{
-										// Clear "need dest" flag
-										flags &= ~FUNCF_NEED_DEST;
-									}
-								}
-
-								// Can this supply a file?
-								if ((ptr = strchr(parse->command->template_key, FUNCKEY_FILE)) ||
-									(ptr = strchr(parse->command->template_key, FUNCKEY_FILENO)))
-								{
-									// File supplied?
-									if (parse->funcargs->FA_ArgArray[atoi(ptr + 1)])
-									{
-										// Clear "need files" flag
-										flags &= ~FUNCF_NEED_ENTRIES;
-										flags |= FUNCF_WANT_ENTRIES;
-									}
-								}
-
-								// New argument?
-								if ((ptr = strchr(parse->command->template_key, FUNCKEY_NEW)))
-								{
-									// New flag set?
-									if (parse->funcargs->FA_ArgArray[atoi(ptr + 1)])
-										parse->new_arg = 1;
-								}
-							}
-						}
-					}
-				}
-
-				// Set function flags
-				handle->func_flags |= flags;
-				parse->flags |= flags;
-
-				// Link instruction in
-				AddTail((struct List *)&handle->func_instructions, (struct Node *)parse);
+				DisplayBeep(GUI->screen_pointer);
+				valid = FALSE;
+				break;
 			}
+			// Initialise
+			parse->type = instruction->type;
+
+			// Internal command?
+			parse->command = command;
+
+			// Parse instruction
+			function_parse_instruction(handle, ptr, length, (unsigned char *)(parse + 1), &flags);
+			parse->string = *(char *)(parse + 1) ? (unsigned char *)(parse + 1) : NULL;
+
+			// Get command flags
+			if (parse->command)
+				flags |= parse->command->flags;
+
+			// External command
+			else
+				extflag = 1;
+
+			// If it's a command, parse it
+			if (parse->string && parse->command && parse->command->template)
+				flags = function_command_args(parse, flags);
+
+			// Set function flags
+			handle->func_flags |= flags;
+			parse->flags |= flags;
+
+			// Link instruction in
+			AddTail((struct List *)&handle->func_instructions, (struct Node *)parse);
 		}
 
 		// Finished a user function?
@@ -289,33 +295,30 @@ int function_parse_function(FunctionHandle *handle)
 			handle->func_flags |= FUNCF_ASK_PATH;
 	}
 
-	return 1;
+	return valid;
 }
 
 // Parse an instruction
-void function_parse_instruction(FunctionHandle *handle, char *string, unsigned char *buffer, ULONG *flags)
+static void function_parse_instruction(FunctionHandle *handle,
+									   const char *string,
+									   size_t func_len,
+									   unsigned char *buffer,
+									   ULONG *flags)
 {
-	short func_len, parse_pos, func_pos;
+	size_t parse_pos, func_pos;
 
 	// Clear flags and buffer
 	*flags = 0;
 	*buffer = 0;
 
-	// Valid string?
-	if (!string || !string[0])
-		return;
-
-	// Get length of function string
-	func_len = strlen(string);
-
 	// Go through function string
-	for (func_pos = 0, parse_pos = 0; func_pos < func_len && parse_pos < 512; func_pos++)
+	for (func_pos = 0, parse_pos = 0; func_pos < func_len; func_pos++)
 	{
 		// Start of a command sequence?
 		if (string[func_pos] == '{')  // }
 		{
 			// Is there enough data left for a valid command?
-			if (func_len < func_pos + 2)
+			if (func_len - func_pos < 2)
 			{
 				buffer[parse_pos++] = string[func_pos];
 				continue;
@@ -349,7 +352,7 @@ void function_parse_instruction(FunctionHandle *handle, char *string, unsigned c
 				++parse_pos;
 
 				// Look for end of argument
-				for (++func_pos; func_pos < func_len && parse_pos < 512; func_pos++)
+				for (++func_pos; func_pos < func_len; func_pos++)
 				{
 					// End of argument? {
 					if (string[func_pos] == '}')
@@ -912,27 +915,265 @@ static int function_prepare_dest_entries(FunctionHandle *handle, PathNode **dest
 	return handle->dest_entry_count;
 }
 
+// A filename modifier overrides the default quoting preference.
+static short function_code_quotes(unsigned char modifier, short quote_extra)
+{
+	if (modifier == FUNC_QUOTES)
+		return 2;
+	if (modifier == FUNC_NO_QUOTES)
+		return 0;
+	return quote_extra;
+}
+
+// Append a complete substitution and keep the cursor at the terminator.
+static BOOL function_append_text(char *buf, short *pos, short limit, const char *text)
+{
+	size_t length = strlen(text);
+	if (length > (size_t)(limit - *pos))
+		return FALSE;
+	memcpy(buf + *pos, text, length + 1);
+	*pos += length;
+	return TRUE;
+}
+
+// Consecutive filename codes can share a single pair of AmigaDOS quotes.
+static BOOL function_open_quote(char *buf, short *pos, short limit, BOOL *open, short requested)
+{
+	if (!requested || *open || (*pos && buf[*pos - 1] != ' '))
+		return TRUE;
+	if (*pos == limit)
+		return FALSE;
+	buf[(*pos)++] = '"';
+	buf[*pos] = 0;
+	*open = TRUE;
+	return TRUE;
+}
+
+// Append one AmigaDOS filename, including any quotes and directory slash.
+static int function_add_filename(char *buf, short limit, const char *path, const char *name, int no_quote, short slash)
+{
+	size_t start = strlen(buf), plen = path ? strlen(path) : 0, nlen = name ? strlen(name) : 0;
+	BOOL quote = !no_quote && (!start || buf[start - 1] == ' ');
+	char last = nlen ? name[nlen - 1] : plen ? path[plen - 1] : 0;
+	size_t added;
+
+	slash = slash && last && last != ':' && last != '/';
+	added = plen + nlen + (quote ? 2 : 0) + slash;
+	if (limit < 0 || start + added > (size_t)limit)
+		return -1;
+	buf += start;
+	if (quote)
+		*buf++ = '"';
+	if (plen)
+	{
+		memcpy(buf, path, plen);
+		buf += plen;
+	}
+	if (nlen)
+	{
+		memcpy(buf, name, nlen);
+		buf += nlen;
+	}
+	if (slash)
+		*buf++ = '/';
+	if (quote)
+		*buf++ = '"';
+	*buf = 0;
+	return added;
+}
+
+// A suffix following a group of selected names starts in the same quote context
+// as its first name. Expand an independent suffix once, including its
+// requesters. Selections drawing on the same list keep their original order.
+typedef struct
+{
+	BOOL quote;
+	BOOL preview;
+} SelectionSuffix;
+
+static int function_expand_instruction(FunctionHandle *,
+									   InstructionParsed *,
+									   unsigned char *,
+									   char *,
+									   SelectionSuffix *);
+
+// These instructions consume a quote modifier immediately after their opcode.
+static BOOL function_filename_code(unsigned char code)
+{
+	return code == FUNC_LAST_FILE || code == FUNC_LAST_PATH || (code >= FUNC_ONE_FILE && code <= FUNC_ALL_PATHS) ||
+		   (code >= FUNC_DEST_LAST_FILE && code <= FUNC_ONE_PATH_NO_UNSELECT);
+}
+
+// A single item of the opposite lister advances a different entry list. Its
+// value, subsequent last-name references and requester defaults are therefore
+// the same whichever number of names this group ends up containing.
+static BOOL function_other_single(unsigned char code, BOOL dest_group)
+{
+	if (dest_group)
+		return code == FUNC_ONE_FILE || code == FUNC_ONE_PATH || code == FUNC_ONE_FILE_NO_UNSELECT ||
+			   code == FUNC_ONE_PATH_NO_UNSELECT || code == FUNC_LAST_FILE || code == FUNC_LAST_PATH;
+	return code == FUNC_DEST_ONE_FILE || code == FUNC_DEST_ONE_PATH || code == FUNC_DEST_LAST_FILE ||
+		   code == FUNC_DEST_LAST_PATH;
+}
+
+// Look for selections of the same list and for requesters behind a group of names
+static void function_scan_tail(const unsigned char *code, BOOL dest_group, BOOL *selects, BOOL *asks)
+{
+	for (; *code; ++code)
+	{
+		if (function_filename_code(*code))
+		{
+			if (!function_other_single(*code, dest_group))
+				*selects = TRUE;
+			if (code[1])
+				++code;
+		}
+		else if (*code == FUNC_STRIP_SUFFIX)
+			*selects = TRUE;
+		else if (*code == FUNC_REQUESTER || *code == FUNC_VARIABLE)
+		{
+			if (*code == FUNC_REQUESTER)
+				*asks = TRUE;
+			while (code[1] && code[1] != FUNC_END_ARG)
+				++code;
+			if (code[1])
+				++code;
+		}
+		else if (*code == FUNC_QUERY_INFO && code[1])
+			++code;
+	}
+}
+
+static int function_selection_limit(FunctionHandle *handle,
+									InstructionParsed *ins,
+									unsigned char *tail,
+									char *line,
+									BOOL quote,
+									BOOL dest_group,
+									short *max,
+									char **expanded)
+{
+	SelectionSuffix suffix = {quote, FALSE};
+	BOOL has_requester = FALSE;
+	char *copy;
+	size_t prefix;
+	int result;
+
+	if (!*tail && !quote)
+		return PARSE_OK;
+
+	function_scan_tail(tail, dest_group, &suffix.preview, &has_requester);
+	prefix = strlen(line);
+	if (suffix.preview && has_requester)
+	{
+		// Its answer or default can depend on a following selection. Leave the
+		// rest of the line to those operations and run them in their own order.
+		*max = prefix;
+		return PARSE_OK;
+	}
+	if (!(copy = AllocVec(*max + 1, 0)))
+		return PARSE_ABORT;
+	memcpy(copy, line, prefix + 1);
+	result = function_expand_instruction(handle, ins, tail, copy, &suffix);
+	if (result == PARSE_OK)
+	{
+		size_t length = strlen(copy) - prefix;
+		*max -= length;
+		if (!suffix.preview)
+		{
+			memmove(copy, copy + prefix, length + 1);
+			*expanded = copy;
+			return PARSE_OK;
+		}
+	}
+	FreeVec(copy);
+	return result;
+}
+
+// Skip a requester or a selection in the preview of a suffix; FALSE if there is none
+static BOOL function_preview_skip(const SelectionSuffix *suffix,
+								  const unsigned char *instruction,
+								  short func_len,
+								  short *pos)
+{
+	if (!suffix || !suffix->preview)
+		return FALSE;
+	if (instruction[*pos] == FUNC_REQUESTER)
+	{
+		while (*pos + 1 < func_len && instruction[++*pos] != FUNC_END_ARG)
+			;
+		return TRUE;
+	}
+	if (function_filename_code(instruction[*pos]))
+	{
+		++*pos;
+		return TRUE;
+	}
+	return instruction[*pos] == FUNC_STRIP_SUFFIX;
+}
+
+// Append the value of an environment variable; FALSE if it does not fit
+static BOOL function_append_variable(FunctionHandle *handle,
+									 const unsigned char *name,
+									 size_t name_len,
+									 char *buf,
+									 short *pos,
+									 short limit)
+{
+	// One extra byte tells an exact fit from a truncated value
+	size_t size = limit - *pos + 2;
+	char *storage = handle->work_buffer, *value;
+	BOOL ok = TRUE;
+
+	if (name_len + 1 + size > sizeof(handle->work_buffer) && !(storage = AllocVec(name_len + 1 + size, 0)))
+		return FALSE;
+	memcpy(storage, name, name_len);
+	storage[name_len] = 0;
+	value = storage + name_len + 1;
+	if (GetVar(storage, value, size, 0) > 0)
+		ok = function_append_text(buf, pos, limit, value);
+	if (storage != handle->work_buffer)
+		FreeVec(storage);
+	return ok;
+}
+
 // Build a function string with arguments and everything
 int function_build_instruction(FunctionHandle *handle,
 							   InstructionParsed *ins,
 							   unsigned char *instruction,
 							   char *function_buf)
 {
+	return function_expand_instruction(handle, ins, instruction, function_buf, 0);
+}
+
+static int function_expand_instruction(FunctionHandle *handle,
+									   InstructionParsed *ins,
+									   unsigned char *instruction,
+									   char *function_buf,
+									   SelectionSuffix *suffix)
+{
 	short quote_extra = 0;
 	short pos, func_pos = 0, func_len;
 	Lister *source, *dest;
 	PathNode *source_path_node, *dest_path_node;
 	FunctionEntry *entry = 0;
-	short len, source_len, dest_len, cont_flag = PARSE_END, max_len, limit;
+	short len, cont_flag = PARSE_END, max_len, limit;
+	int added;
 	UBYTE ch;
-	BOOL okay;
+	BOOL okay, more_dest = FALSE;
 	BOOL quote_flag = 0, wb_func = 0;
+	char *expanded_tail = 0;
 
-	// Inintialise some buffers
-	function_buf[0] = 0;
+	if (suffix)
+	{
+		func_pos = strlen(function_buf);
+		quote_flag = suffix->quote;
+	}
+	else
+		function_buf[0] = 0;
 
 	// Workbench instruction?
-	if (ins->type == INST_WORKBENCH)
+	if (ins && ins->type == INST_WORKBENCH)
 		wb_func = 1;
 
 	// If quoting filenames, this is a convenient way to know about it
@@ -944,48 +1185,17 @@ int function_build_instruction(FunctionHandle *handle,
 		instruction = ins->string;
 
 	// Is there actually anything to parse?
-	if (!ins || !instruction || !*instruction)
+	if (!ins || !instruction || (!*instruction && !suffix))
 		return PARSE_INVALID;
 
 	// Only do once?
-	if (*instruction == '#')
+	if (!suffix && *instruction == '#')
 		++instruction;
 
-	// Get length of source path and instruction string
-	source_len = strlen(handle->source_path);
-	dest_len = strlen(handle->dest_path);
+	// Length of the compiled instruction
 	func_len = strlen(instruction);
 
-	// Get cll limit
-	if ((limit = environment->env->settings.command_line_length) < 256)
-		limit = 256;
-
-	// Calculate maximum length of string (so to leave space for static information)
-	for (pos = 0, max_len = limit - 1; instruction[pos]; pos++)
-	{
-		// Within quotes?
-		if (quote_flag)
-		{
-			// End quotes?
-			if (instruction[pos] == '}')
-				quote_flag = 0;
-			continue;
-		}
-
-		// Start of quotes?
-		else if (instruction[pos] == '{')
-		{
-			// Toggle quote flag
-			quote_flag = 1 - quote_flag;
-		}
-
-		// If not within quotes, subtract from maximum length
-		if (!quote_flag)
-			--max_len;
-	}
-
-	// Reset quote flag
-	quote_flag = 0;
+	limit = handle->command_line_length;
 
 	// Get current paths
 	if (!(source_path_node = function_path_current(&handle->source_paths)) || !(source = source_path_node->lister))
@@ -997,15 +1207,18 @@ int function_build_instruction(FunctionHandle *handle,
 		dest = handle->dest_lister;
 
 	// Go through parsed function string
-	for (pos = 0; pos < func_len && func_pos < limit; pos++)
+	for (pos = 0; pos < func_len; pos++)
 	{
 		char *path_str = 0;
-		short path_len = 0;
 		BOOL abort = 0;
 		short quote_value;
 
 		// Get character
 		ch = instruction[pos];
+
+		// Requesters and selections execute only in the normal walk.
+		if (function_preview_skip(suffix, instruction, func_len, &pos))
+			continue;
 
 		// Look at character
 		switch (ch)
@@ -1056,32 +1269,26 @@ int function_build_instruction(FunctionHandle *handle,
 		case FUNC_ONE_FILE:
 
 			// Quotes?
-			++pos;
-			if (instruction[pos] == FUNC_QUOTES)
-				quote_value = 2;
-			else if (instruction[pos] == FUNC_NO_QUOTES)
-				quote_value = 0;
-			else
-				quote_value = quote_extra;
+			if (pos + 1 >= func_len)
+				return PARSE_INVALID;
+			quote_value = function_code_quotes(instruction[++pos], quote_extra);
 
 			// Get next entry to use
 			if ((entry = function_get_entry(handle)))
 			{
 				// Are quotes ok?
-				if (quote_value && !quote_flag && (func_pos == 0 || function_buf[func_pos - 1] == ' '))
-				{
-					// Add a quote
-					function_buf[func_pos++] = '\"';
-					function_buf[func_pos] = 0;
-					quote_flag = 1;
-				}
+				if (!function_open_quote(function_buf, &func_pos, limit, &quote_flag, quote_value))
+					goto too_long;
 
 				// Add name to string
-				func_pos += function_add_filename(function_buf,
-												  (entry->type != ENTRY_DEVICE) ? path_str : 0,
-												  entry->name,
-												  1,
-												  (wb_func && entry->type > ENTRY_DEVICE));
+				if ((added = function_add_filename(function_buf,
+												   limit,
+												   (entry->type != ENTRY_DEVICE) ? path_str : 0,
+												   entry->name,
+												   1,
+												   (wb_func && entry->type > ENTRY_DEVICE))) < 0)
+					goto too_long;
+				func_pos += added;
 
 				// Store name
 				strcpy(handle->last_filename, handle->source_path);
@@ -1099,6 +1306,9 @@ int function_build_instruction(FunctionHandle *handle,
 				if (ch == FUNC_ONE_PATH_NO_UNSELECT || ch == FUNC_ONE_FILE_NO_UNSELECT)
 					entry->flags |= FUNCENTF_NO_UNSELECT;
 				function_end_entry(handle, entry, 1);
+				// This item may have consumed the last name left by an earlier group.
+				if (cont_flag == PARSE_MORE_FILES && !more_dest && !function_current_entry(handle))
+					cont_flag = PARSE_OK;
 			}
 
 			// No entries, and must have them?
@@ -1111,48 +1321,36 @@ int function_build_instruction(FunctionHandle *handle,
 		case FUNC_LAST_FILE:
 
 			// Quotes?
-			++pos;
-			if (instruction[pos] == FUNC_QUOTES)
-				quote_value = 2;
-			else if (instruction[pos] == FUNC_NO_QUOTES)
-				quote_value = 0;
-			else
-				quote_value = quote_extra;
+			if (pos + 1 >= func_len)
+				return PARSE_INVALID;
+			quote_value = function_code_quotes(instruction[++pos], quote_extra);
 
 			// Are quotes ok?
-			if (quote_value && !quote_flag && (func_pos == 0 || function_buf[func_pos - 1] == ' '))
-			{
-				// Add a quote
-				function_buf[func_pos++] = '\"';
-				function_buf[func_pos] = 0;
-				quote_flag = 1;
-			}
+			if (!function_open_quote(function_buf, &func_pos, limit, &quote_flag, quote_value))
+				goto too_long;
 
-			// Add filename (preserve trailing '/' for reused Workbench directory args)
-			func_pos += function_add_filename(
-				function_buf,
-				(ch == FUNC_LAST_PATH) ? (char *)handle->last_filename : (char *)FilePart(handle->last_filename),
-				0,
-				1,
-				(wb_func && entry && entry->type > ENTRY_DEVICE));
+			// Add filename (the name of the last file alone stays relative)
+			if ((added = function_add_filename(function_buf,
+											   limit,
+											   (ch == FUNC_LAST_PATH) ? (char *)handle->last_filename : 0,
+											   (ch == FUNC_LAST_PATH) ? 0 : (char *)FilePart(handle->last_filename),
+											   1,
+											   (wb_func && entry && entry->type > ENTRY_DEVICE))) < 0)
+				goto too_long;
+			func_pos += added;
 			break;
 
 		// All selected paths
 		case FUNC_ALL_PATHS:
 			path_str = handle->source_path;
-			path_len = source_len;
 
 		// All selected files
 		case FUNC_ALL_FILES:
 
 			// Quotes?
-			++pos;
-			if (instruction[pos] == FUNC_QUOTES)
-				quote_value = 2;
-			else if (instruction[pos] == FUNC_NO_QUOTES)
-				quote_value = 0;
-			else
-				quote_value = quote_extra;
+			if (pos + 1 >= func_len)
+				return PARSE_INVALID;
+			quote_value = function_code_quotes(instruction[++pos], quote_extra);
 
 			// Don't have cont flag set?
 			if (cont_flag)
@@ -1161,53 +1359,54 @@ int function_build_instruction(FunctionHandle *handle,
 			// Get length of function string
 			len = strlen(function_buf);
 
-			// Loop until string is full or out of entries
+			max_len = limit;
 			okay = 0;
-			while (len < max_len)
+			while ((entry = function_get_entry(handle)))
 			{
-				// Get next entry to use
-				if ((entry = function_get_entry(handle)))
+				if (okay)
 				{
-					BOOL first_space;
-
-					// Need a preceeding space?
-					first_space = okay;
-
-					// Set okay flag
-					okay = 1;
-
-					// See if this would fill the buffer
-					if ((len + strlen(entry->name) + path_len + quote_value) >= max_len)
+					// Add space
+					if (len >= max_len)
 						break;
-
-					// Need a preceeding space?
-					if (first_space)
-					{
-						// Add space
-						StrConcat(function_buf, " ", max_len);
-						++len;
-					}
-
-					// Add name to function
-					len += function_add_filename(function_buf,
-												 (entry->type != ENTRY_DEVICE) ? path_str : 0,
-												 entry->name,
-												 (quote_value) ? 0 : FUNCF_NO_QUOTES,
-												 (wb_func && entry->type > ENTRY_DEVICE));
-
-					// Reload file?
-					if (handle->func_parameters.flags & FUNCF_RELOAD_FILES && entry->entry &&
-						!(entry->flags & FUNCENTF_ICON_ACTION))
-					{
-						// Add for reload
-						function_filechange_reloadfile(handle, handle->source_path, entry->name, FFLF_DEFERRED);
-					}
-
-					// Done with this entry
-					function_end_entry(handle, entry, 1);
+					function_buf[len++] = ' ';
+					function_buf[len] = 0;
 				}
-				else
+
+				// Add name to function
+				if ((added = function_add_filename(function_buf,
+												   max_len,
+												   (entry->type != ENTRY_DEVICE) ? path_str : 0,
+												   entry->name,
+												   (quote_value) ? 0 : FUNCF_NO_QUOTES,
+												   (wb_func && entry->type > ENTRY_DEVICE))) < 0)
+				{
+					// Defer this name to the next line if the current group has an entry.
+					if (okay)
+						function_buf[--len] = 0;
+					else
+						goto too_long;
 					break;
+				}
+				if (!okay)
+				{
+					int result = function_selection_limit(
+						handle, ins, instruction + pos + 1, function_buf, quote_flag, FALSE, &max_len, &expanded_tail);
+					if (result != PARSE_OK)
+						return result;
+				}
+				len += added;
+				okay = TRUE;
+
+				// Reload file?
+				if (handle->func_parameters.flags & FUNCF_RELOAD_FILES && entry->entry &&
+					!(entry->flags & FUNCENTF_ICON_ACTION))
+				{
+					// Add for reload
+					function_filechange_reloadfile(handle, handle->source_path, entry->name, FFLF_DEFERRED);
+				}
+
+				// Done with this entry
+				function_end_entry(handle, entry, 1);
 			}
 
 			// Get current length of function
@@ -1215,7 +1414,10 @@ int function_build_instruction(FunctionHandle *handle,
 
 			// More to do?
 			if (entry)
+			{
 				cont_flag = PARSE_MORE_FILES;
+				more_dest = FALSE;
+			}
 
 			// Outafiles
 			else if (!okay)
@@ -1237,13 +1439,9 @@ int function_build_instruction(FunctionHandle *handle,
 		case FUNC_DEST_ONE_FILE:
 
 			// Quotes?
-			++pos;
-			if (instruction[pos] == FUNC_QUOTES)
-				quote_value = 2;
-			else if (instruction[pos] == FUNC_NO_QUOTES)
-				quote_value = 0;
-			else
-				quote_value = quote_extra;
+			if (pos + 1 >= func_len)
+				return PARSE_INVALID;
+			quote_value = function_code_quotes(instruction[++pos], quote_extra);
 
 			// Make sure destination entries are available
 			function_prepare_dest_entries(handle, &dest_path_node, ins);
@@ -1252,17 +1450,14 @@ int function_build_instruction(FunctionHandle *handle,
 			if ((entry = function_get_dest_entry(handle)))
 			{
 				// Are quotes ok?
-				if (quote_value && !quote_flag && (func_pos == 0 || function_buf[func_pos - 1] == ' '))
-				{
-					// Add a quote
-					function_buf[func_pos++] = '\"';
-					function_buf[func_pos] = 0;
-					quote_flag = 1;
-				}
+				if (!function_open_quote(function_buf, &func_pos, limit, &quote_flag, quote_value))
+					goto too_long;
 
 				// Add name to string
-				func_pos += function_add_filename(
-					function_buf, (entry->type != ENTRY_DEVICE) ? path_str : 0, entry->name, 1, 0);
+				if ((added = function_add_filename(
+						 function_buf, limit, (entry->type != ENTRY_DEVICE) ? path_str : 0, entry->name, 1, 0)) < 0)
+					goto too_long;
+				func_pos += added;
 
 				// Store name
 				strcpy(handle->dest_last_filename, handle->dest_path);
@@ -1270,6 +1465,8 @@ int function_build_instruction(FunctionHandle *handle,
 
 				// Say we're done with this entry
 				function_end_dest_entry(handle, entry);
+				if (cont_flag == PARSE_MORE_FILES && more_dest && !function_current_dest_entry(handle))
+					cont_flag = PARSE_OK;
 			}
 
 			// No destination entries, and must have them?
@@ -1282,33 +1479,26 @@ int function_build_instruction(FunctionHandle *handle,
 		case FUNC_DEST_LAST_FILE:
 
 			// Quotes?
-			++pos;
-			if (instruction[pos] == FUNC_QUOTES)
-				quote_value = 2;
-			else if (instruction[pos] == FUNC_NO_QUOTES)
-				quote_value = 0;
-			else
-				quote_value = quote_extra;
+			if (pos + 1 >= func_len)
+				return PARSE_INVALID;
+			quote_value = function_code_quotes(instruction[++pos], quote_extra);
 
 			// Are quotes ok?
-			if (quote_value && !quote_flag && (func_pos == 0 || function_buf[func_pos - 1] == ' '))
-			{
-				// Add a quote
-				function_buf[func_pos++] = '\"';
-				function_buf[func_pos] = 0;
-				quote_flag = 1;
-			}
+			if (!function_open_quote(function_buf, &func_pos, limit, &quote_flag, quote_value))
+				goto too_long;
 
 			// Add filename
 			if (handle->dest_last_filename[0])
 			{
-				func_pos += function_add_filename(function_buf,
-												  (ch == FUNC_DEST_LAST_PATH)
-													  ? (char *)handle->dest_last_filename
-													  : (char *)FilePart(handle->dest_last_filename),
-												  0,
-												  1,
-												  0);
+				if ((added = function_add_filename(
+						 function_buf,
+						 limit,
+						 (ch == FUNC_DEST_LAST_PATH) ? (char *)handle->dest_last_filename : 0,
+						 (ch == FUNC_DEST_LAST_PATH) ? 0 : (char *)FilePart(handle->dest_last_filename),
+						 1,
+						 0)) < 0)
+					goto too_long;
+				func_pos += added;
 			}
 			break;
 
@@ -1320,13 +1510,9 @@ int function_build_instruction(FunctionHandle *handle,
 		case FUNC_DEST_ALL_FILES:
 
 			// Quotes?
-			++pos;
-			if (instruction[pos] == FUNC_QUOTES)
-				quote_value = 2;
-			else if (instruction[pos] == FUNC_NO_QUOTES)
-				quote_value = 0;
-			else
-				quote_value = quote_extra;
+			if (pos + 1 >= func_len)
+				return PARSE_INVALID;
+			quote_value = function_code_quotes(instruction[++pos], quote_extra);
 
 			// Don't have cont flag set?
 			if (cont_flag)
@@ -1334,52 +1520,50 @@ int function_build_instruction(FunctionHandle *handle,
 
 			// Make sure destination entries are available
 			function_prepare_dest_entries(handle, &dest_path_node, ins);
-			dest_len = strlen(handle->dest_path);
-			if (ch == FUNC_DEST_ALL_PATHS)
-				path_len = dest_len;
 
 			// Get length of function string
 			len = strlen(function_buf);
 
-			// Loop until string is full or out of destination entries
+			max_len = limit;
 			okay = 0;
-			while (len < max_len)
+			while ((entry = function_get_dest_entry(handle)))
 			{
-				// Get next destination entry to use
-				if ((entry = function_get_dest_entry(handle)))
+				if (okay)
 				{
-					BOOL first_space;
-
-					// Need a preceeding space?
-					first_space = okay;
-
-					// Set okay flag
-					okay = 1;
-
-					// See if this would fill the buffer
-					if ((len + strlen(entry->name) + path_len + quote_value) >= max_len)
+					// Add space
+					if (len >= max_len)
 						break;
-
-					// Need a preceeding space?
-					if (first_space)
-					{
-						// Add space
-						StrConcat(function_buf, " ", max_len);
-						++len;
-					}
-
-					// Add name to function
-					len += function_add_filename(function_buf,
-												 (entry->type != ENTRY_DEVICE) ? path_str : 0,
-												 entry->name,
-												 (quote_value) ? 0 : FUNCF_NO_QUOTES,
-												 0);
-
-					// Done with this destination entry
-					function_end_dest_entry(handle, entry);
+					function_buf[len++] = ' ';
+					function_buf[len] = 0;
 				}
-				else
+
+				// Add name to function
+				if ((added = function_add_filename(function_buf,
+												   max_len,
+												   (entry->type != ENTRY_DEVICE) ? path_str : 0,
+												   entry->name,
+												   (quote_value) ? 0 : FUNCF_NO_QUOTES,
+												   0)) < 0)
+				{
+					// Defer this name to the next line if the current group has an entry.
+					if (okay)
+						function_buf[--len] = 0;
+					else
+						goto too_long;
 					break;
+				}
+				if (!okay)
+				{
+					int result = function_selection_limit(
+						handle, ins, instruction + pos + 1, function_buf, quote_flag, TRUE, &max_len, &expanded_tail);
+					if (result != PARSE_OK)
+						return result;
+				}
+				len += added;
+				okay = TRUE;
+
+				// Done with this destination entry
+				function_end_dest_entry(handle, entry);
 			}
 
 			// Get current length of function
@@ -1387,7 +1571,10 @@ int function_build_instruction(FunctionHandle *handle,
 
 			// More to do?
 			if (entry)
+			{
 				cont_flag = PARSE_MORE_FILES;
+				more_dest = TRUE;
+			}
 
 			// Outafiles
 			else if (!okay)
@@ -1405,34 +1592,24 @@ int function_build_instruction(FunctionHandle *handle,
 		case FUNC_SOURCE:
 
 			// Are quotes ok?
-			if (quote_extra && !quote_flag && (func_pos == 0 || function_buf[func_pos - 1] == ' '))
-			{
-				// Add a quote
-				function_buf[func_pos++] = '\"';
-				function_buf[func_pos] = 0;
-				quote_flag = 1;
-			}
+			if (!function_open_quote(function_buf, &func_pos, limit, &quote_flag, quote_extra))
+				goto too_long;
 
 			// Add on path to function
-			StrConcat(function_buf, handle->source_path, max_len);
-			func_pos += strlen(handle->source_path);
+			if (!function_append_text(function_buf, &func_pos, limit, handle->source_path))
+				goto too_long;
 			break;
 
 		// Destination directory
 		case FUNC_DEST:
 
 			// Are quotes ok?
-			if (quote_extra && !quote_flag && (func_pos == 0 || function_buf[func_pos - 1] == ' '))
-			{
-				// Add a quote
-				function_buf[func_pos++] = '\"';
-				function_buf[func_pos] = 0;
-				quote_flag = 1;
-			}
+			if (!function_open_quote(function_buf, &func_pos, limit, &quote_flag, quote_extra))
+				goto too_long;
 
 			// Add on path to function
-			StrConcat(function_buf, handle->dest_path, max_len);
-			func_pos += strlen(handle->dest_path);
+			if (!function_append_text(function_buf, &func_pos, limit, handle->dest_path))
+				goto too_long;
 			break;
 
 		// Query info
@@ -1496,34 +1673,21 @@ int function_build_instruction(FunctionHandle *handle,
 			// Valid data? Add on to function
 			if (query_data)
 			{
-				StrConcat(function_buf, query_data, max_len);
-				func_pos += strlen(query_data);
+				if (!function_append_text(function_buf, &func_pos, limit, query_data))
+					goto too_long;
 			}
 		}
 		break;
 
 		// Environment variable
 		case FUNC_VARIABLE: {
-			short varpos = 0;
-			short len;
+			short name = ++pos;
 
-			// Extract variable name
-			for (pos++; pos < func_len; pos++)
-			{
-				if (instruction[pos] == FUNC_END_ARG)
-					break;
-				if (varpos < 79)
-					handle->work_buffer[varpos++] = instruction[pos];
-			}
-			handle->work_buffer[varpos] = 0;
-
-			// Get variable
-			if ((len = GetVar(handle->work_buffer, handle->work_buffer + 80, 512, 0)) > 0)
-			{
-				// Add value on to function
-				StrConcat(function_buf, handle->work_buffer + 80, max_len);
-				func_pos = strlen(function_buf);
-			}
+			// Find the end of the variable name
+			while (pos < func_len && instruction[pos] != FUNC_END_ARG)
+				++pos;
+			if (!function_append_variable(handle, instruction + name, pos - name, function_buf, &func_pos, limit))
+				goto too_long;
 		}
 		break;
 
@@ -1532,7 +1696,7 @@ int function_build_instruction(FunctionHandle *handle,
 			short ret;
 
 			// Handle requester
-			ret = func_requester(handle, instruction, function_buf, max_len, func_len, &pos);
+			ret = func_requester(handle, instruction, function_buf, limit + 1, func_len, &pos);
 
 			// Aborted?
 			if (ret == -1)
@@ -1553,12 +1717,26 @@ int function_build_instruction(FunctionHandle *handle,
 			// Is this a space, with an outstanding quote flag?
 			if (ch == ' ' && quote_flag)
 			{
-				// Add an end quote
+				// Add an end quote and the following space.
+				if (limit - func_pos < 2)
+					goto too_long;
 				function_buf[func_pos++] = '\"';
 				quote_flag = 0;
 			}
+			if (func_pos == limit)
+				goto too_long;
 			function_buf[func_pos++] = ch;
 			function_buf[func_pos] = 0;
+			break;
+		}
+
+		if (expanded_tail)
+		{
+			strcpy(function_buf + func_pos, expanded_tail);
+			func_pos += strlen(expanded_tail);
+			FreeVec(expanded_tail);
+			quote_flag = FALSE;
+			pos = func_len;
 			break;
 		}
 
@@ -1567,93 +1745,22 @@ int function_build_instruction(FunctionHandle *handle,
 			break;
 	}
 
-	// Outstanding quote flag?
-	if (quote_flag && func_pos < limit)
+	if (cont_flag < PARSE_OK)
+		return cont_flag;
+	if (pos < func_len || (quote_flag && func_pos == limit))
+		goto too_long;
+	if (quote_flag)
 	{
-		// Add an end quote
-		function_buf[func_pos++] = '\"';
+		function_buf[func_pos++] = '"';
 		function_buf[func_pos] = 0;
 	}
-
-	// Check function is null-terminated
-	function_buf[limit] = 0;
-
-	// Return flag indicates whether we need to repeat this line
 	return cont_flag;
-}
 
-// Add a filename to a function string
-int function_add_filename(char *func_string, char *filename1, char *filename2, int no_quote, short slash)
-{
-	short add_len = 0, len, limit;
-
-	// Get length of function string
-	len = strlen(func_string);
-
-	// If this name is hard up against other text, we don't quote
-	if (len > 0 && func_string[len - 1] != ' ')
-		no_quote = 1;
-
-	// Get cll limit
-	if ((limit = environment->env->settings.command_line_length) < 256)
-		limit = 256;
-
-	// Quote?
-	if (!no_quote)
-	{
-		if (len < limit)
-		{
-			func_string[len++] = '\"';
-			func_string[len] = 0;
-			++add_len;
-		}
-	}
-
-	// Filename one
-	if (filename1)
-	{
-		short pos;
-
-		for (pos = 0; filename1[pos] && len < limit; pos++, len++, add_len++)
-			func_string[len] = filename1[pos];
-		func_string[len] = 0;
-	}
-
-	// Filename two
-	if (filename2)
-	{
-		short pos;
-
-		for (pos = 0; filename2[pos] && len < limit; pos++, len++, add_len++)
-			func_string[len] = filename2[pos];
-		func_string[len] = 0;
-	}
-
-	// Trailing slash?
-	if (slash && len > 0 && func_string[len - 1] != ':' && func_string[len - 1] != '/')
-	{
-		if (len < limit)
-		{
-			// Add slash
-			func_string[len++] = '/';
-			func_string[len] = 0;
-			++add_len;
-		}
-	}
-
-	// Quote?
-	if (!no_quote)
-	{
-		if (len < limit)
-		{
-			func_string[len++] = '\"';
-			func_string[len] = 0;
-			++add_len;
-		}
-	}
-
-	// Return length we added
-	return add_len;
+too_long:
+	function_buf[0] = 0;
+	function_error_text(handle, ERROR_LINE_TOO_LONG);
+	DisplayBeep(GUI->screen_pointer);
+	return PARSE_ABORT;
 }
 
 // Build the "default value" for a requester
@@ -1721,29 +1828,26 @@ void function_build_default(FunctionHandle *handle, char *def_string, char *buff
 }
 
 // See if ReadArgs arguments need parsing
-void function_parse_arguments(FunctionHandle *handle, InstructionParsed *ins)
+BOOL function_parse_arguments(FunctionHandle *handle, InstructionParsed *ins)
 {
 	char *ptr, *buf;
 	short arg, limit;
+	BOOL valid = TRUE;
 
 	// Got argumnts and a template key?
 	if (!ins->funcargs || !ins->command->template_key)
-		return;
+		return TRUE;
 
 	// Already done this?
 	if (ins->funcargs->FA_DoneArgs)
-		return;
-
-	// Set flag to say we've done this
-	ins->funcargs->FA_DoneArgs = 1;
+		return TRUE;
 
 	// Get cll limit
-	if ((limit = environment->env->settings.command_line_length) < 256)
-		limit = 256;
+	limit = handle->command_line_length;
 
 	// Allocate buffer
 	if (!(buf = AllocVec(limit + 2, 0)))
-		return;
+		return FALSE;
 
 	// Go through template
 	for (ptr = ins->command->template_key; *ptr; ptr++)
@@ -1766,22 +1870,29 @@ void function_parse_arguments(FunctionHandle *handle, InstructionParsed *ins)
 			if (ins->funcargs->FA_ArgArray[arg])
 			{
 				ULONG old_flags;
+				int result;
 
 				// Parse a single ReadArgs value without adding command-line quotes.
 				old_flags = handle->func_parameters.flags;
 				handle->func_parameters.flags |= FUNCF_NO_QUOTES;
-				function_build_instruction(handle, ins, (unsigned char *)ins->funcargs->FA_ArgArray[arg], buf);
+				result = function_build_instruction(handle, ins, (unsigned char *)ins->funcargs->FA_ArgArray[arg], buf);
 				handle->func_parameters.flags = old_flags;
+				if (result == PARSE_ABORT)
+				{
+					valid = FALSE;
+					break;
+				}
 
 				// Has it changed?
 				if (strcmp((char *)ins->funcargs->FA_ArgArray[arg], buf))
 				{
 					// Allocate copy
-					if ((ins->funcargs->FA_Arguments[arg] = (IPTR)AllocVec(strlen((char *)buf) + 1, 0)))
+					if (!(ins->funcargs->FA_Arguments[arg] = (IPTR)AllocVec(strlen(buf) + 1, 0)))
 					{
-						// Copy new argument string
-						strcpy((char *)ins->funcargs->FA_Arguments[arg], buf);
+						valid = FALSE;
+						break;
 					}
+					strcpy((char *)ins->funcargs->FA_Arguments[arg], buf);
 				}
 			}
 		}
@@ -1789,13 +1900,40 @@ void function_parse_arguments(FunctionHandle *handle, InstructionParsed *ins)
 
 	// Free buffer
 	FreeVec(buf);
+	ins->funcargs->FA_DoneArgs = valid;
+	return valid;
+}
+
+// Append an argument to the function string. Returns its length, or -1 with the
+// function aborted if the line gets too long
+static short function_append_argument(FunctionHandle *handle, char *buf, int max_len, const char *text)
+{
+	size_t length = strlen(text);
+
+	if (strlen(buf) + length < (size_t)max_len)
+	{
+		strcat(buf, text);
+		return length;
+	}
+	function_error_text(handle, ERROR_LINE_TOO_LONG);
+	function_abort(handle);
+	return -1;
+}
+
+// Copy the choice of a file requester; FALSE if it does not fit
+static BOOL function_requester_path(struct FileRequester *req, char *path, ULONG size)
+{
+	if (!req->fr_Drawer || !req->fr_File || strlen(req->fr_Drawer) >= size)
+		return FALSE;
+	strcpy(path, req->fr_Drawer);
+	return (BOOL)AddPart(path, req->fr_File, size);
 }
 
 // Handle requesters
 short func_requester(FunctionHandle *handle,
 					 unsigned char *instruction,
 					 char *buf,
-					 short max_len,
+					 int max_len,
 					 short func_len,
 					 short *position)
 {
@@ -1810,14 +1948,13 @@ short func_requester(FunctionHandle *handle,
 		handle->func_current_arg->ln_Succ)
 	{
 		// Add argument to function string
-		StrConcat(buf, handle->func_current_arg->ln_Name, max_len);
-		func_pos = strlen(handle->func_current_arg->ln_Name);
+		func_pos = function_append_argument(handle, buf, max_len, handle->func_current_arg->ln_Name);
 
 		// Get next argument
 		handle->func_current_arg = handle->func_current_arg->ln_Succ;
 
 		// Skip through parse string to end of argument entry
-		for (++pos; instruction[pos] != FUNC_END_ARG && pos < func_len; pos++)
+		for (++pos; pos < func_len && instruction[pos] != FUNC_END_ARG; pos++)
 			;
 	}
 
@@ -1842,7 +1979,7 @@ short func_requester(FunctionHandle *handle,
 		type = instruction[++pos];
 
 		// Go through parse string to get title and default value
-		for (++pos; instruction[pos] != FUNC_END_ARG && pos < func_len; pos++)
+		for (++pos; pos < func_len && instruction[pos] != FUNC_END_ARG; pos++)
 		{
 			// Defining title?
 			if (!def_flag)
@@ -1910,7 +2047,7 @@ short func_requester(FunctionHandle *handle,
 			if ((file = FilePart(temp_buffer)))
 			{
 				// Copy file
-				strcpy(default_val, file);
+				stccpy(default_val, file, 256);
 				*file = 0;
 			}
 			else
@@ -1939,11 +2076,7 @@ short func_requester(FunctionHandle *handle,
 									  ASLFR_Flags2,
 									  (type == 'd') ? FRF_DRAWERSONLY : 0,
 									  TAG_END)))
-			{
-				// Copy path to buffer
-				strcpy(temp_buffer, handle->filereq->fr_Drawer);
-				AddPart(temp_buffer, handle->filereq->fr_File, 256);
-			}
+				ret = function_requester_path(handle->filereq, temp_buffer, 256);
 
 			// Save coordinates
 			handle->coords = *((struct IBox *)&handle->filereq->fr_LeftEdge);
@@ -1973,8 +2106,7 @@ short func_requester(FunctionHandle *handle,
 			}
 
 			// Add argument to function string
-			StrConcat(buf, temp_buffer, max_len);
-			func_pos = strlen(temp_buffer);
+			func_pos = function_append_argument(handle, buf, max_len, temp_buffer);
 		}
 	}
 

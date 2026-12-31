@@ -294,8 +294,7 @@ static int function_run_instruction(FunctionHandle *handle, InstructionParsed *i
 			short limit, parse_ret;
 
 			// Get cll limit
-			if ((limit = environment->env->settings.command_line_length) < 256)
-				limit = 256;
+			limit = handle->command_line_length;
 
 			// Allocate space for arguments
 			if ((args = AllocMemH(handle->memory, limit + 1)))
@@ -316,7 +315,11 @@ static int function_run_instruction(FunctionHandle *handle, InstructionParsed *i
 					handle->dest_entry_path = 0;
 
 					// Check arguments
-					function_parse_arguments(handle, instruction);
+					if (!function_parse_arguments(handle, instruction))
+					{
+						FreeMemH(args);
+						return 0;
+					}
 
 					// For an internal command with a {fu}/{ou} NAME argument, the entry list holds
 					// the whole selection (see function_drop_brace_name_arg). Expanding the {fu}/{ou}

@@ -59,7 +59,7 @@ class ProgramIoDosGuardTests(unittest.TestCase):
         self.assertIn("(wb_func && entry && entry->type > ENTRY_DEVICE)", last_case)
         self.assertNotIn("(wb_func && entry->type > ENTRY_DEVICE)", last_case)
         add_fn = slice_between(parse_c, "int function_add_filename(", "void function_build_default(")
-        self.assertIn("if (slash && len > 0 && func_string[len - 1] != ':' && func_string[len - 1] != '/')", add_fn)
+        self.assertIn("slash = slash && last && last != ':' && last != '/';", add_fn)
         self.assertIn("func_pos = strlen(function_buf);", parse_c)
 
         script_c = read_source("function_script.c")
