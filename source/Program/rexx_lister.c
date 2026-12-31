@@ -239,6 +239,48 @@ void rexx_lister_new(struct RexxMsg *msg, char *args)
 	}
 }
 
+// Do both panels of a dual lister show the buffer of the active one?
+static BOOL rexx_lister_is_shared(Lister *lister, DirBuffer *buffer)
+{
+	short side = lister_dual_active_index(lister);
+
+	return side >= 0 && lister_dual_side_buffer(lister, side ^ 1) == buffer;
+}
+
+// A handler is about to replace the contents of the active panel. If it was set
+// on a directory that both panels show, it moves to a buffer of its own and the
+// other panel keeps the directory.
+static DirBuffer *rexx_lister_own_buffer(Lister *lister, DirBuffer *buffer)
+{
+	DirBuffer *old = buffer;
+
+	if (!(old->cust_flags & CUSTF_SHARED))
+		return buffer;
+
+	if (rexx_lister_is_shared(lister, old))
+	{
+		IPC_Command(lister->ipc, LISTER_BUFFER_FIND_EMPTY, 0, 0, 0, REPLY_NO_PORT);
+		buffer = lister_dual_active_buffer(lister);
+	}
+	old->cust_flags &= ~CUSTF_SHARED;
+
+	if (buffer != old)
+	{
+		buffer_lock(buffer, TRUE);
+		strcpy(buffer->buf_CustomHandler, old->buf_CustomHandler);
+		buffer->cust_flags = old->cust_flags;
+		buffer->buf_OwnerLister = lister;
+		buffer_unlock(buffer);
+
+		buffer_lock(old, TRUE);
+		old->buf_CustomHandler[0] = 0;
+		old->cust_flags = 0;
+		buffer_unlock(old);
+	}
+
+	return buffer;
+}
+
 // Change the format of the active panel
 static long rexx_lister_set_format(Lister *lister, short command, short id, char *args)
 {
@@ -791,7 +833,7 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 
 				// Check we're not showing a special buffer
 				check_special_buffer(lister, 1);
-				dirbuf = lister_dual_active_buffer(lister);
+				dirbuf = rexx_lister_own_buffer(lister, lister_dual_active_buffer(lister));
 
 				// Lock current buffer
 				buffer_lock(dirbuf, TRUE);
@@ -871,6 +913,7 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 
 				// Get pointer to path
 				rexx_skip_space(&args);
+				dirbuf = rexx_lister_own_buffer(lister, dirbuf);
 
 				// Lock current buffer
 				buffer_lock(dirbuf, TRUE);
@@ -952,21 +995,19 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 			// Handler
 			case RXCMD_HANDLER: {
 				char handler[32];
+				BOOL shared;
 
 				// Get handler name
 				rexx_skip_space(&args);
 				rexx_parse_word(&args, handler, 32);
 
-				// The handler gets this panel only; if both panels of a dual lister show
-				// this buffer, move to another one
-				if (handler[0] && lister_dual_other_side_shows(lister, dirbuf))
-				{
-					IPC_Command(lister->ipc, LISTER_BUFFER_FIND_EMPTY, 0, 0, 0, REPLY_NO_PORT);
-					dirbuf = lister_dual_active_buffer(lister);
-				}
-
 				// Lock current buffer
 				buffer_lock(dirbuf, TRUE);
+
+				// The other panel of a dual lister may show this directory too. The
+				// handler may only want to watch it, so keep it for now
+				shared = handler[0] && strcmp(dirbuf->buf_CustomHandler, handler) != 0 &&
+						 rexx_lister_is_shared(lister, dirbuf);
 
 				// Store handler name
 				strcpy(dirbuf->buf_CustomHandler, handler);
@@ -975,7 +1016,7 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 				dirbuf->buf_OwnerLister = lister;
 
 				// Get flags
-				dirbuf->cust_flags = 0;
+				dirbuf->cust_flags = (shared) ? CUSTF_SHARED : 0;
 				rexx_skip_space(&args);
 
 				// Want quotes?
@@ -1474,6 +1515,8 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 		case RXCMD_EMPTY: {
 			char handler[32];
 			long flags;
+
+			dirbuf = rexx_lister_own_buffer(lister, dirbuf);
 
 			// Save handler and flags
 			strcpy(handler, dirbuf->buf_CustomHandler);

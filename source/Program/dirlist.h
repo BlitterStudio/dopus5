@@ -296,6 +296,7 @@ typedef struct DirectoryBuffer
 #define CUSTF_INHERIT (1 << 7)		  // Support inherit
 #define CUSTF_LEAVEGAUGE (1 << 8)	  // Leave fuel gauge alone
 #define CUSTF_SYNCTRAPS (1 << 9)	  // Synchronous trap messages
+#define CUSTF_SHARED (1 << 10)	  // Set on a directory both dual panels show
 
 #ifndef __amigaos3__
 	#pragma pack(2)
