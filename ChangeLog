@@ -1,3 +1,12 @@
+[dopus5 next] Listers and functions share directory buffers safely
+Program change; version bump deferred.
+
+- The device list and the cache list no longer appear in the other panel
+  of a Dual Lister if you click that panel while Opus reads them.
+- A Lister that redraws or scrolls while Opus adds devices, or while a
+  function updates its files, no longer reads entries that are only half
+  there.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
