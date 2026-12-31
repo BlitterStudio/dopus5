@@ -1,3 +1,10 @@
+[dopus5 next] Long descriptions in the command list
+Configopus change; version bump deferred.
+
+- The command list of the function editor has room for long names and
+  descriptions of your own commands. It wrote past the end of its buffer
+  if both together were longer than 78 characters.
+
 [dopus5 next] Commands say which library they need
 Program change; version bump deferred.
 

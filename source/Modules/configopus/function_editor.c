@@ -1456,13 +1456,18 @@ BOOL funced_command_req(FuncEdData *data, char *buffer, short type)
 				for (command = (CommandList *)list->mlh_Head; command->node.mln_Succ;
 					 command = (CommandList *)command->node.mln_Succ)
 				{
-					char buf[80];
+					// A user command has its file name and file comment here
+					char buf[256];
+					short len;
 
 					// Not private?
 					if (!(command->flags & FUNCF_PRIVATE))
 					{
 						// Build entry string
-						lsprintf(buf, "%s\t%s", command->name, command->desc);
+						stccpy(buf, command->name, sizeof(buf) - 1);
+						len = strlen(buf);
+						buf[len++] = '\t';
+						stccpy(buf + len, (char *)command->desc, sizeof(buf) - len);
 
 						// Add to requester list (sorted)
 						Att_NewNode(command_list, buf, (IPTR)command, ADDNODE_SORT);
