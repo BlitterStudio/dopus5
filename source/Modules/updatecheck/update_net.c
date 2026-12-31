@@ -22,6 +22,9 @@ modify it under the terms of the AROS Public License version 1.1.
 #include <netinet/in.h>
 #include <netdb.h>
 #include <sys/time.h>
+#ifdef __MORPHOS__
+	#include <amitcp/socketbasetags.h>
+#endif
 
 #ifdef UPDATE_HAVE_TLS
 	#ifndef __MORPHOS__
@@ -45,6 +48,8 @@ typedef long (*update_sink)(update_data *data, const char *buf, long len);
 
 long update_net_open(update_data *data)
 {
+	struct TagItem tags[2];
+
 	data->socket = -1;
 
 	if (!(SocketBase = OpenLibrary("bsdsocket.library", 3)))
@@ -57,6 +62,13 @@ long update_net_open(update_data *data)
 		return MSG_NO_TCPIP;
 	}
 #endif
+
+	// Let a message to our process, such as the one to quit when Opus does, end a blocking
+	// call too: name lookups, connecting and the TLS handshake wait inside the stack
+	tags[0].ti_Tag = SBTM_SETVAL(SBTC_BREAKMASK);
+	tags[0].ti_Data = SIGBREAKF_CTRL_C | (1 << data->ipc->command_port->mp_SigBit);
+	tags[1].ti_Tag = TAG_END;
+	SocketBaseTagList(tags);
 
 	return 0;
 }
@@ -89,6 +101,11 @@ static long update_connect_socket(update_data *data, char *host)
 {
 	struct hostent *he;
 	struct sockaddr_in addr;
+
+	// A signal left over from an earlier message would break the first call
+	SetSignal(0, 1 << data->ipc->command_port->mp_SigBit);
+	if (update_check_abort(data))
+		return UPDATE_ABORTED;
 
 	if (!(he = (struct hostent *)gethostbyname((APTR)host)) || he->h_addrtype != AF_INET)
 		return MSG_NO_CONNECTION;
