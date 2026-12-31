@@ -460,6 +460,7 @@ void event_loop()
 
 				// Free existing positions
 				FreePositions(&GUI->positions.list);
+				FreePositions(&GUI->session_positions);
 
 				// Load new positions
 				GetPositions(&GUI->positions, GUI->position_memory, GUI->position_name);
@@ -1467,6 +1468,7 @@ BOOL menu_process_event(IPTR id, struct MenuItem *item, struct Window *window)
 
 		// Free existing positions
 		FreePositions(&GUI->positions.list);
+		FreePositions(&GUI->session_positions);
 
 		// Load new positions
 		GetPositions(&GUI->positions, GUI->position_memory, GUI->position_name);

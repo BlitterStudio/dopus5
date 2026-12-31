@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.51 (31.12.2026)
+@$VER: Dopus5Guide 58.52 (31.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -4200,7 +4200,8 @@ The following options also control the lister behaviour:
   Always use Snapshot position:
     With this flag turned on, new listers that are opened will always
     come up in the position and size they were snapshotted to, instead
-    of in the last position you had them in.
+    of in the last position you had them in.  Opus remembers the last
+    position until you quit; it does not change the snapshot.
 
   Name Mode PopUp:
     In Icon Mode and Icon Action Mode, every icon has a popup menu

@@ -168,10 +168,6 @@ void SavePositions(struct List *list, char *name)
 			// Position?
 			if (node->ln_Type == PTYPE_POSITION)
 			{
-				// Skip temporaries
-				if (((position_rec *)node)->flags & POSITIONF_TEMP)
-					continue;
-
 				// Get id and chunk size
 				id = ID_POSI;
 				size = sizeof(position_rec) - sizeof(struct Node);
@@ -257,6 +253,29 @@ void SavePositions(struct List *list, char *name)
 	IFFClose(iff);
 }
 
+// Find the position record of a directory. The position list must be locked.
+static position_rec *find_position(struct List *list, char *path)
+{
+	struct List *search = list;
+	struct Node *entry;
+
+	while ((entry = FindNameI(search, path)))
+	{
+		// Position info?
+		if (entry->ln_Type == PTYPE_POSITION)
+			break;
+		search = (struct List *)entry;
+	}
+
+	return (position_rec *)entry;
+}
+
+// Find how a directory was last shown, unless only snapshots count
+static position_rec *find_session_position(char *path)
+{
+	return (environment->env->lister_options & LISTEROPTF_SNAPSHOT) ? 0 : find_position(&GUI->session_positions, path);
+}
+
 // Get the position for a lister
 position_rec *GetListerPosition(char *path,
 								char *device,
@@ -268,9 +287,7 @@ position_rec *GetListerPosition(char *path,
 								Lister *lister,
 								unsigned long flags)
 {
-	position_rec *pos;
-	struct List *search;
-	struct Node *entry;
+	position_rec *pos, *session;
 
 	// Lock position list
 	lock_listlock(&GUI->positions, FALSE);
@@ -321,44 +338,36 @@ position_rec *GetListerPosition(char *path,
 	if (format)
 		*format = environment->env->list_format;
 
-	// Look for position in list
-	search = (struct List *)&GUI->positions;
-	while ((entry = FindNameI(search, path)))
-	{
-		// Position info?
-		if (entry->ln_Type == PTYPE_POSITION)
-			break;
-		search = (struct List *)entry;
-	}
+	// Look for position in lists
+	pos = find_position(&GUI->positions.list, path);
+	session = find_session_position(path);
 
 	// Not found, and have device name?
-	if (!entry && device && *device)
+	if (!pos && !session && device && *device)
 	{
 		// Look for device
-		search = (struct List *)&GUI->positions;
-		while ((entry = FindNameI(search, device)))
-		{
-			// Position info?
-			if (entry->ln_Type == PTYPE_POSITION)
-				break;
-			search = (struct List *)entry;
-		}
+		pos = find_position(&GUI->positions.list, device);
+		session = find_session_position(device);
 	}
 
-	// Found in list?
-	if ((pos = (position_rec *)entry))
+	// Get format; only saved records have one
+	if (format && pos && pos->flags & POSITIONF_FORMAT)
 	{
-		// Get format
-		if (format && (pos->flags & POSITIONF_FORMAT))
-		{
-			// Copy format
-			CopyMem((char *)&pos->format, (char *)format, sizeof(ListFormatStorage));
+		// Copy format
+		CopyMem((char *)&pos->format, (char *)format, sizeof(ListFormatStorage));
 
-			// Parse wildcard stuff
-			ParsePatternNoCase(format->show_pattern, format->show_pattern_p, 80);
-			ParsePatternNoCase(format->hide_pattern, format->hide_pattern_p, 80);
-		}
+		// Parse wildcard stuff
+		ParsePatternNoCase(format->show_pattern, format->show_pattern_p, 80);
+		ParsePatternNoCase(format->hide_pattern, format->hide_pattern_p, 80);
+	}
 
+	// How the directory was last shown goes before its snapshot
+	if (position && session)
+		pos = session;
+
+	// Found in list?
+	if (pos)
+	{
 		// Want position?
 		if (position)
 		{
@@ -495,20 +504,15 @@ position_rec *GetListerPosition(char *path,
 // Is the position of this very directory in the position list?
 BOOL HaveListerPosition(char *path)
 {
-	struct List *search = (struct List *)&GUI->positions;
-	struct Node *entry;
+	position_rec *pos;
 	BOOL found;
 
 	lock_listlock(&GUI->positions, FALSE);
 
-	while ((entry = FindNameI(search, path)))
-	{
-		// Position info?
-		if (entry->ln_Type == PTYPE_POSITION)
-			break;
-		search = (struct List *)entry;
-	}
-	found = (entry && ((position_rec *)entry)->flags & POSITIONF_POSITION) ? TRUE : FALSE;
+	found = (find_session_position(path) ||
+			 ((pos = find_position(&GUI->positions.list, path)) && pos->flags & POSITIONF_POSITION))
+				? TRUE
+				: FALSE;
 
 	unlock_listlock(&GUI->positions);
 
@@ -548,16 +552,28 @@ struct DiskObject *GetListSnapshotIcon(char *path)
 	return icon;
 }
 
-// Update position list for a lister
+// Forget how a directory was last shown. The position list must be locked.
+static void remove_session_position(char *path)
+{
+	position_rec *pos;
+
+	if ((pos = find_position(&GUI->session_positions, path)))
+	{
+		Remove((struct Node *)pos);
+		FreeMemH(pos);
+	}
+}
+
+// Update position list for a lister. Without POSUPF_SAVE this only remembers how the
+// directory was shown until Opus quits; the snapshot stays as it is.
 position_rec *PositionUpdate(Lister *lister, short flags)
 {
-	position_rec *pos = 0;
+	position_rec *pos = 0, *other;
 	struct IBox *dims;
-	struct List *search;
-	struct Node *entry;
+	struct List *list, *other_list;
 	struct DiskObject *icon = 0;
 	char icon_path[512];
-	BOOL new = 0, disk_flag = 0;
+	BOOL disk_flag = 0;
 
 	// A Snapshot stores what is on screen; auto snapshot has nothing to add to it
 	if (lister && flags & POSUPF_SAVE && !(flags & POSUPF_FORMAT))
@@ -724,18 +740,12 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 	// Store in position-info if no icon
 	if (!icon)
 	{
-		// Find position in list
-		search = (struct List *)&GUI->positions;
-		while ((entry = FindNameI(search, lister->cur_buffer->buf_ExpandedPath)))
-		{
-			// Is this a position record?
-			if (entry->ln_Type == PTYPE_POSITION)
-				break;
-			search = (struct List *)entry;
-		}
+		// Snapshots go to the position list, everything else is for this session
+		list = (flags & POSUPF_SAVE) ? &GUI->positions.list : &GUI->session_positions;
+		other_list = (flags & POSUPF_SAVE) ? &GUI->session_positions : &GUI->positions.list;
 
-		// Not found?
-		if (!(pos = (position_rec *)entry))
+		// Find position in list, not found?
+		if (!(pos = find_position(list, lister->cur_buffer->buf_ExpandedPath)))
 		{
 			// Fail?
 			if (flags & POSUPF_FAIL)
@@ -758,16 +768,13 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 			pos->node.ln_Name = pos->name;
 			strcpy(pos->name, lister->cur_buffer->buf_ExpandedPath);
 			pos->code = 0xffff;
-			new = 1;
+			pos->flags = POSITIONF_NEW_FLAG;
 
 			// Store default format
 			CopyMem((char *)&environment->env->list_format, (char *)&pos->format, sizeof(ListFormatStorage));
 
 			// Add to list
-			AddTail((struct List *)&GUI->positions, (struct Node *)pos);
-
-			// Initially a temporary entry
-			pos->flags |= POSITIONF_TEMP | POSITIONF_NEW_FLAG;
+			AddTail(list, (struct Node *)pos);
 		}
 
 		// Store position pointer
@@ -809,6 +816,20 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 			else
 				dims = &lister->cur_buffer->dimensions;
 
+			// First position? One of the modes gets the dimensions below; for the other
+			// one use those from the other list, if known
+			if (!(pos->flags & POSITIONF_POSITION))
+			{
+				if ((other = find_position(other_list, lister->cur_buffer->buf_ExpandedPath)) &&
+					other->flags & POSITIONF_POSITION)
+				{
+					pos->text_dims = other->text_dims;
+					pos->icon_dims = other->icon_dims;
+				}
+				else
+					pos->text_dims = pos->icon_dims = *dims;
+			}
+
 			// Currently in icon mode?
 			if (lister->flags & LISTERF_VIEW_ICONS)
 			{
@@ -821,8 +842,6 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 
 				// Save icon dimensions
 				pos->icon_dims = *dims;
-				if (new)
-					pos->text_dims = *dims;
 			}
 
 			// Or in text mode
@@ -833,8 +852,6 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 
 				// Save text dimensions
 				pos->text_dims = *dims;
-				if (new)
-					pos->icon_dims = *dims;
 			}
 
 			// Show all?
@@ -914,12 +931,11 @@ position_rec *PositionUpdate(Lister *lister, short flags)
 
 		// Save position info
 		else
-		{
-			// Clear temp flag and save list
-			if (pos)
-				pos->flags &= ~POSITIONF_TEMP;
 			SavePositions(&GUI->positions.list, GUI->position_name);
-		}
+
+		// The snapshot is the last state now
+		if (!(flags & POSUPF_FORMAT))
+			remove_session_position(lister->cur_buffer->buf_ExpandedPath);
 	}
 
 	// Free icon
@@ -982,20 +998,7 @@ static BOOL position_is_saved(Lister *lister, struct IBox *dims)
 	// Otherwise they are in the position list
 	lock_listlock(&GUI->positions, FALSE);
 
-	{
-		struct List *search = (struct List *)&GUI->positions;
-		struct Node *entry;
-
-		while ((entry = FindNameI(search, lister->cur_buffer->buf_ExpandedPath)))
-		{
-			// Is this a position record? Temporary ones are never written
-			if (entry->ln_Type == PTYPE_POSITION && !(((position_rec *)entry)->flags & POSITIONF_TEMP))
-				break;
-			search = (struct List *)entry;
-		}
-		pos = (position_rec *)entry;
-	}
-
+	pos = find_position(&GUI->positions.list, lister->cur_buffer->buf_ExpandedPath);
 	if (pos && (pos->flags & (POSITIONF_POSITION | POSITIONF_ICON)) == (POSITIONF_POSITION | POSITIONF_ICON))
 		saved = !memcmp(&pos->icon_dims, dims, sizeof(struct IBox));
 
@@ -1143,7 +1146,6 @@ void PositionAutoSave(Lister *lister)
 // Remove position list for a lister
 void PositionRemove(Lister *lister, BOOL save)
 {
-	struct List *search;
 	position_rec *entry;
 
 	// Save?
@@ -1169,18 +1171,10 @@ void PositionRemove(Lister *lister, BOOL save)
 	// Lock list
 	lock_listlock(&GUI->positions, TRUE);
 
-	// Find position in list
-	search = (struct List *)&GUI->positions;
-	while ((entry = (position_rec *)FindNameI(search, lister->cur_buffer->buf_ExpandedPath)))
-	{
-		// Is this a position record?
-		if (entry->node.ln_Type == PTYPE_POSITION)
-			break;
-		search = (struct List *)entry;
-	}
+	remove_session_position(lister->cur_buffer->buf_ExpandedPath);
 
-	// Found?
-	if (entry)
+	// Found in list?
+	if ((entry = find_position(&GUI->positions.list, lister->cur_buffer->buf_ExpandedPath)))
 	{
 		// Clear position flag
 		entry->flags &= ~POSITIONF_POSITION;

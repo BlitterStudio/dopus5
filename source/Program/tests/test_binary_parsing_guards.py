@@ -49,7 +49,7 @@ class ProgramBinaryParsingGuardTests(unittest.TestCase):
         update = slice_between(source, "position_rec *PositionUpdate", "void PositionRemove")
         copy_fn = slice_between(source, "void CopyPositions", "void FreePositions")
 
-        self.assertIn("while ((entry = FindNameI(search, device)))", get_pos)
+        self.assertIn("pos = find_position(&GUI->positions.list, device);", get_pos)
         self.assertRegex(update, r"if \(flags & POSUPF_FAIL\)\s*\{\s*unlock_listlock\(&GUI->positions\);\s*return 0;\s*\}")
         self.assertIn("AllocMemH(memory, (ULONG)size + name_len + 1)", copy_fn)
         self.assertNotIn("size + 256", copy_fn)
