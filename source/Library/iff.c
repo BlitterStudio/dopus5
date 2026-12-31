@@ -771,6 +771,8 @@ APTR LIBFUNC L_IFFFileHandle(REG(a0, IFFHandle *handle))
 
 static long iff_Write(IFFHandle *handle, APTR data, long size)
 {
+	long result;
+
 	// Clipboard?
 	if (handle->iff_ClipReq)
 	{
@@ -778,20 +780,27 @@ static long iff_Write(IFFHandle *handle, APTR data, long size)
 		handle->iff_ClipReq->io_Data = data;
 		handle->iff_ClipReq->io_Length = size;
 		DoIO((struct IORequest *)handle->iff_ClipReq);
-		return (long)handle->iff_ClipReq->io_Actual;
+		result = (long)handle->iff_ClipReq->io_Actual;
 	}
 
 #ifdef USE_ASYNC
 	// Async
 	else if (handle->iff_Async)
-		return WriteAsync(handle->iff_File, data, size);
+		result = WriteAsync(handle->iff_File, data, size);
 
 	// File
 	else
-		return L_WriteBuf(handle->iff_File, (char *)data, size);
+		result = L_WriteBuf(handle->iff_File, (char *)data, size);
 #else
-	return L_WriteBuf(handle->iff_File, (char *)data, size);
+	else
+		result = L_WriteBuf(handle->iff_File, (char *)data, size);
 #endif
+
+	// The file is incomplete, even if the caller does not say so with IFFFailure()
+	if (result != size)
+		handle->iff_Success = 0;
+
+	return result;
 }
 
 static long iff_Read(IFFHandle *handle, APTR data, long size)

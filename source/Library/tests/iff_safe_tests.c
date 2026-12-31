@@ -396,8 +396,8 @@ static int save(char fill, ULONG size)
 	memset(data, fill, sizeof(data));
 	if (!(iff = L_IFFOpen(FILE_NAME, IFF_WRITE | IFF_SAFE, ID_TEST)))
 		return 0;
-	if (!L_IFFWriteChunk(iff, data, ID_DATA, size))
-		L_IFFFailure(iff);
+	/* Like most callers, do not report a failure with IFFFailure() */
+	(void)L_IFFWriteChunk(iff, data, ID_DATA, size);
 	L_IFFClose(iff);
 	return 1;
 }
