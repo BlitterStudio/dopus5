@@ -28,6 +28,24 @@ static long iff_Write(IFFHandle *, APTR, long);
 static long iff_Seek(IFFHandle *, long, long);
 static long iff_Read(IFFHandle *handle, APTR data, long size);
 
+// Give up on a file that could not be opened or started, and delete a partial one.
+// Closing it puts the original of a safe file back
+static void iff_AbortOpen(IFFHandle *handle, char *partial)
+{
+	long error = IoErr();
+
+	if (handle->iff_SafeFile)
+		partial = 0;
+
+	handle->iff_Success = 0;
+	L_IFFClose(handle);
+
+	if (partial)
+		DeleteFile(partial);
+
+	SetIoErr(error);
+}
+
 // Open an IFF file
 IFFHandle *LIBFUNC L_IFFOpen(REG(a0, char *name), REG(d0, unsigned short mode), REG(d1, ULONG form))
 {
@@ -124,15 +142,10 @@ IFFHandle *LIBFUNC L_IFFOpen(REG(a0, char *name), REG(d0, unsigned short mode), 
 				else if ((parent = ParentDir(handle->iff_SafeFile)))
 				{
 					long key;
-					D_S(char, oldname)
 					short a;
 
 					// Rename file
 					key = (long)FindTask(NULL) + (long)parent;
-
-					// Get old filename
-					strcpy(oldname + 1, FilePart(name));
-					oldname[0] = strlen(oldname + 1);
 
 					// Try a maximum of 3 times
 					for (a = 0; a < 3; a++)
@@ -189,7 +202,7 @@ IFFHandle *LIBFUNC L_IFFOpen(REG(a0, char *name), REG(d0, unsigned short mode), 
 		if (!handle->iff_File && !(handle->iff_File = L_OpenBuf(name, mode, 4096)))
 		{
 			// Failed to open file
-			L_IFFClose(handle);
+			iff_AbortOpen(handle, 0);
 			return 0;
 		}
 	}
@@ -211,20 +224,8 @@ IFFHandle *LIBFUNC L_IFFOpen(REG(a0, char *name), REG(d0, unsigned short mode), 
 		// Write form header
 		if ((iff_Write(handle, &foo, sizeof(ULONG) * 3)) != sizeof(ULONG) * 3)
 		{
-			long error;
-
-			// Failed; Remember error
-			error = IoErr();
-
-			// Close up
-			L_IFFClose(handle);
-
-			// Delete partial file
-			if (!clip)
-				DeleteFile(name);
-
-			// Restore error
-			SetIoErr(error);
+			// Failed; delete partial file
+			iff_AbortOpen(handle, clip ? 0 : name);
 			return 0;
 		}
 
@@ -278,6 +279,46 @@ IFFHandle *LIBFUNC L_IFFOpen(REG(a0, char *name), REG(d0, unsigned short mode), 
 	return handle;
 }
 
+// Finish with a safe file: delete the original if the new file is complete, or else put it back
+static void iff_FinishSafeFile(IFFHandle *handle)
+{
+	BPTR parent;
+
+	// Not a safe file?
+	if (!handle->iff_SafeFile)
+		return;
+
+	// Get parent lock
+	parent = ParentDir(handle->iff_SafeFile);
+
+	// Unlock safe file
+	UnLock(handle->iff_SafeFile);
+	handle->iff_SafeFile = 0;
+
+	if (parent)
+	{
+		char buffer[2048];
+
+		// Get name of safe file
+		NameFromLock(parent, buffer, sizeof(buffer));
+		AddPart(buffer, handle->iff_TempName, sizeof(buffer));
+
+		// Successful?
+		if (handle->iff_Success)
+			DeleteFile(buffer);
+
+		// Need to rename back
+		else
+		{
+			DeleteFile(handle->iff_Name);
+			Rename(buffer, handle->iff_Name);
+		}
+
+		// Unlock parent
+		UnLock(parent);
+	}
+}
+
 // Close an IFF file
 void LIBFUNC L_IFFClose(REG(a0, IFFHandle *handle))
 {
@@ -293,14 +334,13 @@ void LIBFUNC L_IFFClose(REG(a0, IFFHandle *handle))
 				// Written any data?
 				if (handle->iff_Size)
 				{
-					// Seek back to start of file
-					iff_Seek(handle, sizeof(ULONG), OFFSET_BEGINNING);
-
-					// Write out size
 #ifdef __AROS__
 					handle->iff_Size = AROS_LONG2BE(handle->iff_Size);
 #endif
-					iff_Write(handle, &handle->iff_Size, sizeof(ULONG));
+					// Seek back to start of file and write out size
+					if (iff_Seek(handle, sizeof(ULONG), OFFSET_BEGINNING) < 0 ||
+						iff_Write(handle, &handle->iff_Size, sizeof(ULONG)) != sizeof(ULONG))
+						handle->iff_Success = 0;
 				}
 			}
 
@@ -336,15 +376,21 @@ void LIBFUNC L_IFFClose(REG(a0, IFFHandle *handle))
 			// A file
 			else
 			{
+				long result;
+
 				// Close file
 #ifdef USE_ASYNC
 				if (handle->iff_Async)
-					CloseAsync(handle->iff_File);
+					result = CloseAsync(handle->iff_File);
 				else
-					L_CloseBuf(handle->iff_File);
+					result = L_CloseBuf(handle->iff_File);
 #else
-				L_CloseBuf(handle->iff_File);
+				result = L_CloseBuf(handle->iff_File);
 #endif
+
+				// Last data not written?
+				if (result < 0)
+					handle->iff_Success = 0;
 
 				// Were we writing?
 				if (handle->iff_Mode == IFF_WRITE)
@@ -353,55 +399,10 @@ void LIBFUNC L_IFFClose(REG(a0, IFFHandle *handle))
 					SetProtection(handle->iff_Name, FIBF_EXECUTE);
 				}
 			}
-
-			// Safe file?
-			if (handle->iff_SafeFile)
-			{
-				BPTR parent;
-
-				// Get parent lock
-				if ((parent = ParentDir(handle->iff_SafeFile)))
-				{
-					// Unlock safe file
-					UnLock(handle->iff_SafeFile);
-
-					// Successful?
-					if (handle->iff_Success)
-					{
-						// Delete safe file
-						char buffer[2048];
-						NameFromLock(parent, buffer, sizeof(buffer));
-						AddPart(buffer, handle->iff_TempName, sizeof(buffer));
-						DeleteFile(buffer);
-					}
-					// Need to rename back
-					else
-					{
-						char buffer[2048];
-						D_S(char, oldname)
-
-						// Delete new file
-						DeleteFile(handle->iff_Name);
-
-						// Get old filename
-						strcpy(oldname + 1, FilePart(handle->iff_Name));
-						oldname[0] = strlen(oldname + 1);
-
-						// Rename file
-						NameFromLock(parent, buffer, sizeof(buffer));
-						AddPart(buffer, handle->iff_TempName, sizeof(buffer));
-						Rename(buffer, handle->iff_Name);
-					}
-
-					// Unlock parent
-					UnLock(parent);
-				}
-
-				// Failed, unlock lock
-				else
-					UnLock(handle->iff_SafeFile);
-			}
 		}
+
+		// Safe file?
+		iff_FinishSafeFile(handle);
 
 		// Close clipboard stuff
 		if (handle->iff_ClipReq)
