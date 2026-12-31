@@ -97,7 +97,6 @@ typedef struct position_record
 #define POSITIONF_ICON (1 << 20)		 // Open in icon mode
 #define POSITIONF_SHOW_ALL (1 << 21)	 // Show All
 #define POSITIONF_ICON_ACTION (1 << 22)	 // Icon action mode
-#define POSITIONF_TEMP (1 << 23)		 // Temporary entry only
 #define POSITIONF_POSITION (1 << 24)	 // Has position info
 #define POSITIONF_NEW_FLAG (1 << 25)
 #define POSITIONF_DUAL (1 << 26)  // Open as dual lister (name mode)

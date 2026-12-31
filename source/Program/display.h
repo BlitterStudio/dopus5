@@ -314,6 +314,8 @@ typedef struct
 	char env_BackgroundPic[4][256];		  // Background pictures
 	UWORD env_BackgroundFlags[4];		  // Background flags
 	ULONG env_BackgroundBorderColour[4];  // Border colour
+
+	struct List session_positions;	// How directories were last shown, never saved (locked by positions)
 } GUI_Glue;
 
 #ifndef __amigaos3__

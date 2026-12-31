@@ -1,3 +1,13 @@
+[dopus5 next] Keep snapshots as you made them
+Program change; version bump deferred.
+
+- Opening and closing a Lister no longer changes the snapshot of a drawer
+  or disk without an icon. The last position and view mode replaced the
+  snapshot in memory, and the next snapshot of any drawer saved that to
+  disk. Opus still opens a drawer as you last had it until you quit.
+- "Always use Snapshot position" works at once when you turn it on. It
+  used positions from before until the next start.
+
 [dopus5 next] Use snapshots of drawers and disks without an icon
 Program change; version bump deferred.
 

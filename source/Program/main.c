@@ -664,6 +664,7 @@ void startup_init_gui()
 	InitListLock(&GUI->notify_process_list, 0);
 	InitListLock(&GUI->function_traps, 0);
 	InitListLock(&GUI->positions, 0);
+	NewList(&GUI->session_positions);
 	InitListLock(&GUI->rexx_readers, 0);
 	InitListLock(&GUI->function_list, 0);
 	InitListLock(&GUI->rexx_apps, 0);
