@@ -2451,10 +2451,23 @@ BOOL lister_dual_store(Lister *lister, Cfg_Lister *cfg)
 	lister_dual_get_format(lister, active, &cfg->lister.format);
 	lister_dual_get_format(lister, other, &cfg->dual_format);
 
-	// The device list flag may belong to the other panel
+	// LISTERF_DEVICE_LIST does not say which panel shows the list, so take the
+	// type of list from the buffer
 	buffer = lister_dual_side_buffer(lister, active);
-	if (buffer != lister->special_buffer)
-		cfg->lister.flags &= ~DLSTF_DEVICE_LIST;
+	cfg->lister.flags &= ~(DLSTF_DEVICE_LIST | DLSTF_DEV_FULL | DLSTF_DEV_BRIEF | DLSTF_CACHE_LIST);
+	if (buffer == lister->special_buffer)
+	{
+		if (buffer->more_flags & DWF_CACHE_LIST)
+			cfg->lister.flags |= DLSTF_CACHE_LIST;
+		else if (buffer->more_flags & DWF_DEVICE_LIST)
+		{
+			cfg->lister.flags |= DLSTF_DEVICE_LIST;
+			if (buffer->more_flags & DWF_DEV_FULL)
+				cfg->lister.flags |= DLSTF_DEV_FULL;
+			else if (buffer->more_flags & DWF_DEV_BRIEF)
+				cfg->lister.flags |= DLSTF_DEV_BRIEF;
+		}
+	}
 	stccpy(path[active], buffer->buf_Path, sizeof(path[active]));
 
 	// Lists, FTP sites and archives open in the active panel only; for a
