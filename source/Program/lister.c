@@ -323,9 +323,6 @@ void listers_update(BOOL close, BOOL reopen)
 			lister->toolbar = lister->toolbar_alloc;
 		else
 			lister->toolbar = GUI->toolbar;
-
-		// Build tool menu
-		lister_build_menu(lister);
 	}
 
 	// Unlock lister list
