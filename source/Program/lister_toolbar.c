@@ -794,20 +794,6 @@ void lister_new_toolbar(Lister *lister, char *name, ToolBarInfo *bank)
 	}
 }
 
-// Build lister tool menu
-void lister_build_menu(Lister *lister)
-{
-	// Get menu lock
-	GetSemaphore(&GUI->lister_menu_lock, SEMF_SHARED, 0);
-
-	// Build list
-	PopUpFreeHandle(lister->lister_tool_menu);
-	lister->lister_tool_menu = popup_from_bank(GUI->lister_menu, 0);
-
-	// Release menu lock
-	FreeSemaphore(&GUI->lister_menu_lock);
-}
-
 // Edit lister toolbar
 void lister_toolbar_edit(short which)
 {
