@@ -2,8 +2,7 @@
 Program and Configopus change; version bump deferred.
 
 - Hiding the icon of a drive with Shift and the right mouse button no
-  longer saves memory that does not belong to the entry. On AROS a long
-  device name could overwrite the stack when the environment was saved.
+  longer saves memory that does not belong to the entry.
 - Create Shortcut puts the shortcut into the desktop folder that is set in
   the environment. It always used DOpus5:Desktop, so it did not appear
   with another folder.
