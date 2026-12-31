@@ -142,6 +142,7 @@ BOOL group_dereference(BPTR lock, char *name, char *path, Point *position, ULONG
 {
 	BPTR old = 0;
 	APTR file;
+	char id[4] = "";
 	ULONG data;
 	BOOL ok = 0;
 	char *buffer;
@@ -158,11 +159,10 @@ BOOL group_dereference(BPTR lock, char *name, char *path, Point *position, ULONG
 	if ((file = OpenBuf(name, MODE_OLDFILE, 512)))
 	{
 		// Read header
-		data = 0;
-		ReadBuf(file, (char *)&data, sizeof(data));
+		ReadBuf(file, id, sizeof(id));
 
 		// Valid group object?
-		if (data == MAKE_ID('G', 'R', 'P', '\0'))
+		if (!memcmp(id, "GRP\0", sizeof(id)))
 		{
 			short len, pos;
 
@@ -198,9 +198,13 @@ BOOL group_dereference(BPTR lock, char *name, char *path, Point *position, ULONG
 				if (path)
 					strcpy(path, buffer);
 
-				// Get position
+				// Get position, as group_write_data() packs it
 				if (position && len > pos + 4)
-					CopyMem((char *)buffer + pos + 1, (char *)position, sizeof(Point));
+				{
+					CopyMem((char *)buffer + pos + 1, (char *)&data, sizeof(data));
+					position->x = data >> 16;
+					position->y = data & 0xffff;
+				}
 
 				// Get flags
 				if (flags && len > pos + 8)
@@ -224,31 +228,55 @@ BOOL group_dereference(BPTR lock, char *name, char *path, Point *position, ULONG
 	return ok;
 }
 
-// Write group data file
-BOOL group_write_data(char *name, char *path, short x, short y, ULONG flags)
+// Write a whole group data file; nothing is left of one that failed (disk full)
+static BOOL group_write_file(char *name, char *path, ULONG *data)
 {
 	APTR file;
-	ULONG data[2];
+	long size = 4 + strlen(path) + 1 + sizeof(ULONG) * 2;
 
-	// Create file
 	if (!(file = OpenBuf(name, MODE_NEWFILE, 384)))
 		return 0;
 
-	// Write pointer info
+	// Write pointer info, position and flags
 	WriteBuf(file, "GRP\0", 4);
 	WriteBuf(file, path, -1);
 	WriteBuf(file, "\n", 1);
-
-	// Store position and flags
-	data[0] = (x << 16) | y;
-	data[1] = flags;
-
-	// Write data
 	WriteBuf(file, (char *)data, sizeof(ULONG) * 2);
 
-	// Close file
-	CloseBuf(file);
-	return 1;
+	// All of it is still in the buffer
+	if (CloseBuf(file) == size)
+		return 1;
+
+	DeleteFile(name);
+	return 0;
+}
+
+// Write group data file. The new one gets the place of an existing one when it is
+// complete, as the shortcut must not be lost with it
+BOOL group_write_data(char *name, char *path, short x, short y, ULONG flags)
+{
+	char temp[256 + 16];
+	ULONG data[2];
+
+	// Store position and flags
+	data[0] = ((ULONG)(UWORD)x << 16) | (UWORD)y;
+	data[1] = flags;
+
+	stccpy(temp, name, 256);
+	lsprintf(FilePart(temp), "safe%lx", (ULONG)(IPTR)FindTask(0));
+	if (!group_write_file(temp, path, data))
+		return 0;
+
+	if (Rename(temp, name))
+		return 1;
+
+	// Rename() may not replace a file
+	if (!DeleteFile(name))
+	{
+		DeleteFile(temp);
+		return 0;
+	}
+	return Rename(temp, name) != 0;
 }
 
 // Snapshot position in group
