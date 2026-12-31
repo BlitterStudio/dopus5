@@ -823,6 +823,42 @@ char *sufcmp(char *name, char *suffix)
 	return 0;
 }
 
+// Libraries a module does not open without, other than those Opus needs to start
+// (keep in step with initBase() and UserLibInit() of the modules)
+static const struct
+{
+	const char *module;
+	const char *library;
+	short version;
+} module_libs[] = {
+	{"diskinfo.module", "mathieeesingbas.library", 37},
+	{"diskinfo.module", "mathieeesingtrans.library", 37},
+	{"diskinfo.module", "mathieeedoubbas.library", 37},
+	{"diskinfo.module", "mathieeedoubtrans.library", 37},
+#ifdef __MORPHOS__
+	{"icon.module", "cybergraphics.library", 51},
+#endif
+	{"xadopus.module", "xadmaster.library", 7},
+};
+
+// A module did not open. Return the library it could not open, or the module
+static char *module_failed_name(char *name)
+{
+	struct Library *lib;
+	short a;
+
+	for (a = 0; a < (short)(sizeof(module_libs) / sizeof(module_libs[0])); a++)
+	{
+		if (stricmp(name, module_libs[a].module) != 0)
+			continue;
+		if (!(lib = OpenLibrary((char *)module_libs[a].library, module_libs[a].version)))
+			return (char *)module_libs[a].library;
+		CloseLibrary(lib);
+	}
+
+	return name;
+}
+
 // Open a module
 struct Library *OpenModule(char *name)
 {
@@ -878,7 +914,7 @@ struct Library *OpenModule(char *name)
 	if (!lib)
 	{
 		// Show error
-		error_request(GUI->window, 1, GetString(&locale, MSG_OPENING), -1, name, 0);
+		error_request(GUI->window, 1, GetString(&locale, MSG_OPENING), -1, module_failed_name(name), 0);
 	}
 
 	return lib;
