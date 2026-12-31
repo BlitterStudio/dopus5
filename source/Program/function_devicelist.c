@@ -91,7 +91,7 @@ DOPUS_FUNC(function_devicelist)
 	char device_name[80];
 	struct List list[3];
 	struct Node *node;
-	DirBuffer *custom = 0;
+	DirBuffer *custom = 0, *special;
 
 	// New lister?
 	if (instruction->funcargs && instruction->funcargs->FA_Arguments[ARG_NEW] &&
@@ -152,6 +152,9 @@ DOPUS_FUNC(function_devicelist)
 					(struct MsgPort *)-1);
 	}
 
+	// Not cur_buffer: a click may show the other panel of a dual lister meanwhile
+	special = lister->special_buffer;
+
 	// Does lister have a handler?
 	if (*lister->old_buffer->buf_CustomHandler)
 		custom = lister->old_buffer;
@@ -160,8 +163,8 @@ DOPUS_FUNC(function_devicelist)
 	lister->flags |= LISTERF_DEVICE_LIST;
 
 	// Clear flag
-	lister->cur_buffer->flags &= ~DWF_VALID;
-	lister->cur_buffer->more_flags &= ~(DWF_DEVICE_LIST | DWF_DEV_FULL | DWF_DEV_BRIEF | DWF_CACHE_LIST);
+	special->flags &= ~DWF_VALID;
+	special->more_flags &= ~(DWF_DEVICE_LIST | DWF_DEV_FULL | DWF_DEV_BRIEF | DWF_CACHE_LIST);
 
 	// Buffer list?
 	if (command->function == FUNC_BUFFERLIST)
@@ -170,7 +173,7 @@ DOPUS_FUNC(function_devicelist)
 		Att_List *list;
 
 		// Mark as a cache list
-		lister->cur_buffer->more_flags |= DWF_CACHE_LIST;
+		special->more_flags |= DWF_CACHE_LIST;
 
 		// Create temporary list
 		if ((list = Att_NewList(0)))
@@ -224,8 +227,9 @@ DOPUS_FUNC(function_devicelist)
 			for (node = (Att_Node *)list->list.lh_Head; node->node.ln_Succ; node = (Att_Node *)node->node.ln_Succ)
 			{
 				// Add entry
-				if ((entry = add_file_entry(lister->cur_buffer,
-											create_file_entry(lister->cur_buffer,
+				buffer_lock(special, TRUE);
+				if ((entry = add_file_entry(special,
+											create_file_entry(special,
 															  0,
 															  FilePart(node->node.ln_Name),
 															  -1,
@@ -242,6 +246,7 @@ DOPUS_FUNC(function_devicelist)
 					// set userdata to point to buffer
 					entry->de_UserData = (IPTR)node->data;
 				}
+				buffer_unlock(special);
 			}
 
 			// Free temporary list
@@ -261,7 +266,7 @@ DOPUS_FUNC(function_devicelist)
 		short num;
 
 		// Mark as a device list
-		lister->cur_buffer->more_flags |= DWF_DEVICE_LIST;
+		special->more_flags |= DWF_DEVICE_LIST;
 
 		// Which sort of device-list?
 		if (instruction->funcargs)
@@ -270,14 +275,14 @@ DOPUS_FUNC(function_devicelist)
 			if (instruction->funcargs->FA_Arguments[ARG_FULL])
 			{
 				full = 1;
-				lister->cur_buffer->more_flags |= DWF_DEV_FULL;
+				special->more_flags |= DWF_DEV_FULL;
 			}
 
 			// Brief?
 			else if (instruction->funcargs->FA_Arguments[ARG_BRIEF])
 			{
 				brief = 1;
-				lister->cur_buffer->more_flags |= DWF_DEV_BRIEF;
+				special->more_flags |= DWF_DEV_BRIEF;
 			}
 		}
 
@@ -729,11 +734,12 @@ DOPUS_FUNC(function_devicelist)
 					}
 				}
 
-				// Create an entry for this node
+				// Create an entry for this node; the lister may read its list meanwhile
+				buffer_lock(special, TRUE);
 				last_entry = add_file_entry(
-					lister->cur_buffer,
+					special,
 					create_file_entry(
-						lister->cur_buffer,
+						special,
 						0,
 						(char *)(node + 1),
 						(node->ln_Type == DLT_DIRECTORY || node->ln_Type == 255) ? DLT_DIRECTORY : DLT_DEVICE,
@@ -746,10 +752,11 @@ DOPUS_FUNC(function_devicelist)
 						0,
 						0),
 					(node->ln_Type == 255 && last_entry) ? last_entry : add_after);
+				buffer_unlock(special);
 			}
 
 			// Find entry at the end of the list
-			add_after = (DirEntry *)lister->cur_buffer->entry_list.mlh_TailPred;
+			add_after = (DirEntry *)special->entry_list.mlh_TailPred;
 			if (!add_after->de_Node.dn_Pred)
 				add_after = 0;
 		}

@@ -8,6 +8,30 @@ Program change; version bump deferred.
   complete.
 - An icon that lies above the top of the group window keeps its position.
 
+[dopus5 next] Listers and functions share directory buffers safely
+Program change; version bump deferred.
+
+- The device list and the cache list no longer appear in the other panel
+  of a Dual Lister if you click that panel while Opus reads them.
+- A Lister that redraws or scrolls while Opus adds devices no longer reads
+  entries that are only half there.
+
+[dopus5 next] Listers no longer block each other
+Program change; version bump deferred.
+
+- Reading a directory again right after another function no longer stops
+  the Lister for good. The function waited for the Lister, and the Lister
+  waited for the function.
+- Closing the Opus window no longer blocks if a function updates icons at
+  the same moment.
+
+[dopus5 next] The Lister menu stays valid while it is open
+Program change; version bump deferred.
+
+- Use in the Environment editor no longer frees the Lister menu that is
+  open at that moment. The menu could then do nothing or use freed memory.
+- Closing the active Lister no longer leaves Opus with a pointer to it.
+
 [dopus5 next] Keep the old file when saving snapshots or FTP settings fails
 Library change; version bump deferred.
 
