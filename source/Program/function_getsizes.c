@@ -23,12 +23,81 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopus.h"
 
+// Steps of the progress bar for each selected entry: a directory moves the
+// bar through its steps as the entries directly inside it are done
+#define GETSIZES_STEPS 100
+
+struct getsizes_progress
+{
+	ULONG base;		// Steps of the entries that are done
+	ULONG shown;	// Steps that the bar shows
+	ULONG entries;	// Entries directly inside the directory being scanned
+	ULONG done;		// How many of them are done
+};
+
+// Number of entries directly inside a directory
+static ULONG getsizes_count_entries(FunctionHandle *handle, FunctionEntry *entry)
+{
+	FileInfoBlock64 *fib = (FileInfoBlock64 *)handle->s_info;
+	BPTR lock;
+	ULONG count = 0;
+
+	function_build_source(handle, entry, handle->work_buffer);
+	if ((lock = Lock(handle->work_buffer, ACCESS_READ)))
+	{
+		if (ExamineLock64(lock, fib) && fib->fib_DirEntryType > 0)
+			while (ExamineNext64(lock, fib))
+				++count;
+		UnLock(lock);
+	}
+	return count;
+}
+
+// Show that a selected directory is next; scan is set if it will be entered
+static void getsizes_start_dir(FunctionHandle *handle,
+							   FunctionEntry *entry,
+							   struct getsizes_progress *progress,
+							   short count,
+							   BOOL scan)
+{
+	// The entries before this one are done
+	progress->base = (ULONG)(count - 1) * GETSIZES_STEPS;
+	progress->shown = progress->base;
+	function_progress_update(handle, entry, progress->shown);
+
+	progress->done = 0;
+	progress->entries = (scan) ? getsizes_count_entries(handle, entry) : 0;
+}
+
+// Move the bar when an entry directly inside the directory being scanned is done
+static void getsizes_entry_done(FunctionHandle *handle, FunctionEntry *entry, struct getsizes_progress *progress)
+{
+	ULONG step;
+
+	if (progress->entries == 0 || !(entry->flags & FUNCENTF_RECURSE) || handle->recurse_depth != 1 ||
+		(entry->type >= 0 && !(entry->flags & FUNCENTF_EXITED)))
+		return;
+
+	// The bar reaches the end of the directory's steps only when it is done
+	step = ++progress->done * GETSIZES_STEPS / progress->entries;
+	if (step >= GETSIZES_STEPS)
+		step = GETSIZES_STEPS - 1;
+
+	// Update progress indicator when the bar moves
+	if (progress->base + step != progress->shown)
+	{
+		progress->shown = progress->base + step;
+		function_progress_update(handle, entry, progress->shown);
+	}
+}
+
 // GETSIZES, CHECKFIT, CLEARSIZES
 DOPUS_FUNC(function_getsizes)
 {
 	FunctionEntry *entry;
 	PathNode *path;
 	short ret = 1, count = 1;
+	struct getsizes_progress progress = {0};
 #ifdef USE_64BIT
 	UQUAD total_blocks, dest_blocks;
 #else
@@ -78,8 +147,10 @@ DOPUS_FUNC(function_getsizes)
 
 	// Display progress requester
 	if (clear < 2)
-		function_progress_on(
-			handle, GetString(&locale, MSG_SCANNING_DIRECTORIES), handle->entry_count, PWF_FILENAME | PWF_GRAPH);
+		function_progress_on(handle,
+							 GetString(&locale, MSG_SCANNING_DIRECTORIES),
+							 handle->entry_count * GETSIZES_STEPS,
+							 PWF_FILENAME | PWF_GRAPH);
 
 	// If check fit, allocate requester text
 	if (command->function == FUNC_CHECKFIT && (req_text = AllocVec(2048, 0)))
@@ -213,9 +284,6 @@ DOPUS_FUNC(function_getsizes)
 					// Not clear sizes command?
 					if (clear < 2)
 					{
-						// Update progress indicator
-						function_progress_update(handle, entry, count);
-
 						// Ok to enter
 						file_ok = 1;
 
@@ -231,6 +299,9 @@ DOPUS_FUNC(function_getsizes)
 								file_ok = 0;
 							}
 						}
+
+						// Update progress indicator
+						getsizes_start_dir(handle, entry, &progress, count, file_ok);
 					}
 				}
 
@@ -273,6 +344,9 @@ DOPUS_FUNC(function_getsizes)
 					}
 				}
 			}
+
+			// Update progress indicator inside a directory
+			getsizes_entry_done(handle, entry, &progress);
 
 			// Get next entry
 			count += function_end_entry(handle, entry, file_ok);
