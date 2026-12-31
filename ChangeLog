@@ -1,3 +1,10 @@
+[dopus5 next] The Lister menu stays valid while it is open
+Program change; version bump deferred.
+
+- Use in the Environment editor no longer frees the Lister menu that is
+  open at that moment. The menu could then do nothing or use freed memory.
+- Closing the active Lister no longer leaves Opus with a pointer to it.
+
 [dopus5 next] Keep the old file when saving snapshots or FTP settings fails
 Library change; version bump deferred.
 
