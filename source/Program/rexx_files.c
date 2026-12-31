@@ -640,15 +640,16 @@ short rexx_lister_select_file(Lister *lister, char *args, char *result)
 // Reload a file in a lister
 short rexx_lister_reload_file(Lister *lister, char *args)
 {
-	char name[40];
+	char name[256];
 	BPTR lock, cd;
 	D_S(struct FileInfoBlock, fib)
 	DirEntry *entry, *old;
 	DirBuffer *buf = lister->cur_buffer;
 	BOOL update = 0;
 
-	// Get name
-	rexx_parse_word(&args, name, 40);
+	// Get name. An empty one would lock the lister's own directory
+	if (!rexx_parse_word(&args, name, sizeof(name)))
+		return RXERR_INVALID_FILE;
 
 	// Update?
 	if (rexx_match_keyword(&args, update_key, 0) == 0)

@@ -427,7 +427,7 @@ int LIBFUNC L_Module_Entry(REG(a0, char *argstring),
 				if (!strchr(arg1, '/') && !strchr(arg1, ':'))
 				{
 					themes_copy_str(dest, sizeof(dest), "D5THEMES:");
-					themes_append_str(dest, sizeof(dest), (char *)args->FA_Arguments[0]);
+					themes_append_str(dest, sizeof(dest), arg1);
 				}
 				else
 					themes_copy_str(dest, sizeof(dest), arg1);

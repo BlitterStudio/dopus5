@@ -1906,6 +1906,7 @@ int list(struct ftp_info *info,
 	int reply;			// FTP reply
 	int updateret = 1;	// Return value from update function
 	BOOL allow_complete_reply;
+	BOOL retry_passive;
 	struct ftp_tls_session data_tls;
 
 #ifdef QUOTE_HACK
@@ -1927,16 +1928,22 @@ int list(struct ftp_info *info,
 	ftp_tls_session_init(&data_tls);
 	allow_complete_reply = FALSE;
 
-// Establish data connection
+	// Establish data connection
+	do
+	{
 #ifdef QUOTE_HACK
-	if (path && *path && GetVar("DOpus/ftp_quotes", &env, 1, 0) != -1)
-		ds = dataconna(info, &data_tls, 0, allow_complete_reply, "%s \"%s\"", cmd, path);
-	else
+		if (path && *path && GetVar("DOpus/ftp_quotes", &env, 1, 0) != -1)
+			ds = dataconna(info, &data_tls, 0, allow_complete_reply, "%s \"%s\"", cmd, path);
+		else
 #endif
-		if (path && *path)
-		ds = dataconna(info, &data_tls, 0, allow_complete_reply, "%s %s", cmd, path);
-	else
-		ds = dataconna(info, &data_tls, 0, allow_complete_reply, "%s", cmd);
+			if (path && *path)
+			ds = dataconna(info, &data_tls, 0, allow_complete_reply, "%s %s", cmd, path);
+		else
+			ds = dataconna(info, &data_tls, 0, allow_complete_reply, "%s", cmd);
+
+		// This sets FTP_NO_PORT, so there is only one retry
+		retry_passive = ds < 0 && ftp_switch_to_passive(info);
+	} while (retry_passive);
 
 	if (ds >= 0)
 	{
@@ -1979,6 +1986,9 @@ int list(struct ftp_info *info,
 	{
 		if (ds == -2)
 			retval = -2;
+
+		if (ds == -2 || ds == -3)
+			stccpy(info->fi_serverr, info->fi_iobuf, IOBUFSIZE + 1);
 	}
 
 	ftp_tls_session_cleanup(&data_tls);

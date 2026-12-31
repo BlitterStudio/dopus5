@@ -842,10 +842,20 @@ IPC_EntryCode(misc_proc)
 			args = req->args;
 
 			// Allocate buffer
-			if ((buf = AllocVec((len = (strlen(args) + 1)) + 1, MEMF_CLEAR)))
+			if ((buf = AllocVec((len = (strlen(args) + 1)) * 3, MEMF_CLEAR)))
 			{
+				char *text = buf + len * 2, *ptr = buf;
+
 				// Get text for requester
-				rexx_parse_word(&args, buf, len);
+				rexx_parse_word(&args, text, len);
+
+				// SimpleRequest() takes a format string, so double any '%'
+				while (*text)
+				{
+					if (*text == '%')
+						*ptr++ = '%';
+					*ptr++ = *text++;
+				}
 
 				// Skip whitespaces
 				rexx_skip_space(&args);

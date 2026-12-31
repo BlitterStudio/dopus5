@@ -576,6 +576,7 @@ long rexx_set_appicon(char *str, struct RexxMsg *msg)
 			// Set/clear busy flag
 			ChangeAppIcon(
 				app->app_thing, 0, 0, 0, (busy) ? CAIF_BUSY | CAIF_GHOST | CAIF_SET : CAIF_UNBUSY | CAIF_GHOST);
+			ret = 0;
 		}
 	}
 
