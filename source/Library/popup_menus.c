@@ -805,10 +805,32 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 	}
 }
 
+// Is the parent window or one of the menus still the active window? A click in
+// a menu makes that menu active; any other window is one the user went to
+static BOOL popup_keeps_input(PopUpData *data)
+{
+	struct Window *active;
+	ULONG lock;
+	short a;
+
+	lock = LockIBase(0);
+	active = ((struct IntuitionBase *)IntuitionBase)->ActiveWindow;
+	UnlockIBase(lock);
+
+	for (a = 0; active && a < MENU_DEPTH; a++)
+	{
+		if (data->menu_list[a].window == active)
+			return TRUE;
+	}
+
+	return active == data->parent_window;
+}
+
 // Cleanup popup menus
 void popup_cleanup(PopUpData *data)
 {
 	short a, b = 0;
+	BOOL reactivate = data->was_active && popup_keeps_input(data);
 
 	// Free DrawInfo
 	if (data->drawinfo)
@@ -874,7 +896,7 @@ void popup_cleanup(PopUpData *data)
 	}
 
 	// If parent window was active, reactivate it
-	if (b && data->was_active)
+	if (b && reactivate)
 		ActivateWindow(data->parent_window);
 
 	// Free data

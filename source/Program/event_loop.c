@@ -1056,6 +1056,42 @@ void event_loop()
 	quit(1);
 }
 
+// Open a new lister
+static void menu_new_lister(BOOL dual)
+{
+	Lister *lister;
+	ULONG flags;
+
+	// Create new lister
+	if ((lister = lister_new(0)))
+	{
+		flags = (environment->env->lister_options & LISTEROPTF_DEVICES) ? 0 : LISTERF_DEVICES;
+		if (dual || environment->env->lister_options & LISTEROPTF_DUAL_DEFAULT)
+			flags |= LISTERF_DUAL;
+
+		IPC_Command(lister->ipc, LISTER_OPEN, flags, GUI->screen_pointer, 0, 0);
+	}
+}
+
+// Dual lister from the menu of the screen: the active lister, else the source
+// lister, toggles its dual mode; without a lister a new one opens in dual mode
+static void menu_dual_lister(void)
+{
+	Lister *lister;
+
+	// A dual lister keeps the source in one of its panels, which
+	// lister_source() leaves out: then the dual lister itself
+	lock_listlock(&GUI->lister_list, FALSE);
+	if (!(lister = GUI->current_lister) && !(lister = lister_source()))
+		lister = lister_dual_default();
+	if (lister)
+		IPC_Command(lister->ipc, LISTER_DUAL, LISTER_DUAL_TOGGLE, 0, 0, 0);
+	unlock_listlock(&GUI->lister_list);
+
+	if (!lister)
+		menu_new_lister(TRUE);
+}
+
 // Process menu events
 BOOL menu_process_event(IPTR id, struct MenuItem *item, struct Window *window)
 {
@@ -1181,26 +1217,14 @@ BOOL menu_process_event(IPTR id, struct MenuItem *item, struct Window *window)
 	break;
 
 	// New lister
-	case MENU_NEW_LISTER: {
-		Lister *lister;
-		ULONG flags;
+	case MENU_NEW_LISTER:
+		menu_new_lister(FALSE);
+		break;
 
-		// Create new lister
-		if ((lister = lister_new(0)))
-		{
-			flags = (environment->env->lister_options & LISTEROPTF_DEVICES) ? 0 : LISTERF_DEVICES;
-			if (environment->env->lister_options & LISTEROPTF_DUAL_DEFAULT)
-				flags |= LISTERF_DUAL;
-
-			IPC_Command(lister->ipc,
-						LISTER_OPEN,
-						flags,
-						GUI->screen_pointer,
-						0,
-						0);
-		}
-	}
-	break;
+	// Dual lister
+	case MENU_LISTER_DUAL:
+		menu_dual_lister();
+		break;
 
 	// Unlock all listers
 	case MENU_LISTER_UNLOCK_ALL:
