@@ -447,8 +447,8 @@ DOPUS_FUNC(function_change)
 					struct FileInfoBlock fib;
 					FileChange *filechange;
 
-					// Fill out dummy fileinfoblock
-					strcpy(fib.fib_FileName, entry->name);
+					// Fill out dummy fileinfoblock; a longer name is cut
+					stccpy(fib.fib_FileName, entry->name, sizeof(fib.fib_FileName));
 					if (comment)
 						strcpy(fib.fib_Comment, comment);
 					else
