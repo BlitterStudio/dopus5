@@ -1,3 +1,10 @@
+[dopus5 next] Fix a crash of the XADopus error requester
+xadopus.module change; version bump deferred.
+
+- Opening an archive that XAD cannot read could crash instead of showing
+  the error. The requester used a screen pointer that was never set. The
+  same goes for the password requester of an encrypted archive.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
