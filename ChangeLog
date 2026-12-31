@@ -1,3 +1,11 @@
+[dopus5 next] Use snapshots in icons when opening from a list
+Program change; version bump deferred.
+
+- Shift+double-click on a drawer in a name-mode Lister, Open Parent and
+  "MakeDir NEW" use the position, size and Dual Lister mode that
+  "Snapshot Lister" stored in the icon of the drawer. They ignored it. A
+  drawer whose icon shows icons still opens as it did.
+
 [dopus5 next] Snapshot remembers Dual Lister mode
 Program change; version bump deferred.
 
