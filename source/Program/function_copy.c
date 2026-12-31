@@ -1625,10 +1625,9 @@ int function_copy_file(struct FileInfoBlock *s_info,
 				close_ok = Close(out_file);
 
 			// Treat a failed Close() (e.g. flush error on full disk) as a copy failure
-			if (!close_ok)
+			if (!close_ok && ret_code == COPY_OK)
 			{
-				if (!*err_code)
-					*err_code = IoErr();
+				*err_code = IoErr();
 				ret_code = COPY_FAILED;
 			}
 

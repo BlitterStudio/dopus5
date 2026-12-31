@@ -1,3 +1,13 @@
+[dopus5 next] Scripts and copies on a full disk
+Program change; version bump deferred.
+
+- A function that runs commands through a script stops if a line of the
+  script could not be written. The script ran without the missing lines,
+  and part of the selected files was left out without a message.
+- Aborting a copy no longer asks about an error if the file cannot be
+  closed either. If only closing the file fails, the message gives that
+  reason.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
