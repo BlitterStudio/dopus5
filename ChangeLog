@@ -1,3 +1,22 @@
+[dopus5 next] FTP and ARexx no longer stop Opus
+Program change; version bump deferred.
+
+- Opus no longer hangs when it quits, or when a Lister closes, while an
+  FTP site or an ARexx script sends a command to that Lister.
+- An FTP site or an ARexx script that uses a Dual Lister always works on
+  the active panel. While Opus redrew the other panel, a command could
+  change that panel instead, and the Lister could stop responding.
+
+[dopus5 next] FTP sites and archives in Dual Listers and saved layouts
+Program change; version bump deferred.
+
+- A Lister that shows an FTP site or an archive opens empty from a saved
+  layout. It showed a DOS error, because Opus looked for a disk or drawer
+  of that name.
+- Connecting to an FTP site right after Dual Lister was turned on, while
+  both panels show the same directory, no longer changes the other panel.
+  Opus sent the commands of that panel to the FTP site as well.
+
 [dopus5 next] Keep snapshots as you made them
 Program change; version bump deferred.
 

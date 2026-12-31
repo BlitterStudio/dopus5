@@ -507,7 +507,7 @@ IPC_EntryCode(lister_code)
 		// Commands
 		if (!lister->down_gadget)
 		{
-			while ((lmsg = (IPCMessage *)GetMsg(lister->ipc->command_port)) && !quit_flag)
+			while (!quit_flag && (lmsg = (IPCMessage *)GetMsg(lister->ipc->command_port)))
 			{
 				IPTR flags;
 				APTR data;
@@ -1838,6 +1838,31 @@ IPC_EntryCode(lister_code)
 	lister_cleanup(lister, 1);
 }
 
+// Take the lister list to leave it. ARexx commands hold the list while they wait for a
+// lister to answer, so answer what is queued until the list is free.
+static void lister_lock_list_closing(Lister *lister)
+{
+	IPCMessage *msg;
+
+	while (1)
+	{
+		while ((msg = (IPCMessage *)GetMsg(lister->ipc->command_port)))
+		{
+			// The ARexx command passed on with this is ours to reply
+			if (msg->command == LISTER_WAIT_BUSY && msg->flags)
+				ReplyMsg((struct Message *)msg->flags);
+
+			// Not waiting; the ARexx process replies its command itself
+			msg->command = (msg->command == LISTER_WAIT) ? 0 : IPC_ABORT;
+			IPC_Reply(msg);
+		}
+
+		if (AttemptSemaphore(&GUI->lister_list.lock))
+			return;
+		Delay(1);
+	}
+}
+
 // Cleanup a lister
 void lister_cleanup(Lister *lister, BOOL bye)
 {
@@ -1852,7 +1877,11 @@ void lister_cleanup(Lister *lister, BOOL bye)
 
 	// Send goodbye message?
 	if (bye)
+	{
+		lister_lock_list_closing(lister);
 		IPC_Goodbye(lister->ipc, &main_ipc, WINDOW_LISTER);
+		ReleaseSemaphore(&GUI->lister_list.lock);
+	}
 
 	// Is lister iconified?
 	if (lister->appicon)

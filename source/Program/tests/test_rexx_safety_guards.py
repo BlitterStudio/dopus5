@@ -53,12 +53,12 @@ class RexxCriticalSafetyTests(unittest.TestCase):
 
     def test_lister_set_path_uses_bounded_stccpy(self):
         source = read_source("rexx_lister.c")
-        self.assertIn("stccpy(lister->cur_buffer->buf_Path, args, sizeof(lister->cur_buffer->buf_Path));", source)
+        self.assertIn("stccpy(dirbuf->buf_Path, args, sizeof(dirbuf->buf_Path));", source)
         self.assertIn(
-            "stccpy(lister->cur_buffer->buf_ExpandedPath, args, sizeof(lister->cur_buffer->buf_ExpandedPath));",
+            "stccpy(dirbuf->buf_ExpandedPath, args, sizeof(dirbuf->buf_ExpandedPath));",
             source,
         )
-        self.assertIn("stccpy(lister->cur_buffer->buf_ObjectName, FilePart(args), 256);", source)
+        self.assertIn("stccpy(dirbuf->buf_ObjectName, FilePart(args), 256);", source)
         self.assertNotIn("strcpy(lister->cur_buffer->buf_Path, args);", source)
         self.assertNotIn("strcpy(lister->cur_buffer->buf_ExpandedPath, args);", source)
         self.assertNotIn("strcpy(lister->cur_buffer->buf_ObjectName, FilePart(args));", source)
@@ -72,7 +72,7 @@ class RexxCriticalSafetyTests(unittest.TestCase):
         self.assertIn("if (dest_lister == lister)\n\t\t\t\tbreak;", block)
         self.assertIn("copy_reply->mp_Node.ln_Pri = PORT_ASYNC_MAGIC;", block)
         self.assertIn(
-            "IPC_Command(dest_lister->ipc, LISTER_COPY_BUFFER, 0, lister->cur_buffer, 0, copy_reply)",
+            "IPC_Command(dest_lister->ipc, LISTER_COPY_BUFFER, 0, dirbuf, 0, copy_reply)",
             block,
         )
         self.assertIn("unlock_listlock(&GUI->lister_list);", block)
@@ -80,7 +80,7 @@ class RexxCriticalSafetyTests(unittest.TestCase):
         self.assertLess(block.index("unlock_listlock(&GUI->lister_list);"), block.index("WaitPort(copy_reply);"))
         self.assertIn("if (reply_msg->command == IPC_ABORT)", block)
         self.assertNotIn("REPLY_NO_PORT", block)
-        self.assertNotIn("buffer_lock(lister->cur_buffer, FALSE);", block)
+        self.assertNotIn("buffer_lock(dirbuf, FALSE);", block)
 
     def test_lister_requester_does_not_pass_raw_lister_window(self):
         source = read_source("rexx_lister.c")

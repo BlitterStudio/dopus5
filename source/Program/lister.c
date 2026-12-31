@@ -245,9 +245,10 @@ void lister_update(Lister *lister)
 			// Update list format
 			lister->lister->lister.format = lister->format;
 
-			// Get current path
+			// Get current path; that of an FTP site or an archive can't be read again
 			path = lister->cur_buffer->buf_Path;
-			if (path[0] && (lister->lister->path = AllocMemH(0, strlen(path) + 1)))
+			if (path[0] && !lister->cur_buffer->buf_CustomHandler[0] &&
+				(lister->lister->path = AllocMemH(0, strlen(path) + 1)))
 				strcpy(lister->lister->path, path);
 		}
 

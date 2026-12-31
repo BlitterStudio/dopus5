@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.52 (31.12.2026)
+@$VER: Dopus5Guide 58.53 (31.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -2640,8 +2640,8 @@ with the @{" Set " link "Set"} command, for example "Set Dual Toggle",
 
 To have a dual lister open when Opus starts, set it up and select
 @{" Save Layout " link "Settings - Save Layout"} in the Settings menu.  This stores the directory and the
-display format of both panels.  If the inactive panel shows an FTP site or
-an archive, that panel opens empty.  To open new listers in this mode, set
+display format of both panels.  A panel that shows an FTP site or an archive
+opens empty.  To open new listers in this mode, set
 'Open New Listers in Dual Mode' in @{" Lister Display " link "Environment - Lister Display"}.
 
 Commands that need a source and are not started from a lister (a button

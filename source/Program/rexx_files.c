@@ -147,6 +147,7 @@ char *rexx_build_filestring(DOpusAppMessage *msg, IPTR *lister_ptr, ULONG flags)
 // Add a file to a lister
 short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
 	char *data;
 	char *name, *type_buf, *seconds_buf, *prot_buf, *comment_buf;
 	char *description, *display_string, *menu_stem;
@@ -380,10 +381,10 @@ short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 		protection = prot_from_string(prot_buf);
 
 	// Lock current buffer
-	buffer_lock(lister->cur_buffer, TRUE);
+	buffer_lock(dirbuf, TRUE);
 
 	// Create entry
-	if (!(entry = create_file_entry(lister->cur_buffer,
+	if (!(entry = create_file_entry(dirbuf,
 									0,
 									name,
 									size,
@@ -397,7 +398,7 @@ short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 									0)))
 	{
 		// Failed
-		buffer_unlock(lister->cur_buffer);
+		buffer_unlock(dirbuf);
 		FreeVec(data);
 		return RXERR_NO_MEMORY;
 	}
@@ -408,7 +409,7 @@ short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 		struct TagItem *tags;
 
 		// Create tags
-		if ((tags = AllocMemH(lister->cur_buffer->memory, sizeof(struct TagItem) * 2)))
+		if ((tags = AllocMemH(dirbuf->memory, sizeof(struct TagItem) * 2)))
 		{
 			// Fill out tags
 			tags[0].ti_Tag = DE_UserData;
@@ -427,7 +428,7 @@ short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 	if (version > -1)
 	{
 		// Set version info
-		direntry_add_version(lister->cur_buffer, entry, version, revision, ver_days);
+		direntry_add_version(dirbuf, entry, version, revision, ver_days);
 	}
 
 	// User menu?
@@ -451,8 +452,8 @@ short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 			base = atoi(buffer);
 
 		// Create tags and list
-		if (count > 0 && (tags = AllocMemH(lister->cur_buffer->memory, sizeof(struct TagItem) * 2)) &&
-			(list = AllocMemH(lister->cur_buffer->memory, sizeof(PopUpMenu))))
+		if (count > 0 && (tags = AllocMemH(dirbuf->memory, sizeof(struct TagItem) * 2)) &&
+			(list = AllocMemH(dirbuf->memory, sizeof(PopUpMenu))))
 		{
 			// Fill out menu
 			list->userdata = base;
@@ -482,7 +483,7 @@ short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 					break;
 
 				// Allocate node
-				if ((node = AllocMemH(lister->cur_buffer->memory, sizeof(struct Node) + strlen(buffer) + 1)))
+				if ((node = AllocMemH(dirbuf->memory, sizeof(struct Node) + strlen(buffer) + 1)))
 				{
 					// Fill out node
 					node->ln_Name = (char *)(node + 1);
@@ -500,13 +501,13 @@ short rexx_lister_add_file(Lister *lister, char *args, struct RexxMsg *msg)
 		entry->de_Flags |= ENTF_SELECTED;
 
 	// Add to list
-	add_file_entry(lister->cur_buffer, entry, 0);
+	add_file_entry(dirbuf, entry, 0);
 
 	// Set valid flag
-	lister->cur_buffer->flags |= DWF_VALID;
+	dirbuf->flags |= DWF_VALID;
 
 	// Unlock buffer
-	buffer_unlock(lister->cur_buffer);
+	buffer_unlock(dirbuf);
 
 	// Free data
 	FreeVec(data);
@@ -563,42 +564,44 @@ DirEntry *rexx_lister_get_file(DirBuffer *buffer, char **args)
 // Remove a file from a lister
 short rexx_lister_remove_file(Lister *lister, char *args)
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
 	DirEntry *entry;
 
 	// Lock buffer
-	buffer_lock(lister->cur_buffer, TRUE);
+	buffer_lock(dirbuf, TRUE);
 
 	// Get entry
 	rexx_skip_space(&args);
-	if (!(entry = rexx_lister_get_file(lister->cur_buffer, &args)))
+	if (!(entry = rexx_lister_get_file(dirbuf, &args)))
 	{
-		buffer_unlock(lister->cur_buffer);
+		buffer_unlock(dirbuf);
 		return RXERR_INVALID_NAME;
 	}
 
 	// Remove entry
-	removefile(lister->cur_buffer, entry);
+	removefile(dirbuf, entry);
 
 	// Unlock buffer
-	buffer_unlock(lister->cur_buffer);
+	buffer_unlock(dirbuf);
 	return 0;
 }
 
 // Select a file in a lister
 short rexx_lister_select_file(Lister *lister, char *args, char *result)
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
 	DirEntry *entry;
 	short state;
 	unsigned short oldflags;
 
 	// Lock buffer
-	buffer_lock(lister->cur_buffer, TRUE);
+	buffer_lock(dirbuf, TRUE);
 
 	// Get entry
 	rexx_skip_space(&args);
-	if (!(entry = rexx_lister_get_file(lister->cur_buffer, &args)))
+	if (!(entry = rexx_lister_get_file(dirbuf, &args)))
 	{
-		buffer_unlock(lister->cur_buffer);
+		buffer_unlock(dirbuf);
 		return RXERR_INVALID_NAME;
 	}
 
@@ -629,11 +632,11 @@ short rexx_lister_select_file(Lister *lister, char *args, char *result)
 	if (oldflags != entry->de_Flags)
 	{
 		// Update selection info
-		select_update_info(entry, lister->cur_buffer);
+		select_update_info(entry, dirbuf);
 	}
 
 	// Unlock buffer
-	buffer_unlock(lister->cur_buffer);
+	buffer_unlock(dirbuf);
 	return 0;
 }
 
@@ -644,7 +647,7 @@ short rexx_lister_reload_file(Lister *lister, char *args)
 	BPTR lock, cd;
 	D_S(struct FileInfoBlock, fib)
 	DirEntry *entry, *old;
-	DirBuffer *buf = lister->cur_buffer;
+	DirBuffer *buf = lister_dual_active_buffer(lister);
 	BOOL update = 0;
 
 	// Get name. An empty one would lock the lister's own directory

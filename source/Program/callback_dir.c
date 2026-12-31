@@ -27,37 +27,45 @@ DirEntry *ASM SAVEDS HookCreateFileEntry(REG(a0, Lister *lister),
 										 REG(a1, struct FileInfoBlock *fib),
 										 REG(d0, BPTR lock))
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
+
 #if defined(USE_64BIT) && !defined(__AROS__)
 	#warning detect if there is a valid fib_Size64 in the FIB
 	((FileInfoBlock64 *)fib)->fib_Size64 = fib->fib_Size;
 #endif
 
 	// Create entry
-	return create_file_entry_fib(lister->cur_buffer, lock, fib, 0, 0, 0, 0);
+	return create_file_entry_fib(dirbuf, lock, fib, 0, 0, 0, 0);
 }
 
 void ASM SAVEDS HookLockFileList(REG(a0, Lister *lister), REG(d0, BOOL exclusive))
 {
-	buffer_lock(lister->cur_buffer, exclusive);
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
+
+	buffer_lock(dirbuf, exclusive);
 }
 
 void ASM SAVEDS HookUnlockFileList(REG(a0, Lister *lister))
 {
-	buffer_unlock(lister->cur_buffer);
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
+
+	buffer_unlock(dirbuf);
 }
 
 DirEntry *ASM SAVEDS HookFindFileEntry(REG(a0, Lister *lister), REG(a1, char *name))
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
 	DirEntry *entry;
 
 	// Find entry
-	if ((entry = find_entry(&lister->cur_buffer->entry_list, name, 0, lister->cur_buffer->more_flags & DWF_CASE)))
+	if ((entry = find_entry(&dirbuf->entry_list, name, 0, dirbuf->more_flags & DWF_CASE)))
 		return entry;
-	return find_entry(&lister->cur_buffer->reject_list, name, 0, lister->cur_buffer->more_flags & DWF_CASE);
+	return find_entry(&dirbuf->reject_list, name, 0, dirbuf->more_flags & DWF_CASE);
 }
 
 void ASM SAVEDS HookFileSet(REG(a0, Lister *lister), REG(a1, DirEntry *entry), REG(a2, struct TagItem *tags))
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
 	struct TagItem *tag, *tstate;
 
 	// Go through tags
@@ -99,7 +107,7 @@ void ASM SAVEDS HookFileSet(REG(a0, Lister *lister), REG(a1, DirEntry *entry), R
 
 		// Comment
 		case HFFS_COMMENT:
-			direntry_add_string(lister->cur_buffer, entry, DE_Comment, (char *)tag->ti_Data);
+			direntry_add_string(dirbuf, entry, DE_Comment, (char *)tag->ti_Data);
 			lister->more_flags |= LISTERF_NEED_RECALC;
 			break;
 
@@ -135,13 +143,13 @@ void ASM SAVEDS HookFileSet(REG(a0, Lister *lister), REG(a1, DirEntry *entry), R
 
 		// Filetype
 		case HFFS_FILETYPE:
-			direntry_add_string(lister->cur_buffer, entry, DE_Filetype, (char *)tag->ti_Data);
+			direntry_add_string(dirbuf, entry, DE_Filetype, (char *)tag->ti_Data);
 			lister->more_flags |= LISTERF_NEED_RECALC;
 			break;
 
 		// Display string
 		case HFFS_DISPLAY:
-			direntry_add_string(lister->cur_buffer, entry, DE_DisplayString, (char *)tag->ti_Data);
+			direntry_add_string(dirbuf, entry, DE_DisplayString, (char *)tag->ti_Data);
 			lister->more_flags |= LISTERF_NEED_RECALC;
 			break;
 
@@ -153,7 +161,7 @@ void ASM SAVEDS HookFileSet(REG(a0, Lister *lister), REG(a1, DirEntry *entry), R
 			if ((info = (VersionInfo *)tag->ti_Data))
 			{
 				// Add version
-				direntry_add_version(lister->cur_buffer, entry, info->vi_Version, info->vi_Revision, info->vi_Days);
+				direntry_add_version(dirbuf, entry, info->vi_Version, info->vi_Revision, info->vi_Days);
 				lister->more_flags |= LISTERF_NEED_RECALC;
 			}
 		}
@@ -169,8 +177,8 @@ void ASM SAVEDS HookFileSet(REG(a0, Lister *lister), REG(a1, DirEntry *entry), R
 			if ((from_list = (struct List *)tag->ti_Data))
 			{
 				// Allocate list copy and tags
-				if ((list = AllocMemH(lister->cur_buffer->memory, sizeof(PopUpMenu))) &&
-					(tags = AllocMemH(lister->cur_buffer->memory, sizeof(struct TagItem) * 2)))
+				if ((list = AllocMemH(dirbuf->memory, sizeof(PopUpMenu))) &&
+					(tags = AllocMemH(dirbuf->memory, sizeof(struct TagItem) * 2)))
 				{
 					// Set entry flag
 					entry->de_Flags |= ENTF_USER_MENU;
@@ -190,7 +198,7 @@ void ASM SAVEDS HookFileSet(REG(a0, Lister *lister), REG(a1, DirEntry *entry), R
 					for (from_node = from_list->lh_Head; from_node->ln_Succ; from_node = from_node->ln_Succ)
 					{
 						// Allocate node copy
-						if ((node = AllocMemH(lister->cur_buffer->memory, sizeof(struct Node))))
+						if ((node = AllocMemH(dirbuf->memory, sizeof(struct Node))))
 						{
 							// Store name pointer
 							node->ln_Name = from_node->ln_Name;
@@ -365,10 +373,11 @@ BOOL ASM SAVEDS HookFileQuery(REG(a0, Lister *lister), REG(a1, DirEntry *entry),
 
 BOOL ASM SAVEDS HookSetFileComment(REG(a0, Lister *lister), REG(a1, char *name), REG(a2, char *comment))
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
 	DirEntry *entry;
 
 	// Lock list
-	buffer_lock(lister->cur_buffer, TRUE);
+	buffer_lock(dirbuf, TRUE);
 
 	// Find entry
 	if ((entry = HookFindFileEntry(lister, name)))
@@ -385,7 +394,7 @@ BOOL ASM SAVEDS HookSetFileComment(REG(a0, Lister *lister), REG(a1, char *name),
 	}
 
 	// Unlock list
-	buffer_unlock(lister->cur_buffer);
+	buffer_unlock(dirbuf);
 
 	// Return success/failure
 	return (BOOL)((entry) ? 1 : 0);
@@ -396,47 +405,54 @@ void ASM SAVEDS HookSortFileList(REG(a0, Lister *lister),
 								 REG(d0, long file_count),
 								 REG(d1, long dir_count))
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
+
 	// Lock buffer
-	buffer_lock(lister->cur_buffer, TRUE);
+	buffer_lock(dirbuf, TRUE);
 
 	// Sort directory
-	buffer_sort_list(lister->cur_buffer, (struct MinList *)list, file_count, dir_count);
+	buffer_sort_list(dirbuf, (struct MinList *)list, file_count, dir_count);
 
 	// Set valid flag
-	lister->cur_buffer->flags |= DWF_VALID;
+	dirbuf->flags |= DWF_VALID;
 
 	// Unlock buffer
-	buffer_unlock(lister->cur_buffer);
+	buffer_unlock(dirbuf);
 }
 
 DirEntry *ASM SAVEDS HookAddFileEntry(REG(a0, Lister *lister), REG(a1, DirEntry *entry), REG(d0, BOOL sort))
 {
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
+
 	// Lock buffer
-	buffer_lock(lister->cur_buffer, TRUE);
+	buffer_lock(dirbuf, TRUE);
 
 	// Add entry
-	entry = add_file_entry(
-		lister->cur_buffer, entry, (sort) ? 0 : ((DirEntry *)lister->cur_buffer->entry_list.mlh_TailPred));
+	entry = add_file_entry(dirbuf, entry, (sort) ? 0 : ((DirEntry *)dirbuf->entry_list.mlh_TailPred));
 
 	// Set valid flag
-	lister->cur_buffer->flags |= DWF_VALID;
+	dirbuf->flags |= DWF_VALID;
 
 	// Unlock buffer
-	buffer_unlock(lister->cur_buffer);
+	buffer_unlock(dirbuf);
 	return entry;
 }
 
 void ASM SAVEDS HookResortLister(REG(a0, Lister *lister), REG(a1, ListFormat *format))
 {
+	short side = lister_dual_active_index(lister);
+	ListFormat current;
+
 	// Format supplied?
 	if (format)
 	{
 		// Store format in lister
-		lister->format = *format;
+		lister_dual_set_format(lister, side, format);
 	}
 
 	// Resort the list
-	lister_resort(lister, RESORT_SORT);
+	lister_dual_get_format(lister, side, &current);
+	buffer_resort(lister_dual_active_buffer(lister), &current, RESORT_SORT);
 }
 
 void ASM SAVEDS HookRefreshLister(REG(a0, Lister *lister), REG(d0, ULONG flags))
@@ -460,5 +476,7 @@ void ASM SAVEDS HookRefreshLister(REG(a0, Lister *lister), REG(d0, ULONG flags))
 
 void ASM SAVEDS HookRemoveFileEntry(REG(a0, Lister *lister), REG(a1, DirEntry *entry))
 {
-	removefile(lister->cur_buffer, entry);
+	DirBuffer *dirbuf = lister_dual_active_buffer(lister);
+
+	removefile(dirbuf, entry);
 }
