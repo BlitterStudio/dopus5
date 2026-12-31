@@ -399,6 +399,9 @@ static void buttons_edit_finish_bank(IPCData *ipc, long ret)
 	// the quitting bank does not free
 	if (ret)
 	{
+		// It may have loaded another bank while it finished the commands above
+		if (!buttons_edit_check_bank(ipc, 0, &flags, &bank))
+			return;
 		res = IPC_SafeCommand(ipc, BUTTONEDIT_NEW_BANK, 1, 0, 0, REPLY_NO_PORT, &GUI->buttons_list);
 		if (res != (IPTR)-1 && res != IPC_ABORT)
 			send_main_reset_cmd(CONFIG_CHANGE_LIST_TOOLBAR, 0, bank);
