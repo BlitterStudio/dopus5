@@ -1650,6 +1650,7 @@ int LIBFUNC L_Module_Entry(REG(a0, char *args),
 
 	root.xfi = root.entry = root.Next = root.Child = NULL;
 	data.ipc = ipc;
+	data.screen = screen;
 	data.root = &root;
 	data.arcname = arcname;
 	data.buf = buf;
