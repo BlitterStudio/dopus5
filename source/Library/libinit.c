@@ -1336,7 +1336,7 @@ int UserLibInit(REG(a6, struct MyLibrary *libbase))
 	data->NewIconsPrecision = 16;
 
 	// See if SysIHack is running
-	if (FindTask("« sysihack »"))
+	if (FindTask("\xab sysihack \xbb"))
 		data->flags |= LIBDF_3DLOOK;
 
 	// Or variable is set for 3d gadgets

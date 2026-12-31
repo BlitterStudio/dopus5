@@ -1,3 +1,9 @@
+[dopus5 next] Times with am and pm, and SysIHack
+dopus5.library change; version bump deferred.
+
+- A time like 3:15pm is accepted when you edit the date of a file. (AROS)
+- dopus5.library recognises SysIHack again and uses the 3D look with it.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
