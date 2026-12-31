@@ -171,8 +171,12 @@ static void buttons_tell_editor(Buttons *buttons, Cfg_ButtonBank *old_bank)
 		// Set flag in bank
 		buttons->bank->window.flags |= BTNWF_TOOLBAR;
 
+		// Without memory for a port wait under the lock: the editor must not keep
+		// the old bank, which is freed
 		if (port)
 			sent = IPC_Command(buttons->editor, BUTTONEDIT_CHANGE_BANK, (IPTR)old_bank, buttons->bank, 0, port);
+		else
+			IPC_Command(buttons->editor, BUTTONEDIT_CHANGE_BANK, (IPTR)old_bank, buttons->bank, 0, REPLY_NO_PORT);
 	}
 
 	// Unlock the process list
