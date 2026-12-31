@@ -59,7 +59,7 @@ class XADopusSafetyGuardsTests(unittest.TestCase):
         self.assertIn("if (!xdi)\n\t\treturn (FALSE);", src)
         self.assertIn("XADIsViewCommand(a0)", src)
         self.assertNotIn("strstr(viewcmds, a0)", src)
-        self.assertIn("XADIsSafeRelativePath(xfi->xfi_FileName)", src)
+        self.assertIn("XADIsSafeRelativePath(XADFileInfoName(xfi))", src)
         self.assertIn("XADFormatTempName(tf->FileName,", src)
         self.assertIn("XADNextTempSeq()", src)
         self.assertIn("XADCreateTempDrawer(tf->FileName)", src)
@@ -73,6 +73,9 @@ class XADopusSafetyGuardsTests(unittest.TestCase):
     def test_path_and_temp_helpers_under_asan_ubsan(self) -> None:
         src = read_src("XADopus.c")
         safe_path_fn = extract_c_function(src, r"^static BOOL XADIsSafeRelativePath\(")
+        entry_name_fn = extract_c_function(src, r"^static char \*XADFileInfoName\(")
+        skip_entry_fn = extract_c_function(src, r"^static BOOL XADFileInfoSkipListerEntry\(")
+        extractable_fn = extract_c_function(src, r"^static BOOL XADFileInfoExtractable\(")
         temp_name_fn = extract_c_function(src, r"^static BOOL XADFormatTempName\(")
         sanitize_fn = extract_c_function(src, r"^static void XADCopySanitizedArg\(")
         view_fn = extract_c_function(src, r"^static BOOL XADIsViewCommand\(")
@@ -89,10 +92,27 @@ typedef unsigned long ULONG;
 #define FALSE 0
 #define stricmp strcasecmp
 
+#define XADFIF_INFOTEXT (1 << 5)
+#define XADFIF_NOFILENAME (1 << 10)
+struct xadFileInfo {{
+    char *xfi_FileName;
+    ULONG xfi_Flags;
+}};
+
 {safe_path_fn}
+{entry_name_fn}
+{skip_entry_fn}
+{extractable_fn}
 {temp_name_fn}
 {sanitize_fn}
 {view_fn}
+
+/* The name an entry is extracted to, or NULL if it is left out */
+static const char *extracted(char *name, ULONG flags) {{
+    struct xadFileInfo xfi = {{ name, flags }};
+
+    return XADFileInfoExtractable(&xfi) ? XADFileInfoName(&xfi) : NULL;
+}}
 
 int main(void) {{
     /* Valid relative archive paths */
@@ -113,6 +133,22 @@ int main(void) {{
     assert(!XADIsSafeRelativePath("dir/.."));
     assert(!XADIsSafeRelativePath("./file"));
     assert(!XADIsSafeRelativePath("dir\\nevil"));
+
+    /* "tar -c ." stores every name with a leading "./" */
+    assert(strcmp(extracted("./file", 0), "file") == 0);
+    assert(strcmp(extracted("./dir/", 0), "dir/") == 0);
+    assert(strcmp(extracted("././dir/file", 0), "dir/file") == 0);
+    assert(strcmp(extracted("dir/file", 0), "dir/file") == 0);
+    assert(strcmp(extracted(".profile", 0), ".profile") == 0);
+    assert(!extracted("./", 0));
+    assert(!extracted(".", 0));
+    assert(!extracted("./../escape", 0));
+    assert(!extracted(".//abs", 0));
+    assert(!extracted("./SYS:C/evil", 0));
+    assert(!extracted("dir/./file", 0));
+    assert(!extracted(NULL, 0));
+    assert(!extracted("./file", XADFIF_INFOTEXT));
+    assert(!extracted("./file", XADFIF_NOFILENAME));
 
     /* Temp filename bounding, uniqueness, basename preservation & sanitization */
     char tf[160];
