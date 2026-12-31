@@ -1,3 +1,14 @@
+[dopus5 next] FTP Move keeps files that did not arrive
+ftp.module change; version bump deferred.
+
+- Move deleted the source file although the transfer had failed, when all
+  bytes were sent before the error, for example when the server answers
+  "552 Disk full". It did so whatever you chose in the requester. The same
+  happened to an empty file after any error.
+- A download whose last part does not fit on the local disk is an error. It
+  counted as complete, and Move deleted the file on the server.
+- A download that ends because the connection is lost is an error, too.
+
 [dopus5 next] Extract archives whose names start with "./"
 xadopus.module change; version bump deferred.
 
