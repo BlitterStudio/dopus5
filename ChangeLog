@@ -1,3 +1,12 @@
+[dopus5 next] Requesters and editors on 64-bit AROS
+dopus5.library and Configopus change; version bump deferred.
+
+- Requesters with more than two buttons do what the button says on 64-bit
+  AROS. Skip in the replace requester replaced this and all other files,
+  and Discard for a changed button bank cancelled.
+- Cancel in the editor of a file type no longer crashes 64-bit AROS.
+- Saving the hotkeys no longer crashes 64-bit AROS.
+
 [dopus5 next] Abort the second half of a copy between two servers
 ftp.module change; version bump deferred.
 
