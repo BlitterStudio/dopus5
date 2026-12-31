@@ -257,6 +257,18 @@ class InstallerTests(unittest.TestCase):
                     self.assertEqual("", drawer)
                     self.assertIn(name, files)
 
+    def test_kept_images_receive_missing_files_of_every_drawer(self):
+        # P_ADD_MISSING does not enter drawers, so P_ADD_IMAGES names each
+        # one; a new drawer it lacks would never reach users who keep their
+        # images.
+        body = re.search(r"\(procedure P_ADD_IMAGES(.*?)\n\n", self.script, re.S)
+        self.assertIsNotNone(body)
+        named = set(re.findall(r'\(set #pdir "([^"]+)"\)\s+\(P_ADD_MISSING\)', body.group(1)))
+        for root in ("DOpus5/", MAGICWB + "DOpus5/"):
+            for member in drawer_files(root + "Images/") + drawer_files(root + "Icons/"):
+                with self.subTest(member=member):
+                    self.assertIn(member[len(root):].rpartition("/")[0], named)
+
     def test_replaced_banks_exist_in_both_sets(self):
         # P_BANK skips a bank it cannot find, so a misspelt name would leave
         # the old images' bank in place without a word.
