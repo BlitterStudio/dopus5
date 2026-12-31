@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.53 (31.12.2026)
+@$VER: Dopus5Guide 58.54 (31.12.2026)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -2071,11 +2071,12 @@ actions.
 @node "XADOpen" "XADOpen"
 XADOpen
 
-XADOpen is a command of xadopus.module and needs xadmaster.library.  It
-opens the selected archive or disk image in a new lister and shows its
-contents like a directory.  The Archive, XAD filetype (7z, LZX, LhA, RAR,
-ZIP and xz; Archives_over_XAD in older releases) runs it when you
-double-click an archive.
+XADOpen is a command of xadopus.module and needs xadmaster.library.  An
+error names the library if it is missing.  XADOpen opens the selected
+archive or disk image in a new lister and shows its contents like a
+directory.  The Archive, XAD filetype (7z, LZX, LhA, RAR, ZIP and xz;
+Archives_over_XAD in older releases) runs it when you double-click an
+archive.
 
 In the archive lister:
 

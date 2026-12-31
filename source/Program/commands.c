@@ -335,6 +335,44 @@ static void module_add_command(char *name, char *desc, char *template, char *mod
 	}
 }
 
+// Commands of modules that do not open without a library that may be missing (see
+// module_libs[] in misc.c). Keep in step with module_info of the modules.
+static const struct
+{
+	char *module;
+	char *name;
+	UWORD id;
+	ULONG flags;
+} module_failed_commands[] = {
+	{"diskinfo.module", "DiskInfo", 0, FUNCF_NEED_SOURCE | FUNCF_NO_ARGS},
+	{"xadopus.module", "XADOpen", 0, FUNCF_NEED_SOURCE | FUNCF_NEED_FILES | FUNCF_SINGLE_SOURCE},
+	{"xadopus.module",
+	 "XADExtract",
+	 1,
+	 FUNCF_NEED_SOURCE | FUNCF_NEED_DEST | FUNCF_NEED_FILES | FUNCF_SINGLE_SOURCE},
+	{"xadopus.module", "XADOpenInLister", 2, FUNCF_NEED_SOURCE | FUNCF_NEED_FILES | FUNCF_SINGLE_SOURCE},
+};
+
+// A module did not open, so it cannot tell its commands. Add the known ones: running
+// one opens the module again, which works by then or says what is missing. They are not
+// cached, so the next start asks the module again.
+static void module_add_failed_commands(char *module)
+{
+	short a;
+
+	for (a = 0; a < (short)(sizeof(module_failed_commands) / sizeof(module_failed_commands[0])); a++)
+	{
+		if (stricmp(module, module_failed_commands[a].module) == 0)
+			module_add_command(module_failed_commands[a].name,
+							   "",
+							   0,
+							   module,
+							   module_failed_commands[a].flags,
+							   module_failed_commands[a].id,
+							   0);
+	}
+}
+
 // Find a module's cache record and note that the module still exists
 static ModuleCacheEntry *module_cache_find(ModuleCache *cache, char *module)
 {
@@ -819,6 +857,10 @@ void init_commands_scan(short type)
 #endif
 					CloseLibrary(ModuleBase);
 				}
+
+				// Its commands should still say why they do not work
+				else
+					module_add_failed_commands(anchor->ap_Info.fib_FileName);
 			}
 
 			// Find next file in directory
