@@ -1,3 +1,10 @@
+[dopus5 next] Centre the desktop picture on the whole screen
+Program change; version bump deferred.
+
+- A centred background picture on the desktop is centred on the whole screen.
+  Before, it was centred below the title bar and sat half the height of the
+  bar too low, so a picture as large as the screen lost its bottom lines.
+
 [dopus5 next] Stop the freeze at startup with a stretched background on OS4
 Program change; version bump deferred.
 

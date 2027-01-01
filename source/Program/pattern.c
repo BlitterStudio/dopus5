@@ -593,6 +593,14 @@ void ASM SAVEDS PatternBackfill(REG(a0, PatternInstance *instance),
 			x = info->layer->bounds.MinX + ((FirstSizeX - pattern->width) >> 1);
 			y = info->layer->bounds.MinY + ((FirstSizeY - pattern->height) >> 1);
 
+			// The desktop fills the screen below the title bar; center its picture on the whole screen
+			if (instance == &GUI->main_pattern && GUI->backdrop_window)
+			{
+				short height = GUI->screen_pointer->Height;
+
+				y = info->layer->bounds.MinY - (height - FirstSizeY) + ((height - pattern->height) >> 1);
+			}
+
 			// Get position of tile
 			x0 = x;
 			y0 = y;
