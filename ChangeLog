@@ -1,3 +1,9 @@
+[dopus5 next] Functions without a key
+Configopus change; version bump deferred.
+
+- A function that is saved with an empty key field has no key. On AROS it
+  could get a key that nobody had entered.
+
 [dopus5 next] Requesters and editors on 64-bit AROS
 dopus5.library and Configopus change; version bump deferred.
 
