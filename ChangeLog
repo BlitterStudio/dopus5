@@ -11,6 +11,28 @@ xadopus.module and Program change; version bump deferred.
   "Work:" for "Work.lha", opens if you type its path into the Lister of
   the archive.
 
+[dopus5 next] A handler that is set twice leaves the other panel alone
+Program change; version bump deferred.
+
+- If both panels of a Dual Lister show the same directory and a script
+  sets its handler twice, for example to add an option, its commands no
+  longer change the other panel.
+
+[dopus5 next] FTPQuit closes Listers that lost their connection
+ftp.module change; version bump deferred.
+
+- FTPQuit closes a Lister that has lost its connection, also while it asks
+  whether to connect again. The Lister connected again and stayed open.
+
+[dopus5 next] FTP Move keeps the source of an unfinished file
+ftp.module change; version bump deferred.
+
+- A download whose data connection is reset is an error, also if the
+  server reports success. The incomplete file counted as complete, and
+  Move deleted the file on the server.
+- FTPQuit FORCE in the middle of a Move keeps the source, in both
+  directions. It was deleted although only a part had arrived.
+
 [dopus5 next] Paths in a new Dual Lister on the device list
 Program change; version bump deferred.
 
