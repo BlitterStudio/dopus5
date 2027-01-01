@@ -1,3 +1,12 @@
+[dopus5 next] Lister fonts, button banks and string fields
+dopus5.library and Program change; version bump deferred.
+
+- If the font of a Lister is missing and the font of the window is
+  proportional, the columns stay in line.
+- Empty borders of the path field no longer stay behind while a Lister is
+  resized with its contents.
+- The drag bar of a button bank is no longer drawn while its size changes.
+
 [dopus5 next] Options, keys and file requesters on AROS
 Program change; version bump deferred.
 
