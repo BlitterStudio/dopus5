@@ -25,7 +25,6 @@ struct IBox { short Left, Top, Width, Height; };
 typedef struct
 {
 	struct Node node;
-	short state;
 	unsigned long flags;
 	struct IBox pos;
 	unsigned long value;
@@ -36,7 +35,7 @@ typedef struct { struct { struct List list; } objects; } BackdropInfo;
 @FUNCTION@
 
 // Icons by name, given in the order they should have after the sort
-static void check(const char *what, BackdropObject *icons, int count, BOOL horiz, BOOL align)
+static void check(const char *what, BackdropObject *icons, int count, BOOL horiz)
 {
 	BackdropInfo info;
 	struct Node tail;
@@ -49,7 +48,9 @@ static void check(const char *what, BackdropObject *icons, int count, BOOL horiz
 	icons[0].node.ln_Succ = &tail;
 	info.objects.list.lh_Head = &icons[count - 1].node;
 
-	backdrop_position_values(&info, horiz, align);
+	for (a = 0; a < count; a++)
+		icons[a].value = (icons[a].flags & BDOF_NO_POSITION) ? SORT_VALUE_NONE : SORT_VALUE_PENDING;
+	backdrop_position_values(&info, horiz);
 
 	for (a = 1; a < count; a++)
 	{
@@ -62,8 +63,8 @@ static void check(const char *what, BackdropObject *icons, int count, BOOL horiz
 	}
 }
 
-#define ICON(n, x, y, w, h) {{0, 0}, 1, 0, {x, y, w, h}, 0, n}
-#define CHECK(what, icons, horiz) check(what, icons, sizeof(icons) / sizeof(icons[0]), horiz, 0)
+#define ICON(n, x, y, w, h) {{0, 0}, 0, {x, y, w, h}, 0, n}
+#define CHECK(what, icons, horiz) check(what, icons, sizeof(icons) / sizeof(icons[0]), horiz)
 
 int main(void)
 {
@@ -82,8 +83,6 @@ int main(void)
 	BackdropObject empty[] = {ICON('a', 0, 0, 0, 0), ICON('b', 20, 0, 0, 0), ICON('c', 0, 30, 0, 0)};
 	// Not placed yet: after all others
 	BackdropObject unplaced[] = {ICON('a', 10, 10, 40, 24), ICON('b', 300, 200, 40, 24), ICON('c', 0, 0, 40, 24)};
-	// Aligning a selection leaves the other icons alone
-	BackdropObject selection[] = {ICON('a', 10, 10, 40, 24), ICON('b', 10, 50, 40, 24), ICON('c', 0, 0, 40, 24)};
 
 	CHECK("row", row, 1);
 	CHECK("column", column, 0);
@@ -93,10 +92,6 @@ int main(void)
 	CHECK("empty", empty, 1);
 	unplaced[2].flags = BDOF_NO_POSITION;
 	CHECK("unplaced", unplaced, 1);
-	selection[2].state = 0;
-	selection[2].value = 0xffffffff;
-	check("selection", selection, 3, 0, 1);
-	assert(selection[2].value == 0xffffffff);
 
 	printf("ok\n");
 	return 0;
@@ -118,6 +113,7 @@ typedef unsigned long ULONG;
 #define BDOF_NO_POSITION 1
 #define BDOF_NO_LABEL 2
 #define ENVF_DESKTOP_ROWS 1
+#define CLEANUPF_BY_POSITION 4
 #define ICON_LABEL_SPACE 2
 #define CLEANUP_START_X 3
 #define CLEANUP_START_Y 7
@@ -144,7 +140,7 @@ typedef struct
 	struct Node node;
 	unsigned long flags;
 	struct IBox pos;
-	unsigned long type;
+	unsigned long type, value;
 	short width, label_h;
 } BackdropObject;
 typedef struct { struct { struct List list; } objects; struct Rectangle size; } BackdropInfo;
@@ -162,6 +158,7 @@ static BackdropInfo info = {.size = {0, 0, 639, 479}};
 static int icon_count, area_count;
 
 static BOOL backdrop_cleanup_eligible(BackdropObject *object, UWORD flags) { (void)object; (void)flags; return TRUE; }
+static BOOL backdrop_cleanup_use_rows(BackdropInfo *i) { (void)i; return env.env_flags & ENVF_DESKTOP_ROWS; }
 static ULONG get_list_type(BackdropObject *object) { return object->type; }
 static void backdrop_icon_image_size(BackdropObject *object, short *w, short *h) { (void)w; *h = object->pos.Height; }
 static void backdrop_icon_size(BackdropInfo *i, BackdropObject *object, short *w, short *h)
@@ -231,15 +228,41 @@ static BOOL inside(int a, short x, short y, short w, short h)
 	return r.MinX >= x && r.MinY >= y && r.MaxX < x + w && r.MaxY < y + h;
 }
 
-// Every icon is placed, and none covers another
-static void run(void)
+static int by_value(const void *a, const void *b)
 {
+	const BackdropObject *x = *(BackdropObject *const *)a, *y = *(BackdropObject *const *)b;
+
+	return (x->value != y->value) ? ((x->value > y->value) ? 1 : -1) : (x > y) - (x < y);
+}
+
+// Lay out the icons, sorted by position like backdrop_cleanup() does for
+// Clean Up, or in the order they were added. Every icon is placed, and none
+// covers another
+static void run_flags(UWORD flags)
+{
+	BackdropObject *list[40];
 	int a, b;
 
-	for (a = 0; a < icon_count; a++)
-		icons[a].node.ln_Succ = (a + 1 < icon_count) ? &icons[a + 1].node : &tail;
-	info.objects.list.lh_Head = (icon_count) ? &icons[0].node : &tail;
-	assert(backdrop_cleanup_desktop(&info, 0) == (icon_count > 0));
+	for (b = 0; b < 2; b++)
+	{
+		for (a = 0; a < icon_count; a++)
+		{
+			if (!b)
+			{
+				list[a] = &icons[a];
+				icons[a].value = (icons[a].flags & BDOF_NO_POSITION) ? SORT_VALUE_NONE : SORT_VALUE_PENDING;
+			}
+		}
+		if (b && flags & CLEANUPF_BY_POSITION)
+		{
+			backdrop_position_values(&info, backdrop_cleanup_use_rows(&info));
+			qsort(list, icon_count, sizeof(list[0]), by_value);
+		}
+		for (a = 0; a < icon_count; a++)
+			list[a]->node.ln_Succ = (a + 1 < icon_count) ? &list[a + 1]->node : &tail;
+		info.objects.list.lh_Head = (icon_count) ? &list[0]->node : &tail;
+	}
+	assert(backdrop_cleanup_desktop(&info, flags) == (icon_count > 0));
 	for (a = 0; a < icon_count; a++)
 	{
 		struct Rectangle p = extent(a);
@@ -255,9 +278,24 @@ static void run(void)
 	}
 }
 
+static void run(void) { run_flags(CLEANUPF_BY_POSITION); }
+
+// Cleaning up again moves nothing
+static void run_again(void)
+{
+	struct IBox old[40];
+	int a;
+
+	for (a = 0; a < icon_count; a++)
+		old[a] = icons[a].pos;
+	run();
+	for (a = 0; a < icon_count; a++)
+		assert(!memcmp(&old[a], &icons[a].pos, sizeof(old[a])));
+}
+
 int main(void)
 {
-	int rows, a, n;
+	int rows, a, b, n;
 
 	for (rows = 0; rows < 2; rows++)
 	{
@@ -326,6 +364,24 @@ int main(void)
 		add(ICONPOSF_GROUPS, 64, 64, 70);
 		run();
 		assert(inside(6, 400, 300, 100, 120));
+
+		// An icon that is too wide for an area does not keep others out
+		reset(rows);
+		area(ICONPOSF_DISKS, 560, 0, 80, 200);
+		add(ICONPOSF_DISKS, 100, 30, 100);
+		add(ICONPOSF_DISKS, 40, 30, 40);
+		run();
+		assert(!inside(0, 560, 0, 80, 200) && inside(1, 560, 0, 80, 200));
+		run_again();
+
+		// The area keeps its icon when another one comes first
+		reset(rows);
+		area(ICONPOSF_DISKS, 560, 0, 80, 60);
+		add(ICONPOSF_DISKS, 40, 30, 40);
+		add(ICONPOSF_DISKS, 40, 30, 40);
+		run();
+		assert(inside(0, 560, 0, 80, 60) && !inside(1, 560, 0, 80, 60));
+		run_again();
 	}
 
 	// Any mix of icons, areas, spacing and grid
@@ -341,14 +397,54 @@ int main(void)
 		{
 			int x = rand() % 600, y = rand() % 440, w = 40 + rand() % 600, h = 40 + rand() % 440;
 
-			area(1 + rand() % 31, x, y, (x + w > 640) ? 640 - x : w, (y + h > 480) ? 480 - y : h);
+			w = (x + w > 640) ? 640 - x : w;
+			h = (y + h > 480) ? 480 - y : h;
+			area(1 + rand() % 31, x, y, w, h);
 		}
 		for (a = 1 + rand() % 39; a > 0; a--)
 		{
 			add(1 << (rand() % 5), 16 + rand() % 90, 10 + rand() % 90, rand() % 140);
 			icons[icon_count - 1].label_h = 8 + rand() % 40;
 		}
+		if (n & 2)
+			run_flags(0);
+		else
+			run();
+	}
+
+	// Three areas side by side and room for the other icons: a second Clean Up
+	// moves nothing
+	for (n = 0; n < 20000; n++)
+	{
+		struct IBox saved[3];
+
+		reset(n & 1);
+		info.size.MaxX = 1919;
+		info.size.MaxY = 1079;
+		env.env_icon_space_x = 1 + rand() % 20;
+		env.env_icon_space_y = 1 + rand() % 20;
+		env.env_icon_grid_x = 1 + rand() % 30;
+		env.env_icon_grid_y = 1 + rand() % 30;
+		for (a = 0; a < 3; a++)
+		{
+			saved[a] = (struct IBox){a * 400 + rand() % 100, rand() % 300, 40 + rand() % 150, 40 + rand() % 300};
+			area(1 + rand() % 31, saved[a].Left, saved[a].Top, saved[a].Width, saved[a].Height);
+		}
+		for (a = 1 + rand() % 25; a > 0; a--)
+		{
+			add(1 << (rand() % 5), 16 + rand() % 60, 10 + rand() % 60, rand() % 90);
+			icons[icon_count - 1].label_h = 8 + rand() % 20;
+			icons[icon_count - 1].flags = 0;
+			icons[icon_count - 1].pos.Left = rand() % 1800;
+			icons[icon_count - 1].pos.Top = rand() % 1000;
+		}
 		run();
+		for (b = 0; b < 3; b++)
+		{
+			for (a = 0; a < 3; a++)
+				areas[a].ip_Area = saved[a];
+			run_again();
+		}
 	}
 
 	printf("ok\n");
@@ -391,7 +487,7 @@ class CleanupLayoutTests(unittest.TestCase):
         self.check(
             LAYOUT_HARNESS,
             "@FUNCTIONS@",
-            r"// Size of one icon for the cleanup\n.*?(?=// Uniform-grid cleanup)",
+            r"// Values of icons that are not in a line yet.*?(?=// Uniform-grid cleanup)",
         )
 
 

@@ -2974,7 +2974,8 @@ each row.
 
 If you have set up areas with @{" Icon Positioning " link "Settings - Icon Positioning"}, the icons on the Opus
 Main Window go to the areas for their type, in order of priority.  Icons
-that have no area or do not fit use the rest of the window.
+that have no area or do not fit use the rest of the window.  They only use
+free space in an area if the rest of the window is full.
 
 @endnode
 

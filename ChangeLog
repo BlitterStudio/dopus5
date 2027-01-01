@@ -7,7 +7,7 @@ Program and Configure module change; version bump deferred.
   the icons are then placed in columns (issue #315).
 - Clean Up and Arrange Icons on the desktop use the areas set up with
   Icon Positioning. Before, only icons that were new on the desktop
-  went there.
+  went there. An area keeps its icons when you clean up again.
 - Clean Up keeps the order of icons that have different sizes. A tall
   icon in a row, or a wide one in a column, could move to another place
   each time.
