@@ -1736,8 +1736,8 @@ BOOL lister_edit_key_string(Lister *lister, unsigned char key, UWORD qual)
 		// Delete to beginning of string?
 		else if (qual & IEQUAL_ANYSHIFT)
 		{
-			// Copy string
-			strcpy(lister->edit_ptr, lister->edit_ptr + lister->edit_pos);
+			// Copy string (the two parts overlap)
+			memmove(lister->edit_ptr, lister->edit_ptr + lister->edit_pos, lister->edit_length - lister->edit_pos + 1);
 			lister->edit_length -= lister->edit_pos;
 			lister->edit_pos = 0;
 			return 0;
@@ -1746,8 +1746,10 @@ BOOL lister_edit_key_string(Lister *lister, unsigned char key, UWORD qual)
 		// Otherwise, delete backwards
 		else
 		{
-			// Copy string
-			strcpy(lister->edit_ptr + lister->edit_pos - 1, lister->edit_ptr + lister->edit_pos);
+			// Copy string (the two parts overlap)
+			memmove(lister->edit_ptr + lister->edit_pos - 1,
+					lister->edit_ptr + lister->edit_pos,
+					lister->edit_length - lister->edit_pos + 1);
 
 			// Decrease length and move cursor
 			--lister->edit_length;
@@ -1776,8 +1778,10 @@ BOOL lister_edit_key_string(Lister *lister, unsigned char key, UWORD qual)
 		// Otherwise, delete forwards
 		else
 		{
-			// Copy string
-			strcpy(lister->edit_ptr + lister->edit_pos, lister->edit_ptr + lister->edit_pos + 1);
+			// Copy string (the two parts overlap)
+			memmove(lister->edit_ptr + lister->edit_pos,
+					lister->edit_ptr + lister->edit_pos + 1,
+					lister->edit_length - lister->edit_pos);
 
 			// Decrease length
 			--lister->edit_length;
@@ -1862,9 +1866,10 @@ BOOL lister_edit_key_string(Lister *lister, unsigned char key, UWORD qual)
 			{
 				char *ptr;
 
-				// Check string for illegal characters
+				// Check string for illegal characters (bytes beyond ASCII are
+				// characters of the name)
 				for (ptr = GUI->global_undo_buffer + 512; *ptr; ptr++)
-					if (*ptr == '/' || *ptr == ':' || *ptr < 32)
+					if (*ptr == '/' || *ptr == ':' || (unsigned char)*ptr < 32)
 						break;
 
 				// String is ok?

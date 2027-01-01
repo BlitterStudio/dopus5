@@ -152,9 +152,11 @@ void function_close_script(FunctionHandle *handle, int run_okay)
 			if (handle->func_parameters.flags & FUNCF_WAIT_CLOSE)
 			{
 				// Write command
-				function_write_script(handle, "echo \"\"", INST_AMIGADOS);
+				if (!function_write_script(handle, "echo \"\"", INST_AMIGADOS))
+					run_okay = 0;
 				lsprintf(handle->temp_buffer, "echo \"%s\" noline", GetString(&locale, MSG_PRESS_MOUSE_BUTTON));
-				function_write_script(handle, handle->temp_buffer, INST_AMIGADOS);
+				if (!function_write_script(handle, handle->temp_buffer, INST_AMIGADOS))
+					run_okay = 0;
 			}
 		}
 
@@ -332,5 +334,9 @@ void function_close_script(FunctionHandle *handle, int run_okay)
 					DeleteFile(handle->temp_name);
 			}
 		}
+
+		// Not complete
+		else
+			DeleteFile(handle->script_name);
 	}
 }

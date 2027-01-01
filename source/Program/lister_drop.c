@@ -252,12 +252,29 @@ static void lister_drop_on_panel(Lister *dest, DOpusAppMessage *msg, short side)
 	}
 }
 
+// Highlight the entry under a drag, in our lister or in another one
+static DirEntry *lister_drag_highlight(Lister *our_lister, IPCData *ipc, short x, short y, DragInfo *drag)
+{
+	IPTR res;
+
+	// Is it our lister?
+	if (ipc == our_lister->ipc)
+		return lister_highlight(our_lister, x, y, drag);
+
+	// Tell the other lister; it may have gone from the list (-1) or end before
+	// it answers (IPC_ABORT)
+	res = IPC_SafeCommand(
+		ipc, LISTER_HIGHLIGHT, ((IPTR)(UWORD)y << 16) | (UWORD)x, drag, 0, REPLY_NO_PORT, &GUI->lister_list);
+	return (res == (IPTR)-1 || res == IPC_ABORT) ? 0 : (DirEntry *)res;
+}
+
 // Test to see whether a drag is over a lister
 DirEntry *lister_test_drag(Lister *our_lister, DragInfo *drag, short x, short y, Lister **last_lister)
 {
 	struct Window *window;
 	Lister *lister = 0;
 	DirEntry *entry = 0;
+	IPCData *old_ipc = 0, *new_ipc = 0;
 
 	// Lock the lister list
 	lock_listlock(&GUI->lister_list, FALSE);
@@ -316,47 +333,26 @@ DirEntry *lister_test_drag(Lister *our_lister, DragInfo *drag, short x, short y,
 		*/
 	}
 
-	// Had a 'last lister' that was different?
-	if (*last_lister && *last_lister != lister)
-	{
-		// Was the last lister our lister?
-		if (*last_lister == our_lister)
-		{
-			// Remove highlight
-			lister_highlight(our_lister, -1, -1, drag);
-		}
-
-		// Is old lister still valid?
-		else if (lister_check_valid(*last_lister))
-		{
-			// Tell old lister to stop highlighting
-			IPC_Command((*last_lister)->ipc, LISTER_HIGHLIGHT, (IPTR)-1, drag, 0, REPLY_NO_PORT);
-		}
-	}
+	// Had a 'last lister' that was different, and is it still valid?
+	if (*last_lister && *last_lister != lister && (*last_lister == our_lister || lister_check_valid(*last_lister)))
+		old_ipc = (*last_lister)->ipc;
 
 	// Got a new lister?
 	if (lister)
-	{
-		// Is it our lister?
-		if (lister == our_lister)
-		{
-			// Show highlight
-			entry = lister_highlight(our_lister, x, y, drag);
-		}
-
-		// Another lister
-		else
-		{
-			// Tell lister to highlight
-			entry = (DirEntry *)IPC_Command(lister->ipc, LISTER_HIGHLIGHT, (y << 16) | x, drag, 0, REPLY_NO_PORT);
-		}
-	}
+		new_ipc = lister->ipc;
 
 	// Save lister pointer
 	*last_lister = lister;
 
-	// Unlock lister list
+	// Unlock lister list before waiting for another lister: one that quits, or
+	// opens a new lister, needs the list exclusively before it can answer
 	unlock_listlock(&GUI->lister_list);
+
+	// Remove the old highlight and show the new one
+	if (old_ipc)
+		lister_drag_highlight(our_lister, old_ipc, -1, -1, drag);
+	if (new_ipc)
+		entry = lister_drag_highlight(our_lister, new_ipc, x, y, drag);
 
 	return entry;
 }

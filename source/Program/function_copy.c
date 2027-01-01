@@ -885,8 +885,10 @@ DOPUS_FUNC(function_copy)
 										else
 											handle->d_info->fib_DirEntryType = ST_LINKDIR;
 
-										// Use new filename
-										strcpy(handle->d_info->fib_FileName, FilePart(dest_file));
+										// Use new filename (cut to what the FileInfoBlock holds)
+										stccpy(handle->d_info->fib_FileName,
+											   FilePart(dest_file),
+											   sizeof(handle->d_info->fib_FileName));
 										ret = 1;
 									}
 									break;
@@ -1625,10 +1627,9 @@ int function_copy_file(struct FileInfoBlock *s_info,
 				close_ok = Close(out_file);
 
 			// Treat a failed Close() (e.g. flush error on full disk) as a copy failure
-			if (!close_ok)
+			if (!close_ok && ret_code == COPY_OK)
 			{
-				if (!*err_code)
-					*err_code = IoErr();
+				*err_code = IoErr();
 				ret_code = COPY_FAILED;
 			}
 
