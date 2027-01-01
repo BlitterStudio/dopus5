@@ -113,8 +113,9 @@ struct Window *lister_open_window(Lister *lister, struct Screen *screen)
 	// Get dimensions pointer
 	dims = &lister->dimensions.wd_Normal;
 
-	// The global toolbar may be another one since the lister was created
-	if (!lister->toolbar_alloc)
+	// The global toolbar may be another one since the lister was created. A lister
+	// can also have none at all
+	if (lister->toolbar && !lister->toolbar_alloc)
 		lister->toolbar = GUI->toolbar;
 
 	// Get screen font
