@@ -321,11 +321,12 @@ BOOL diskinfo_info(diskinfo_data *data)
 	// Got device?
 	if (device)
 	{
-		struct FileSysStartupMsg *startup;
-
 		// Got startup message?
-		if ((startup = (struct FileSysStartupMsg *)BADDR(device->dol_misc.dol_handler.dol_Startup)))
+		if (GetDeviceUnit(device->dol_misc.dol_handler.dol_Startup, 0, 0))
 		{
+			struct FileSysStartupMsg *startup =
+				(struct FileSysStartupMsg *)BADDR(device->dol_misc.dol_handler.dol_Startup);
+
 			// Get device name
 			lsprintf(data->buffer + 128, "%b", (IPTR)startup->fssm_Device);
 			lsprintf(data->buffer,

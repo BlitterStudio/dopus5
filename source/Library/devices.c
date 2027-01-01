@@ -247,6 +247,9 @@ BOOL LIBFUNC L_IsDiskDevice(REG(a0, struct MsgPort *port))
 	return 0;
 }
 
+// Get exec device and unit from a handler's startup value. This may also be a number or
+// a BSTR with options for the handler, so nothing in it can be used as a pointer until
+// it is known to be a FileSysStartupMsg. Returns FALSE if it isn't one.
 BOOL LIBFUNC L_GetDeviceUnit(REG(a0, BPTR dol_Startup), REG(a1, char *device), REG(a2, short *unit))
 {
 	struct FileSysStartupMsg *fssm;
@@ -267,6 +270,14 @@ BOOL LIBFUNC L_GetDeviceUnit(REG(a0, BPTR dol_Startup), REG(a1, char *device), R
 	if (TypeOfMem(fssm) == 0)
 		return 0;
 
+	// The length and first characters of a BSTR make an impossibly high unit number
+	if (fssm->fssm_Unit > 0xffffff)
+		return 0;
+
+	// Check for a valid envec
+	if (!(de = (struct DosEnvec *)BADDR(fssm->fssm_Environ)) || TypeOfMem(de) == 0 || de->de_TableSize > 0xff)
+		return 0;
+
 	// Get device pointer
 #ifdef __AROS__
 	devptr = AROS_BSTR_ADDR(fssm->fssm_Device);
@@ -282,34 +293,21 @@ BOOL LIBFUNC L_GetDeviceUnit(REG(a0, BPTR dol_Startup), REG(a1, char *device), R
 		return 0;
 #endif
 
-	// Get envec pointer
-	de = BADDR(fssm->fssm_Environ);
-
-	// Check if it's valid
-	if (*(UBYTE *)fssm == 0 && de && (de->de_TableSize & 0xffffff00) == 0)
+	// Assume it's valid
+	if (device)
 	{
-		// Assume it's valid
-		if (device)
-		{
 #ifdef __AROS__
-			int len = AROS_BSTR_strlen(fssm->fssm_Device);
-			if (len > 31)
-				len = 31;
-			CopyMem(devptr, device, len);
-			device[len] = 0;
+		int len = AROS_BSTR_strlen(fssm->fssm_Device);
 #else
-			int len = (UBYTE)*devptr++;
-			if (len > 31)
-				len = 31;
-			CopyMem(devptr, device, len);
-			device[len] = 0;
+		int len = (UBYTE)*devptr++;
 #endif
-		}
-		if (unit)
-			*unit = fssm->fssm_Unit;
-
-		return TRUE;
+		if (len > 31)
+			len = 31;
+		CopyMem(devptr, device, len);
+		device[len] = 0;
 	}
+	if (unit)
+		*unit = fssm->fssm_Unit;
 
-	return 0;
+	return TRUE;
 }

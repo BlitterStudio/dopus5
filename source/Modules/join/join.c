@@ -1367,16 +1367,11 @@ short split_split_file(join_data *data)
 	// Get DOS list entry
 	if ((dos = DeviceFromLock(lock, 0)))
 	{
-		struct FileSysStartupMsg *msg;
+		char device[40];
 
-		// Get startup message
-		if ((msg = (struct FileSysStartupMsg *)BADDR(dos->dol_misc.dol_handler.dol_Startup)))
+		// Get device name
+		if (GetDeviceUnit(dos->dol_misc.dol_handler.dol_Startup, device, 0))
 		{
-			char device[40];
-
-			// Get device name
-			BtoCStr((BPTR)msg->fssm_Device, device, 32);
-
 			// Trackdisk or CrossDOS?
 			if (strcmp(device, "trackdisk.device") == 0 || strcmp(device, "mfm.device") == 0)
 				floppy = 1;
