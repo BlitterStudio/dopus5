@@ -921,7 +921,7 @@
 		  IPCData *,                  \
 		  __p1,                       \
 		  a1,                         \
-		  ULONG,                      \
+		  IPTR,                       \
 		  __p2,                       \
 		  d0,                         \
 		  ,                           \

@@ -588,6 +588,7 @@ FileChange *function_filechange_loadfile(FunctionHandle *, char *, char *, short
 void function_filechange_reloadfile(FunctionHandle *, char *, char *, short);
 FileChange *function_filechange_delfile(FunctionHandle *, char *, char *, Lister *, BOOL);
 void function_filechange_do(FunctionHandle *, BOOL);
+void function_filechange_free(FunctionHandle *);
 
 FileChange *function_filechange_modify(FunctionHandle *, char *, char *, ...);
 FileChange *function_filechange_rename(FunctionHandle *, char *, char *);
