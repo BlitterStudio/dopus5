@@ -393,7 +393,7 @@ typedef ULONG _sfdc_vararg;
       , DOPUS_BASE_NAME)
 
 #define IPC_Goodbye(___ipc, ___owner, ___flags) \
-      LP3NR(0x24c, IPC_Goodbye , IPCData *, ___ipc, a0, IPCData *, ___owner, a1, ULONG, ___flags, d0,\
+      LP3NR(0x24c, IPC_Goodbye , IPCData *, ___ipc, a0, IPCData *, ___owner, a1, IPTR, ___flags, d0,\
       , DOPUS_BASE_NAME)
 
 #define IPC_GetGoodbye(___msg) \

@@ -616,7 +616,10 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 				ptr = work->PrevBuffer + len;
 
 				// Perform delete in real string
-				strcpy(ptr + work->BufferPos, ptr + work->StringInfo->BufferPos);
+				// Source and destination overlap: memmove, not strcpy
+				memmove(ptr + work->BufferPos,
+						ptr + work->StringInfo->BufferPos,
+						strlen(ptr + work->StringInfo->BufferPos) + 1);
 			}
 			break;
 
@@ -647,7 +650,9 @@ ULONG ASM string_edit_hook(REG(a0, HookData *hook), REG(a2, struct SGWork *work)
 				ptr = work->PrevBuffer + len;
 
 				// Perform delete in real string
-				strcpy(ptr + work->BufferPos, ptr + work->BufferPos + 1);
+				// Source and destination overlap: memmove, not strcpy
+				ptr += work->BufferPos;
+				memmove(ptr, ptr + 1, strlen(ptr + 1) + 1);
 			}
 			break;
 
