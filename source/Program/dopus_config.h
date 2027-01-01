@@ -564,6 +564,7 @@ typedef struct
 #define ENVF_ENABLE_SHORTCUTS (1 << 6) // Extra desktop popup keyboard shortcuts (was dopus/EnableShortcuts)
 #define ENVF_STRIPED_ROWS (1 << 7)	   // Alternate lister rows use the stripe colour
 #define ENVF_AUTO_SNAPSHOT (1 << 8)	   // Save icon window layout without Snapshot
+#define ENVF_LOOK_HARMONISED (1 << 9)  // AROS: the default look was applied once (environment.c)
 
 #define ENVNIF_ENABLE (1 << 0)
 #define ENVNIF_DISCOURAGE (1 << 1)

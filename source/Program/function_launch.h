@@ -308,9 +308,9 @@ typedef struct _FunctionHandle
 	Lister *source_lister;	// Source lister
 	Lister *dest_lister;	// Dest lister
 
-	unsigned short source_block_size;	  // Source block size
-	unsigned short dest_block_size;		  // Destination block size
-	unsigned short dest_data_block_size;  // Destination data block size
+	ULONG source_block_size;			  // Source block size
+	ULONG dest_block_size;				  // Destination block size
+	ULONG dest_data_block_size;			  // Destination data block size
 	unsigned long dest_recurse_blocks;	  // Number of blocks for destination
 
 	FuncArgs *funcargs;	 // Parsed function arguments
@@ -588,6 +588,7 @@ FileChange *function_filechange_loadfile(FunctionHandle *, char *, char *, short
 void function_filechange_reloadfile(FunctionHandle *, char *, char *, short);
 FileChange *function_filechange_delfile(FunctionHandle *, char *, char *, Lister *, BOOL);
 void function_filechange_do(FunctionHandle *, BOOL);
+void function_filechange_free(FunctionHandle *);
 
 FileChange *function_filechange_modify(FunctionHandle *, char *, char *, ...);
 FileChange *function_filechange_rename(FunctionHandle *, char *, char *);
