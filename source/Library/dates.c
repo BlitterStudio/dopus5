@@ -345,7 +345,8 @@ BOOL LIBFUNC L_DateFromStringsNew(REG(a0, char *date),
 				hour += 12;
 		}
 
-		// Rebuild time string safely
+		// Rebuild time string safely, without the suffix
+		*ptr = 0;
 		if ((colon = strchr(temptime, ':')))
 		{
 			char hour_buf[12], tail_buf[12];

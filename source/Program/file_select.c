@@ -255,7 +255,7 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 					{
 						// Not allowed to drop over a sub-dir?
 						if (!(environment->env->lister_options & LISTEROPTF_SUBDROP) &&
-							!(msg->Qualifier & IEQUAL_ANYSHIFT))
+							!(msg_copy.Qualifier & IEQUAL_ANYSHIFT))
 						{
 							// If we had an entry highlighted, remove it
 							if (over_entry)
@@ -294,7 +294,7 @@ short select_select_files(Lister *lister, UWORD qual, short mouse_x, short mouse
 
 						// Not allowed to drop over a sub-dir?
 						if (!(environment->env->lister_options & LISTEROPTF_SUBDROP) &&
-							!(msg->Qualifier & IEQUAL_ANYSHIFT))
+							!(msg_copy.Qualifier & IEQUAL_ANYSHIFT))
 						{
 							// If we had an entry highlighted, remove it
 							if (over_entry)
