@@ -1,6 +1,8 @@
 [dopus5 next] XADopus and names with spaces
-xadopus.module change; version bump deferred.
+xadopus.module and Program change; version bump deferred.
 
+- A command with more than 511 characters in a button or an ARexx script no
+  longer writes past the end of a buffer.
 - The Lister of the destination is read again after a copy from an archive
   if its path has a space. A path with a space that you type into the
   Lister of an archive opens, and Play plays a file with a space in its
