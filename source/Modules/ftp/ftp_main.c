@@ -3090,7 +3090,11 @@ static void ipc_list_signal(struct ListLock *listerlist, int force)
 		 node = (struct ftp_node *)node->fn_node.ln_Succ)
 	{
 		if (force)
+		{
+			// As with the Abort button, Move must keep the source of an unfinished file
+			node->fn_flags |= LST_ABORT;
 			Signal((struct Task *)node->fn_ipc->proc, SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_D);
+		}
 
 		else if (node->fn_ftp.fi_abortsignals)
 		{
