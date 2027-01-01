@@ -1075,7 +1075,7 @@ static void stub_IPC_GoodbyePPC(uint32 *regarray)
 	struct ExtendedLibrary *ExtLib = (struct ExtendedLibrary *)((uint32)Base + Base->lib_PosSize);
 	struct DOpusIFace *Self = (struct DOpusIFace *)ExtLib->MainIFace;
 
-	Self->IPC_Goodbye((IPCData *)regarray[8], (IPCData *)regarray[9], (ULONG)regarray[0]);
+	Self->IPC_Goodbye((IPCData *)regarray[8], (IPCData *)regarray[9], (IPTR)regarray[0]);
 }
 STATIC CONST struct EmuTrap stub_IPC_Goodbye = {TRAPINST, TRAPTYPENR, (uint32(*)(uint32 *))stub_IPC_GoodbyePPC};
 

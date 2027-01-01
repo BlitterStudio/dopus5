@@ -489,8 +489,6 @@ typedef struct ListerWindow
 
 	struct IBox restore_dims;  // Dimensions when restored from zoom
 
-	PopUpHandle *lister_tool_menu;
-
 	ColourRecord lst_Colours[ENVCOL_MAX];
 
 	struct RastPort render_rast;
@@ -717,7 +715,6 @@ void select_show_info(Lister *, BOOL);
 void lister_show_toolbar(Lister *);
 void lister_toolbar_click(Lister *, short, short, unsigned short, unsigned short);
 void lister_toolbar_function(Lister *);
-void lister_build_menu(Lister *lister);
 void lister_get_toolbar(BOOL, Cfg_ButtonBank *);
 void lister_toolbar_free_cache(void);
 Cfg_Button *lister_get_toolbar_button(Lister *, short, short, short *);
