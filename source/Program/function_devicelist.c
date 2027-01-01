@@ -80,6 +80,15 @@ static void devlist_append_column(char *buffer, LONG position)
 	strcat(buffer, "\b");
 }
 
+// The buffer behind the list, if it has a handler. A panel of a dual lister that
+// showed the device list from its start has no buffer behind the list
+static DirBuffer *devicelist_custom_buffer(Lister *lister)
+{
+	DirBuffer *buffer = lister->old_buffer;
+
+	return (buffer && *buffer->buf_CustomHandler) ? buffer : 0;
+}
+
 // DEVICELIST internal function
 DOPUS_FUNC(function_devicelist)
 {
@@ -91,7 +100,7 @@ DOPUS_FUNC(function_devicelist)
 	char device_name[80];
 	struct List list[3];
 	struct Node *node;
-	DirBuffer *custom = 0, *special;
+	DirBuffer *custom, *special;
 
 	// New lister?
 	if (instruction->funcargs && instruction->funcargs->FA_Arguments[ARG_NEW] &&
@@ -156,8 +165,7 @@ DOPUS_FUNC(function_devicelist)
 	special = lister->special_buffer;
 
 	// Does lister have a handler?
-	if (*lister->old_buffer->buf_CustomHandler)
-		custom = lister->old_buffer;
+	custom = devicelist_custom_buffer(lister);
 
 	// Set "device list" flag
 	lister->flags |= LISTERF_DEVICE_LIST;
