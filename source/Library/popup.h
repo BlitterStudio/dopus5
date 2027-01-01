@@ -121,6 +121,7 @@ typedef struct
 	short sep_height;			   // Height of separators
 	short item_h_pad;			   // Horizontal padding
 	BOOL was_active;			   // Was window active?
+	struct IntuiMessage *inactive_msg;	   // Parent window was made inactive
 	TimerHandle *timer;			   // A timer
 
 	UWORD *bullet_data;	 // Bullet image
