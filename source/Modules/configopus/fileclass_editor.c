@@ -416,7 +416,7 @@ void SAVEDS FileclassEditor(void)
 	Att_RemList(data->command_list, 0);
 
 	// Say goodbye
-	IPC_Goodbye(ipc, data->owner_ipc, (ULONG)-1);
+	IPC_Goodbye(ipc, data->owner_ipc, (IPTR)-1);
 
 	// Close REXX library
 	// CloseLibrary(data->rexx_base);
