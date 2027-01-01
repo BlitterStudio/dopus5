@@ -163,7 +163,8 @@ BOOL buffer_freedir(DirBuffer *buffer, BOOL clear_handler)
 		buffer->buf_CustomHandler[0] = 0;
 	}
 
-	// Is there a lister showing this buffer?
+	// Pair the format snapshot with lister_dual_apply_panel().
+	Forbid();
 	if (buffer->buf_CurrentLister)
 	{
 		// Get format from lister
@@ -175,6 +176,7 @@ BOOL buffer_freedir(DirBuffer *buffer, BOOL clear_handler)
 	{
 		buffer->buf_ListFormat = environment->env->list_format;
 	}
+	Permit();
 
 	return 1;
 }

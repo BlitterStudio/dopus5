@@ -1545,11 +1545,10 @@ void LIBFUNC L_RemoveDragImage(REG(a0, DragInfo *drag))
 		drag->sprite.Flags &= ~BACKSAVED;
 	}
 
-	// Remove sprite from list
-	if (drag->sprite.PrevVSprite)
-		drag->sprite.PrevVSprite->NextVSprite = drag->sprite.NextVSprite;
-	if (drag->sprite.NextVSprite)
-		drag->sprite.NextVSprite->PrevVSprite = drag->sprite.PrevVSprite;
+	// Remove sprite from list, if it is in one; AROS frees what AddVSprite()
+	// allocated for it
+	if (drag->sprite.PrevVSprite && drag->sprite.NextVSprite)
+		RemVSprite(&drag->sprite);
 	drag->sprite.PrevVSprite = 0;
 	drag->sprite.NextVSprite = 0;
 }
