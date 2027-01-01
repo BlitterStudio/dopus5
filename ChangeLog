@@ -1,3 +1,13 @@
+[dopus5 next] Long names and commands
+dopus5.library, Program and module changes; version bump deferred.
+
+- The filetype creator and editor work with file names of more than 30
+  characters. They overwrote memory.
+- Protect, Comment and Datestamp, and links, no longer overwrite memory
+  with names of more than 107 characters. (OS4)
+- The command of an icon editor that is too long is not saved. It
+  overwrote the stack.
+
 [dopus5 next] Archives with a password
 xadopus.module change; version bump deferred.
 

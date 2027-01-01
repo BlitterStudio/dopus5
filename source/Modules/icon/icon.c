@@ -2026,8 +2026,9 @@ void icon_pick_editor(icon_data *data)
 		// Save?
 		if (res == 1 || res == 65535)
 		{
-			sprintf(buffer, "%d/%s", data->use_iconedit, data->edit_command);
-			SetEnv("dopus/Icon Editor", buffer, TRUE);
+			// A command too long for the buffer is not saved truncated
+			if (snprintf(buffer, sizeof(buffer), "%d/%s", data->use_iconedit, data->edit_command) < (int)sizeof(buffer))
+				SetEnv("dopus/Icon Editor", buffer, TRUE);
 		}
 	}
 }

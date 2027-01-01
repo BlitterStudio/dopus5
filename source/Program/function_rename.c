@@ -263,8 +263,11 @@ DOPUS_FUNC(function_rename)
 						// Was it a link?
 						if (entry->entry && entry->entry->de_Flags & ENTF_LINK)
 						{
-							// Get new name from user string
-							strcpy(handle->s_info->fib_FileName, FilePart(dest_file));
+							// Get new name from user string (cut to what the
+							// FileInfoBlock holds)
+							stccpy(handle->s_info->fib_FileName,
+								   FilePart(dest_file),
+								   sizeof(handle->s_info->fib_FileName));
 
 							// Set type appropriately
 							handle->s_info->fib_DirEntryType =
