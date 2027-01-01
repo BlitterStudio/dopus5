@@ -24,8 +24,9 @@ For more information on Directory Opus for Windows please see:
 #include "dopus.h"
 
 // Open a button bank display
-BOOL buttons_open(Buttons *buttons, struct Screen *screen, short flags)
+BOOL buttons_open(Buttons *buttons, short flags)
 {
+	struct Screen *screen;
 	BOOL border = 1, simple = 1;
 	struct Gadget *gadget = 0;
 	short width_extra = 0, height_extra = 0;
@@ -40,6 +41,10 @@ BOOL buttons_open(Buttons *buttons, struct Screen *screen, short flags)
 
 	// If button bank is already open, return
 	if (!buttons || buttons->window)
+		return 1;
+
+	// Display closed? The window opens with it
+	if (!(screen = display_child_screen()))
 		return 1;
 
 	// Iconify initially?

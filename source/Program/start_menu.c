@@ -170,7 +170,7 @@ IPC_EntryCode(start_proc, static)
 
 		// Show bank
 		if (GUI->window)
-			start_show(menu, GUI->screen_pointer);
+			start_show(menu);
 	}
 
 	// Event loop
@@ -196,7 +196,7 @@ IPC_EntryCode(start_proc, static)
 
 			// Show
 			case IPC_SHOW:
-				start_show(menu, (struct Screen *)imsg->data);
+				start_show(menu);
 				break;
 
 			// Open
@@ -436,14 +436,15 @@ void start_cleanup(StartMenu *menu)
 #define DRAG_WIDTH 8
 
 // Show start menu
-void start_show(StartMenu *menu, struct Screen *screen)
+void start_show(StartMenu *menu)
 {
+	struct Screen *screen;
 	short width = 0, height = 0;
 	struct TagItem tags[3];
 	struct TextAttr font;
 
-	// Already visible?
-	if (menu->window)
+	// Already visible, or display closed? The window opens with it
+	if (menu->window || !(screen = display_child_screen()))
 		return;
 
 	// Got an image?
@@ -1286,7 +1287,7 @@ BOOL start_edit(StartMenu *menu)
 
 	// Show start menu
 	if (show)
-		start_show(menu, GUI->screen_pointer);
+		start_show(menu);
 
 // Close config library
 #ifdef __amigaos4__
@@ -1336,7 +1337,7 @@ void start_change_image(StartMenu *menu)
 	}
 
 	// Show start menu (complete with new image)
-	start_show(menu, GUI->screen_pointer);
+	start_show(menu);
 }
 
 // Change the label
@@ -1361,7 +1362,7 @@ void start_change_label(StartMenu *menu)
 	}
 
 	// Show start menu (complete with new label)
-	start_show(menu, GUI->screen_pointer);
+	start_show(menu);
 }
 
 // Change the picture
@@ -1383,7 +1384,7 @@ void start_change_picture(StartMenu *menu)
 	}
 
 	// Show start menu (complete with new image)
-	start_show(menu, GUI->screen_pointer);
+	start_show(menu);
 }
 
 // Create a new Start Menu
@@ -1702,5 +1703,5 @@ void start_change_font(StartMenu *menu, short id)
 	}
 
 	// Show start menu (complete with new font)
-	start_show(menu, GUI->screen_pointer);
+	start_show(menu);
 }

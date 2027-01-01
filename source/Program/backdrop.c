@@ -1146,7 +1146,7 @@ void backdrop_get_font(BackdropInfo *info)
 	}
 
 	// Use default font initially
-	SetFont(&info->rp, GUI->screen_pointer->RastPort.Font);
+	SetFont(&info->rp, info->window->WScreen->RastPort.Font);
 
 	// Free existing font
 	if (info->font)

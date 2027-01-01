@@ -1,3 +1,10 @@
+[dopus5 next] Opening a Lister while the display is closed
+Program change; version bump deferred.
+
+- A Lister, button bank or Start Menu that opens while an environment
+  is loaded, or while Opus is hidden or changes its screen, now waits
+  for the display. It could freeze the whole Amiga before.
+
 [dopus5 next] Keep your toolbar images and icons on an upgrade
 Installer script change.
 
