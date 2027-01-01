@@ -498,7 +498,7 @@ static int connect_cwd(struct ftp_node *ftpnode,
 				}
 
 				// Still need to work out new path?
-				if (!pwd_done)
+				if (!pwd_done && path != ftpnode->fn_site.se_path)
 					strcpy(ftpnode->fn_site.se_path, path);
 			}
 			break;

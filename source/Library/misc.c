@@ -893,7 +893,7 @@ void LIBFUNC L_SetEnv(REG(a0, char *name), REG(a1, char *data), REG(d0, BOOL sav
 	char *ptr;
 	BPTR pathlock;
 
-	strncat(path, name, sizeof(path));
+	strncat(path, name, sizeof(path) - strlen(path) - 1);
 	*PathPart(path) = '\0';
 
 	for (ptr = path + 1; *ptr; ptr++)
