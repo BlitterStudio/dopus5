@@ -1,3 +1,14 @@
+[dopus5 next] XADopus and names with spaces
+xadopus.module change; version bump deferred.
+
+- The Lister of the destination is read again after a copy from an archive
+  if its path has a space. A path with a space that you type into the
+  Lister of an archive opens, and Play plays a file with a space in its
+  name.
+- A volume whose name is the start of the name of the archive, such as
+  "Work:" for "Work.lha", opens if you type its path into the Lister of
+  the archive.
+
 [dopus5 next] Clipboard text
 dopus5.library and Program change; version bump deferred.
 

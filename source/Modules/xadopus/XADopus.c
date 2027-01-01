@@ -797,7 +797,8 @@ void LaunchCommand(struct xoData *data, char *cmd, char *name, char *qual)
 	snprintf(data->buf, 1088, "dopus remtrap %s %s", cmd, data->mp_name);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 
-	snprintf(data->buf, 1088, "command %s %s %s", cmd, qual, name);
+	// Play has arguments after the name, the other commands take the rest of the line
+	snprintf(data->buf, 1088, stricmp(cmd, "Play") ? "command %s %s %s" : "command %s %s \"%s\"", cmd, qual, name);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 
 	snprintf(data->buf, 1088, "dopus addtrap %s %s", cmd, data->mp_name);
@@ -811,7 +812,7 @@ void _scandir(struct xoData *data, char *listh, char *path)
 {
 	DOpusCallbackInfo *infoptr = &data->hook;
 
-	sprintf(data->buf, "command source %s ScanDir %s", listh, path);
+	sprintf(data->buf, "command source %s ScanDir \"%s\"", listh, path);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 	// data->hook.dc_SendCommand(IPCDATA(data->ipc),data->buf,NULL,NULL);
 }
@@ -1360,7 +1361,8 @@ BOOL _path(struct xoData *data, char *path)
 		path++;
 		listerpath++;
 	}
-	if (*path != ':')
+	// The name of a volume can be the start of the name of the archive
+	if (*path != ':' || *listerpath != ':')
 	{
 		char safe_old[512];
 		size_t i = 0;
@@ -1374,7 +1376,7 @@ BOOL _path(struct xoData *data, char *path)
 			safe_old[i++] = ch;
 		}
 		safe_old[i] = 0;
-		snprintf(data->buf, 1088, "lister read %s %s", data->lists, safe_old);
+		snprintf(data->buf, 1088, "lister read %s \"%s\"", data->lists, safe_old);
 		DC_CALL4(
 			infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 		// data->hook.dc_SendCommand(IPCDATA(data->ipc),data->buf,NULL,NULL);
