@@ -32,6 +32,43 @@ void safe_RectFill(struct RastPort *, short, short, short, short);
 
 #define MODE_V43 1
 
+#ifdef __amigaos4__
+	#include <graphics/composite.h>
+
+// Scale a whole bitmap with the graphics card; returns FALSE if the card can't do it
+static BOOL scale_in_hardware(struct BitScaleArgs *scale)
+{
+	// CompositeTags() came with OS 4.1
+	if (((struct Library *)GfxBase)->lib_Version < 53)
+		return FALSE;
+
+	// The factors are rounded up, so that the last row and column are always covered
+	return CompositeTags(COMPOSITE_Src,
+						 scale->bsa_SrcBitMap,
+						 scale->bsa_DestBitMap,
+						 COMPTAG_SrcWidth,
+						 scale->bsa_SrcWidth,
+						 COMPTAG_SrcHeight,
+						 scale->bsa_SrcHeight,
+						 COMPTAG_DestWidth,
+						 scale->bsa_DestWidth,
+						 COMPTAG_DestHeight,
+						 scale->bsa_DestHeight,
+						 COMPTAG_ScaleX,
+						 ((ULONG)scale->bsa_DestWidth * COMP_FIX_ONE + scale->bsa_SrcWidth - 1) / scale->bsa_SrcWidth,
+						 COMPTAG_ScaleY,
+						 ((ULONG)scale->bsa_DestHeight * COMP_FIX_ONE + scale->bsa_SrcHeight - 1) / scale->bsa_SrcHeight,
+						 COMPTAG_SrcAlpha,
+						 COMP_FIX_ONE,
+						 COMPTAG_FriendBitMap,
+						 scale->bsa_DestBitMap,
+						 COMPTAG_Flags,
+						 COMPFLAG_HardwareOnly | COMPFLAG_SrcFilter | COMPFLAG_SrcAlphaOverride |
+							 COMPFLAG_IgnoreDestAlpha,
+						 TAG_END) == COMPERR_Success;
+}
+#endif
+
 // Load a backfill pattern; pattern must be locked exclusively
 void GetPattern(PatternData *pattern, struct Screen *screen, ULONG border_col)
 {
@@ -393,7 +430,11 @@ void GetPattern(PatternData *pattern, struct Screen *screen, ULONG border_col)
 						scale.bsa_SrcBitMap = pattern->bitmap;
 						scale.bsa_DestBitMap = pattern->pattern_bitmap;
 						scale.bsa_Flags = 0;
-						BitMapScale(&scale);
+#ifdef __amigaos4__
+						// BitMapScale() takes over a second for a large screen there
+						if (!scale_in_hardware(&scale))
+#endif
+							BitMapScale(&scale);
 
 						// Get pointer to scaled bitmap
 						pattern->bitmap = pattern->pattern_bitmap;
