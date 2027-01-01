@@ -1,3 +1,10 @@
+[dopus5 next] Eliza listens again
+Program change; version bump deferred.
+
+- Eliza still understands you after a line like "?". She answered every
+  later line as if it had no keyword.
+- A very long line no longer hangs her. (OS4/MorphOS)
+
 [dopus5 next] Progress of GetSizes, and Check Fit on large blocks
 Program change; version bump deferred.
 

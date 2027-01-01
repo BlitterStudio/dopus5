@@ -440,14 +440,15 @@ static void reformat_input(struct eliza_data *data)
 
 	memmove(data->input_string, data->input_string + loop, strlen(data->input_string) - loop + 1);
 
-	loop = strlen(data->input_string) - 1;
+	// From the end: an input of punctuation only is empty now
+	loop = strlen(data->input_string);
 
-	while (isws(data->input_string[loop]) && data->input_string[loop] != '\0')
+	while (loop > 0 && isws(data->input_string[loop - 1]))
 	{
 		loop--;
 	}
 
-	data->input_string[loop + 1] = '\0';
+	data->input_string[loop] = '\0';
 }
 
 /**************************************************************
@@ -487,7 +488,7 @@ static char *conjugate(char *found, struct eliza_data *data)
 {
 	static char tail[MAX_BUFFER];
 	char *tail_ptr;
-	char string_pos;
+	size_t string_pos;
 	int word;
 
 	/* Extract the end of the input string */
