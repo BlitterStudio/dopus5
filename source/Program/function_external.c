@@ -64,8 +64,7 @@ int function_external_command(FunctionHandle *handle, InstructionParsed *instruc
 	path = function_path_current(&handle->dest_paths);
 
 	// Get cll limit
-	if ((limit = environment->env->settings.command_line_length) < 256)
-		limit = 256;
+	limit = handle->command_line_length;
 
 	// Allocate buffer for command line
 	if (!(func_string = AllocVec(limit + 1, 0)))

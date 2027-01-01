@@ -82,7 +82,7 @@ class NameArgBraceExpansionTests(unittest.TestCase):
     def test_run_rewinds_and_keeps_whole_selection_selected(self):
         run_c = read("function_run.c")
         # The rewind/flag lives between argument parsing and the command call
-        block = run_c[run_c.index("function_parse_arguments(handle, instruction);") :]
+        block = run_c[run_c.index("function_parse_arguments(handle, instruction)") :]
         block = block[: block.index("function_internal_command")]
         self.assertIn("function_brace_name_arg(instruction) >= 0", block)
         # Rewind current_entry to the head of the selection
