@@ -227,7 +227,7 @@ struct DOpusIFace
 	IPCData *APICALL (*IPC_FindProc)(struct DOpusIFace *Self, struct ListLock *list, char *name, BOOL act, IPTR data);
 	void APICALL (*IPC_Quit)(struct DOpusIFace *Self, IPCData *ipc, ULONG flags, BOOL wait);
 	void APICALL (*IPC_Hello)(struct DOpusIFace *Self, IPCData *ipc, IPCData *owner);
-	void APICALL (*IPC_Goodbye)(struct DOpusIFace *Self, IPCData *ipc, IPCData *owner, ULONG flags);
+	void APICALL (*IPC_Goodbye)(struct DOpusIFace *Self, IPCData *ipc, IPCData *owner, IPTR flags);
 	IPTR APICALL (*IPC_GetGoodbye)(struct DOpusIFace *Self, IPCMessage *msg);
 	ULONG APICALL (
 		*IPC_ListQuit)(struct DOpusIFace *Self, struct ListLock *list, IPCData *owner, ULONG flags, BOOL wait);

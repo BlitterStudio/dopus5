@@ -345,7 +345,7 @@
 
 #define Config_Menu(__p0, __p1, __p2, __p3, __p4, __p5, __p6, __p7, __p8, __p9) \
 	LP10(72,                                                                    \
-		 ULONG,                                                                 \
+		 IPTR,                                                                  \
 		 Config_Menu,                                                           \
 		 char *,                                                                \
 		 __p0,                                                                  \
