@@ -280,6 +280,7 @@ BackdropObject *backdrop_new_object(BackdropInfo *, char *, char *, short);
 
 void backdrop_init_info(BackdropInfo *, struct Window *, short);
 void backdrop_free_remap(BackdropInfo *, struct Window *);
+void backdrop_free_remap_locked(BackdropInfo *, struct Window *);
 void backdrop_free_info(BackdropInfo *);
 void backdrop_free_list(BackdropInfo *);
 void backdrop_remove_object(BackdropInfo *, BackdropObject *);

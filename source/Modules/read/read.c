@@ -664,6 +664,7 @@ BOOL read_file(read_data *data, ULONG type)
 	{
 		// Store date and size
 		dt.dat_Stamp = fib->fib_Date;
+		dt.dat_Format = FORMAT_DOS;
 		dt.dat_Flags = 0;
 		dt.dat_StrDay = 0;
 		dt.dat_StrDate = data->date;
