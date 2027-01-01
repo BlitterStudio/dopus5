@@ -1,3 +1,10 @@
+[dopus5 next] Stop the freeze at startup with a stretched background on OS4
+Program change; version bump deferred.
+
+- AmigaOS 4: a stretched background picture is scaled by the graphics card
+  when the driver supports it. On a large screen, the mouse and music could
+  stop for more than a second while Opus started (issue #383).
+
 [dopus5 next] Fix a crash at startup with mounted NFS shares
 Library and module change; version bump deferred.
 
