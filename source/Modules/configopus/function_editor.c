@@ -148,7 +148,11 @@ void FunctionEditor(void)
 			{
 				// Set flag to open window
 				open_window = 1;
+
+				// The parent is a window, or a screen if the message says so
 				newwin.parent = (struct Window *)submsg->data;
+				newwin.flags &= ~WINDOW_SCREEN_PARENT;
+				newwin.flags |= submsg->flags & WINDOW_SCREEN_PARENT;
 			}
 
 			// Passed-along app message
