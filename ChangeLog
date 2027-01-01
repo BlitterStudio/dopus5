@@ -28,9 +28,9 @@ Program:
 - The archive commands and DiskInfo show an error that names a missing
   library. If another module does not open, an unknown command shows an
   error that names the module (#332, #333, #336).
-- "Dual Lister" works in the menu of the screen (#365). The progress bars
-  of GetSizes and Check Fit move while a drawer is read, and Check Fit
-  works on disks with blocks of 64 KB and more (#367).
+- "Dual Lister" works in the menu of the screen (#365). The progress
+  bars of GetSizes and Check Fit move while a drawer is read, and Check
+  Fit works on disks with blocks of 64 KB and more (#367).
 - Auto snapshot keeps the other data in icon files (#348). On a full
   disk, icon groups keep their shortcuts (#347), and Opus does not run a
   script with missing lines (#349).
@@ -57,8 +57,9 @@ FTP module:
 XADopus module:
 - Archive entries whose names lead outside the destination drawer are
   skipped (#312). Names that start with "./" still work (#340). An
-  archive with a password asks for it without an error first (#370). The error and password requesters no longer use
-  an unset screen (#342).
+  archive with a password asks for it without an error first (#370).
+- The error and password requesters no longer use an unset screen
+  (#342).
 
 AROS:
 - New archive for mainline AROS (ABIv1) on 64-bit PCs, x86_64-aros-v1
