@@ -16,11 +16,11 @@
 
 // set the program version/revision
 #define PROG_VERSION    5
-#define PROG_REVISION   109
+#define PROG_REVISION   110
 
 // set the library & modules version/revision
 #define LIB_VERSION    73
-#define LIB_REVISION   15
+#define LIB_REVISION   16
 
 // set the commands version/revision (viewfont, dopusrt5, loadwb, loaddopuslib)
 #define CMD_VERSION    65
