@@ -1,6 +1,7 @@
 #include "config_lib.h"
 #include "config_environment.h"
 #include <proto/module.h>
+#include <stddef.h>
 
 // Fix font pens
 void _config_env_fix_font_pens(config_env_data *data)
@@ -315,7 +316,8 @@ BOOL _config_env_update_drives_list(config_env_data *data, short hide_type)
 				// Fill out desktop node
 				desk->data.dt_Type = hide_type;
 				desk->data.dt_Size = sizeof(CFG_DESK) + a;
-				strcpy((char *)&desk->data.dt_Data, devicename);
+				// The name runs on past dt_Data, into the memory allocated for it
+				strcpy((char *)desk + offsetof(Cfg_Desktop, data.dt_Data), devicename);
 
 				// Add to list
 				AddTail((struct List *)&data->env->desktop, (struct Node *)desk);

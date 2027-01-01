@@ -759,12 +759,13 @@ static void ftp_ipv4_to_string(struct in_addr addr, char *buffer)
 
 	ftp_ipv4_to_octets(addr, octets);
 	// sprintf() comes from amiga.lib on OS3, where %u reads only 16 bits
+	// & 255 lets the compiler see that the text fits the buffer
 	sprintf(buffer,
 			"%lu.%lu.%lu.%lu",
-			(unsigned long)octets[0],
-			(unsigned long)octets[1],
-			(unsigned long)octets[2],
-			(unsigned long)octets[3]);
+			(unsigned long)(octets[0] & 255),
+			(unsigned long)(octets[1] & 255),
+			(unsigned long)(octets[2] & 255),
+			(unsigned long)(octets[3] & 255));
 }
 
 static BOOL ftp_get_control_peer_address(struct ftp_info *info, struct sockaddr_in *peer_addr)

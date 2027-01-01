@@ -856,3 +856,17 @@ void function_filechange_do(FunctionHandle *handle, BOOL strip)
 		}
 	}
 }
+
+// Free all file changes of a handle (before its memory goes)
+void function_filechange_free(FunctionHandle *handle)
+{
+	FileChangeList *list;
+	FileChange *change;
+
+	while ((list = (FileChangeList *)RemHead(&handle->filechange)))
+	{
+		while ((change = (FileChange *)RemHead((struct List *)&list->files)))
+			free_filechange(change);
+		FreeMemH(list);
+	}
+}

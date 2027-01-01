@@ -10,6 +10,7 @@
 
 #define __ARGS(x) x
 #define DOPUS_WIN_NAME "dOpUs5.win"
+#define DOPUS_FILETYPE_LOCK_NAME "FILETYPE LOCK"
 
 #ifdef __amigaos4__
 	#include <amiga_compiler.h>
