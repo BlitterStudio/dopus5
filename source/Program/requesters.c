@@ -224,6 +224,19 @@ short error_request_a(struct Window *window, short flags, char **text)
 	return code;
 }
 
+// Copy the choice of a file requester; FALSE without a file name. AROS
+// asl.library can report success without a drawer or file name
+static BOOL request_file_path(struct FileRequester *filereq, char *buffer)
+{
+	if (!filereq->fr_Drawer || !filereq->fr_File)
+		return FALSE;
+
+	// Build path
+	strcpy(buffer, filereq->fr_Drawer);
+	AddPart(buffer, filereq->fr_File, 256);
+	return *buffer && *filereq->fr_File;
+}
+
 // Solicit a file
 int request_file(struct Window *parent, char *title, char *buffer, char *def, ULONG flags, char *pattern)
 {
@@ -291,14 +304,8 @@ int request_file(struct Window *parent, char *title, char *buffer, char *def, UL
 	// Display requester
 	ret = AslRequest(filereq, 0);
 
-	if (ret)
-	{
-		// Build path
-		strcpy(buffer, filereq->fr_Drawer);
-		AddPart(buffer, filereq->fr_File, 256);
-		if (!*buffer || !*filereq->fr_File)
-			ret = 0;
-	}
+	if (ret && !request_file_path(filereq, buffer))
+		ret = 0;
 
 	// Save coordinates
 	GetSemaphore(&GUI->req_lock, SEMF_EXCLUSIVE, 0);

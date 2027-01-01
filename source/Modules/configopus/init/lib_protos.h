@@ -61,7 +61,7 @@ LIBPROTO(L_Config_ListerButtons,
          REG(d2, LONG initial));
 
 LIBPROTO(L_Config_Menu,
-		 ULONG,
+		 IPTR,
 		 REG(a0, char *menu_name),
 		 REG(a1, IPCData *ipc),
 		 REG(a2, IPCData *owner_ipc),
