@@ -1,3 +1,18 @@
+[dopus5 next] Choose rows or columns for Clean Up on the desktop
+Program and Configure module change; version bump deferred.
+
+- New option "Clean Up Desktop in Rows" in Environment > Icon Layout.
+  Turn it on to have Clean Up and Arrange Icons place the icons of the
+  main window in rows, as 5.101 to 5.108 did. It is off by default, and
+  the icons are then placed in columns (issue #315).
+- Clean Up and Arrange Icons on the desktop use the areas set up with
+  Icon Positioning. Before, only icons that were new on the desktop
+  went there.
+- Clean Up keeps the order of icons that have different sizes. A tall
+  icon in a row, or a wide one in a column, could move to another place
+  each time.
+- Columns on the desktop no longer run over the bottom edge of the window.
+
 [dopus5 5.109] Release summary
 Program bumps to 5.109, library and modules to v73r15; the commands
 stay at v65r8. Dual Listers are saved with the layout and in snapshots,

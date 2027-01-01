@@ -2478,3 +2478,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 _Automatycznie zapamiëtuj ukîad okien z ikonami
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Porzâdkuj pulpit w _rzëdach
+; Clean Up Desktop in _Rows
+;

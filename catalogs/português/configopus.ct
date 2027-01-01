@@ -1902,3 +1902,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 Gravar _automaticamente janelas de ícones
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Reorganizar escritório em _linhas
+; Clean Up Desktop in _Rows
+;

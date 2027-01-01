@@ -1344,6 +1344,9 @@ B
 MSG_ENVIRONMENT_AUTO_SNAPSHOT (//)
 _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS (//)
+Clean Up Desktop in _Rows
+;
 ;
 ;
 ; Button editor strings

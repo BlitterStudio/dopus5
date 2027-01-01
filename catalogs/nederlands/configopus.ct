@@ -1802,3 +1802,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 _Pictogramvensters automatisch bewaren
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Bureaublad opruimen in _rijen
+; Clean Up Desktop in _Rows
+;

@@ -1838,3 +1838,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 _Mémoriser les fenêtres d'icônes (auto)
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Réorganiser le bureau en _lignes
+; Clean Up Desktop in _Rows
+;
