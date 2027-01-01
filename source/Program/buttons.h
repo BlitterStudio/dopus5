@@ -201,7 +201,7 @@ BOOL buttons_iconify(Buttons *buttons);
 
 IPC_EntryProto(buttons_code, extern);
 void buttons_cleanup(Buttons *, BOOL);
-BOOL buttons_open(Buttons *, struct Screen *, short);
+BOOL buttons_open(Buttons *, short);
 void buttons_close(Buttons *, short);
 void buttons_refresh(Buttons *, ULONG);
 int buttons_process_msg(Buttons *, struct IntuiMessage *);

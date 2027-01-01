@@ -273,6 +273,7 @@ typedef struct
 	ULONG pattern_generation;			 // Bumped under pattern_lock when the patterns or screen go
 	BOOL pattern_gave_up;				 // Pattern process stopped because the screen had gone
 	volatile BOOL pattern_main_pending;	 // Pattern process has not settled the main backdrop yet
+	volatile BOOL display_closed;		 // No new child windows (display_child_screen())
 
 	Att_List *icon_sel_list;  // List of selected icons
 
@@ -396,6 +397,7 @@ BOOL display_rtg_bitmap(struct BitMap *bm);
 BOOL display_clut_bitmap(struct BitMap *bm);
 struct DiskObject *get_iconify_icon(BOOL buttons);
 void close_display(int, BOOL);
+struct Screen *display_child_screen(void);
 void display_box_to_rect(struct IBox *, struct Rectangle *);
 void display_gui_complete(GUI_Element *, struct RastPort *);
 void display_gui_border(GUI_Element *);

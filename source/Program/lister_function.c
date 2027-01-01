@@ -327,7 +327,7 @@ int lister_do_function(Lister *lister, IPTR func)
 
 		// Close lister and re-open it
 		lister_close(lister, 0);
-		lister_open(lister, GUI->screen_pointer);
+		lister_open(lister);
 
 		// Activate the window
 		ActivateWindow(lister->window);
@@ -469,7 +469,7 @@ int lister_do_function(Lister *lister, IPTR func)
 				lister->dimensions.wd_Normal = dims;
 
 				// Re-open lister
-				lister_open(lister, GUI->screen_pointer);
+				lister_open(lister);
 			}
 
 			// Otherwise refresh and resize

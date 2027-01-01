@@ -78,7 +78,7 @@ typedef struct _StartMenu
 
 IPCData *start_new(char *, char *, char *, short, short);
 void start_cleanup(StartMenu *);
-void start_show(StartMenu *, struct Screen *);
+void start_show(StartMenu *);
 void start_hide(StartMenu *);
 BOOL start_popup(StartMenu *);
 void start_draw_button(StartMenu *, short, short);

@@ -31,12 +31,13 @@ struct Window *lister_open_window(Lister *, struct Screen *);
 void lister_close_window(Lister *, BOOL);
 
 // Open a lister display
-struct Window *lister_open(Lister *lister, struct Screen *screen)
+struct Window *lister_open(Lister *lister)
 {
 	struct Window *window;
+	struct Screen *screen;
 
 	// No screen?
-	if (!screen && !(screen = GUI->screen_pointer))
+	if (!(screen = display_child_screen()))
 		return 0;
 
 	// Lock window
@@ -111,6 +112,10 @@ struct Window *lister_open_window(Lister *lister, struct Screen *screen)
 
 	// Get dimensions pointer
 	dims = &lister->dimensions.wd_Normal;
+
+	// The global toolbar may be another one since the lister was created
+	if (!lister->toolbar_alloc)
+		lister->toolbar = GUI->toolbar;
 
 	// Get screen font
 	AskFont(&screen->RastPort, &lister->screen_font);

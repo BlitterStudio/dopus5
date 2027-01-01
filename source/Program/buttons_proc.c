@@ -221,7 +221,7 @@ IPC_EntryCode(buttons_code)
 					}
 
 					// Open window
-					buttons_open(buttons, GUI->screen_pointer, BUTOPENF_REMAP);
+					buttons_open(buttons, BUTOPENF_REMAP);
 				}
 			}
 
@@ -291,7 +291,7 @@ IPC_EntryCode(buttons_code)
 				if (!buttons->appicon)
 				{
 					// Try to open
-					if (!(buttons_open(buttons, (struct Screen *)lmsg->data, BUTOPENF_REMAP)))
+					if (!(buttons_open(buttons, BUTOPENF_REMAP)))
 					{
 						lmsg->command = IPC_ABORT;
 						quit_flag = 1;
@@ -401,7 +401,7 @@ IPC_EntryCode(buttons_code)
 
 				// Close and re-open
 				buttons_close(buttons, BUTCLOSEF_NO_REMAP);
-				if (buttons_open(buttons, GUI->screen_pointer, 0))
+				if (buttons_open(buttons, 0))
 				{
 					// Re-edit?
 					if (edit)

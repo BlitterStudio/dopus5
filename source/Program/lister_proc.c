@@ -467,7 +467,7 @@ IPC_EntryCode(lister_code)
 					lister->flags &= ~LISTERF_ICONIFIED;
 
 					// Open lister
-					lister_open(lister, GUI->screen_pointer);
+					lister_open(lister);
 
 					// Check source/dest
 					lister_smart_source(lister);
@@ -610,7 +610,7 @@ IPC_EntryCode(lister_code)
 							if (open && data)
 							{
 								// Open window
-								lister_open(lister, (struct Screen *)data);
+								lister_open(lister);
 
 								// Activate if first open
 								if (lister->flags & LISTERF_FIRST_TIME && lister->window &&
@@ -698,7 +698,7 @@ IPC_EntryCode(lister_code)
 						lister_dual_enter(lister);
 
 					// Open lister
-					lister_open(lister, (struct Screen *)data);
+					lister_open(lister);
 
 					// If open for the first time, activate window
 					if (lister->flags & LISTERF_FIRST_TIME)
@@ -757,7 +757,7 @@ IPC_EntryCode(lister_code)
 					lister->flags &= ~LISTERF_ICONIFIED;
 
 					// Open lister
-					lister_open(lister, GUI->screen_pointer);
+					lister_open(lister);
 
 					// Check source/dest
 					lister_smart_source(lister);
@@ -828,7 +828,7 @@ IPC_EntryCode(lister_code)
 						lister->flags &= ~LISTERF_ICONIFIED;
 
 						// Open lister
-						lister_open(lister, GUI->screen_pointer);
+						lister_open(lister);
 					}
 					break;
 
