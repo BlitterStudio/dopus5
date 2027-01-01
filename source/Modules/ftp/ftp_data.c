@@ -980,7 +980,8 @@ static struct TagItem
 
 	ftp_connect_user_tags[] = {{GTST_MaxChars, USERNAMELEN}, {TAG_MORE, (IPTR)ftp_connect_layout_tags}},
 
-	ftp_connect_pass_tags[] = {{GTST_MaxChars, PASSWORDLEN},
+	// A secure field keeps the password in half of its buffer
+	ftp_connect_pass_tags[] = {{GTST_MaxChars, PASSWORDLEN * 2 - 1},
 							   {GTCustom_Secure, TRUE},
 							   {TAG_MORE, (IPTR)ftp_connect_layout_tags}},
 

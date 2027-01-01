@@ -148,7 +148,11 @@ void FunctionEditor(void)
 			{
 				// Set flag to open window
 				open_window = 1;
+
+				// The parent is a window, or a screen if the message says so
 				newwin.parent = (struct Window *)submsg->data;
+				newwin.flags &= ~WINDOW_SCREEN_PARENT;
+				newwin.flags |= submsg->flags & WINDOW_SCREEN_PARENT;
 			}
 
 			// Passed-along app message
@@ -1336,7 +1340,7 @@ void funced_store_edits(FuncEdData *data)
 
 	// Get key
 	ptr = (char *)GetGadgetValue(data->objlist, GAD_FUNCED_KEY);
-	if (ptr && !(ParseIX(ptr, &ix)))
+	if (ptr && *ptr && !(ParseIX(ptr, &ix)))
 	{
 		data->function->function.code = ix.ix_Code;
 		data->function->function.qual = QualValid(ix.ix_Qualifier);

@@ -453,7 +453,7 @@ LIBSTUB_3(L_IPC_Quit, void, REG(a0, IPCData *ipc), REG(d0, ULONG quit_flags), RE
 
 LIBSTUB_2(L_IPC_Hello, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner))
 
-LIBSTUB_3(L_IPC_Goodbye, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, ULONG goodbye_flags))
+LIBSTUB_3(L_IPC_Goodbye, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, IPTR goodbye_flags))
 
 LIBSTUB_1(L_IPC_GetGoodbye, IPTR, REG(a0, IPCMessage *msg))
 
