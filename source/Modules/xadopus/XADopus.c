@@ -1483,6 +1483,7 @@ BOOL ExtractD(struct xoData *data)
 									  (xdi->xdi_TotalSectors * xdi->xdi_SectorSize),
 									  TAG_DONE);
 				dev->xdi_DOSName = Att_NodeName(list, sel);
+				data->disk_unarc = TRUE;
 				xadDiskUnArc(data->ArcInf,
 							 XAD_ENTRYNUMBER,
 							 1,
@@ -1493,6 +1494,7 @@ BOOL ExtractD(struct xoData *data)
 							 XAD_PROGRESSHOOK,
 							 (IPTR)&prhk,
 							 TAG_DONE);
+				data->disk_unarc = FALSE;
 				xadFreeObject(dev, (IPTR)NULL);
 			}
 		}
@@ -1659,6 +1661,7 @@ int LIBFUNC L_Module_Entry(REG(a0, char *args),
 	data.listw = NULL;
 	data.cur = NULL;
 	data.same_lister = FALSE;
+	data.disk_unarc = FALSE;
 	data.locale = locale;
 	/*data.DOpusBase = DOpusBase;
 	data.DOSBase = (APTR)DOSBase;

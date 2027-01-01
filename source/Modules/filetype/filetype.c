@@ -669,7 +669,8 @@ void SAVEDS finder_creator_proc_code(void)
 			{
 				if ((node = Att_NewNode(list, name, (IPTR)fti, 0)))
 				{
-					strcpy(fti->fti_filename, name);
+					strncpy(fti->fti_filename, name, sizeof(fti->fti_filename) - 1);
+					fti->fti_filename[sizeof(fti->fti_filename) - 1] = 0;
 					strncpy(fti->fti_path, path, sizeof(fti->fti_path) - 1);
 					fti->fti_path[sizeof(fti->fti_path) - 1] = 0;
 
@@ -1972,7 +1973,7 @@ static void fti_bytes_print(char *buf, struct filetype_info *fti, int nocase)
 
 static void creator_display_info(creator_data *data)
 {
-	char buf[4 * BYTECOUNT + 1]; /* Room for longest possible string */
+	char buf[4 * BYTECOUNT + 256]; /* Room for longest possible string, or "#?" and a file name */
 	char *match_bytes;
 	ULONG name = FALSE;
 	ULONG iff = FALSE;
@@ -2129,7 +2130,8 @@ static int creator_add_file(creator_data *data)
 
 				if (!exists && (fti = AllocMemH(data->file_list->memory, sizeof(struct filetype_info))))
 				{
-					strcpy(fti->fti_filename, data->filereq->fr_File);
+					strncpy(fti->fti_filename, data->filereq->fr_File, sizeof(fti->fti_filename) - 1);
+					fti->fti_filename[sizeof(fti->fti_filename) - 1] = 0;
 					strncpy(fti->fti_path, data->filereq->fr_Drawer, sizeof(fti->fti_path) - 1);
 					fti->fti_path[sizeof(fti->fti_path) - 1] = 0;
 
@@ -2456,7 +2458,8 @@ static int creator_handle_appwindow(creator_data *data)
 
 					if (!exists && (fti = AllocMemH(data->file_list->memory, sizeof(struct filetype_info))))
 					{
-						strcpy(fti->fti_filename, amsg->am_ArgList[a].wa_Name);
+						strncpy(fti->fti_filename, amsg->am_ArgList[a].wa_Name, sizeof(fti->fti_filename) - 1);
+						fti->fti_filename[sizeof(fti->fti_filename) - 1] = 0;
 						strncpy(fti->fti_path, buffer, sizeof(fti->fti_path) - 1);
 						fti->fti_path[sizeof(fti->fti_path) - 1] = 0;
 
@@ -2804,7 +2807,8 @@ static int creator(char *args, struct Screen *screen, IPCData *ipc, IPCData *mai
 					{
 						if ((node = Att_NewNode(list, entry->name, (IPTR)fti, 0)))
 						{
-							strcpy(fti->fti_filename, entry->name);
+							strncpy(fti->fti_filename, entry->name, sizeof(fti->fti_filename) - 1);
+							fti->fti_filename[sizeof(fti->fti_filename) - 1] = 0;
 							strncpy(fti->fti_path, path, sizeof(fti->fti_path) - 1);
 							fti->fti_path[sizeof(fti->fti_path) - 1] = 0;
 							ok = TRUE;

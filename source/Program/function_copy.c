@@ -885,8 +885,10 @@ DOPUS_FUNC(function_copy)
 										else
 											handle->d_info->fib_DirEntryType = ST_LINKDIR;
 
-										// Use new filename
-										strcpy(handle->d_info->fib_FileName, FilePart(dest_file));
+										// Use new filename (cut to what the FileInfoBlock holds)
+										stccpy(handle->d_info->fib_FileName,
+											   FilePart(dest_file),
+											   sizeof(handle->d_info->fib_FileName));
 										ret = 1;
 									}
 									break;
