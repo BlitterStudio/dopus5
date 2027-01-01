@@ -167,6 +167,12 @@ BackdropObject *backdrop_add_appicon(AppEntry *appicon, BackdropInfo *info, shor
 	// Valid text?
 	if (appicon->text && *appicon->text)
 	{
+		// The saved label was cut twice: to the object name, and to the field
+		long label_len = GUI->def_filename_length - 1;
+
+		if (label_len > (long)sizeof(left->icon_label) - 1)
+			label_len = sizeof(left->icon_label) - 1;
+
 		// Lock position list
 		lock_listlock(&GUI->positions, FALSE);
 
@@ -178,7 +184,7 @@ BackdropObject *backdrop_add_appicon(AppEntry *appicon, BackdropInfo *info, shor
 			if (left->node.ln_Type == PTYPE_APPICON)
 			{
 				// Match this icon?
-				if (strcmp(left->icon_label, appicon->text) == 0)
+				if (strncmp(left->icon_label, appicon->text, label_len) == 0)
 				{
 					// Set position in icon
 					((struct DiskObject *)appicon->object)->do_CurrentX = left->icon_x;

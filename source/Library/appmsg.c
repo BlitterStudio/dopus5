@@ -32,8 +32,10 @@ DOpusAppMessage *LIBFUNC L_AllocAppMessage(REG(a0, APTR memory), REG(a1, struct 
 	if (!(msg = L_AllocMemH(memory, sizeof(DOpusAppMessage) + ((sizeof(struct WBArg) + sizeof(Point)) * num))))
 		return 0;
 
-	// Set check pointer
+	// Set check pointer; the length tells our messages from the shorter
+	// AppMessages of Workbench before the check pointer is read
 	msg->da_Custom[0] = (IPTR)msg;
+	msg->da_Msg.am_Message.mn_Length = sizeof(DOpusAppMessage);
 
 	// Set ArgList pointer
 	if (num > 0)
@@ -95,8 +97,8 @@ void LIBFUNC L_ReplyAppMessage(REG(a0, DOpusAppMessage *msg))
 // Check if a message is a dopus one
 BOOL LIBFUNC L_CheckAppMessage(REG(a0, DOpusAppMessage *msg))
 {
-	// Check check pointer
-	return (BOOL)(msg && msg->da_Custom[0] == (IPTR)msg);
+	// A Workbench AppMessage ends before da_Custom; check the length first
+	return (BOOL)(msg && msg->da_Msg.am_Message.mn_Length >= sizeof(DOpusAppMessage) && msg->da_Custom[0] == (IPTR)msg);
 }
 
 // Copy a DOpusAppMessage

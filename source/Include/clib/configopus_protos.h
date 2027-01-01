@@ -15,7 +15,7 @@ unsigned long Config_Environment(Cfg_Environment *,
 int Config_Buttons(ButtonsStartup *, IPCData *, IPCData *, struct Screen *, IPTR);
 short Config_Filetypes(struct Screen *, IPCData *, IPCData *, IPTR, char *);
 ULONG Config_ListerButtons(char *, IPCData *, IPCData *, struct Screen *, Cfg_ButtonBank *, IPTR, LONG);
-ULONG Config_Menu(char *,
+IPTR Config_Menu(char *,
 				  IPCData *,
 				  IPCData *,
 				  struct Screen *,

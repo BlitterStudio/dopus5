@@ -176,7 +176,7 @@ void IPC_Free(IPCData *);
 IPCData *IPC_FindProc(struct ListLock *, char *, BOOL, IPTR);
 void IPC_Quit(IPCData *, ULONG, BOOL);
 void IPC_Hello(IPCData *, IPCData *);
-void IPC_Goodbye(IPCData *, IPCData *, ULONG);
+void IPC_Goodbye(IPCData *, IPCData *, IPTR);
 IPTR IPC_GetGoodbye(IPCMessage *);
 ULONG IPC_ListQuit(struct ListLock *list, IPCData *owner, ULONG quit_flags, BOOL wait);
 void IPC_Flush(IPCData *);

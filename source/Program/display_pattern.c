@@ -180,7 +180,11 @@ static BOOL display_lock_pattern(void)
 static BOOL display_update_pattern_unlocked(short which, short valid, ULONG generation, BOOL *restart)
 {
 	ReleaseSemaphore(&GUI->pattern_lock);
-	display_update_pattern(which, valid);
+
+	// The main process did not take it, as it is quitting this process: it
+	// may still draw with the pattern, which close_display() frees
+	if (!display_update_pattern(which, valid))
+		return FALSE;
 	if (!display_lock_pattern())
 		return FALSE;
 	if (GUI->pattern_generation == generation)
@@ -646,14 +650,17 @@ void display_free_pattern(void)
 	}
 }
 
-// Signal with pattern update
-void display_update_pattern(short which, short valid)
+// Signal with pattern update; FALSE if the main process did not take it
+BOOL display_update_pattern(short which, short valid)
 {
 	// Main pattern changed?
 	if (which == PATTERN_MAIN)
 	{
 		// Send refresh command
-		IPC_Command(&main_ipc, LISTER_BACKFILL_CHANGE, valid, 0, 0, REPLY_NO_PORT);
+		IPTR res = IPC_Command(&main_ipc, LISTER_BACKFILL_CHANGE, valid, 0, 0, REPLY_NO_PORT);
+
+		if (res == 0 || res == IPC_ABORT)
+			return FALSE;
 	}
 
 	// Redraw listers and groups if they need it
@@ -662,4 +669,6 @@ void display_update_pattern(short which, short valid)
 		IPC_ListCommand(&GUI->lister_list, LISTER_BACKFILL_CHANGE, valid, 0, TRUE);
 		IPC_ListCommand(&GUI->group_list, LISTER_BACKFILL_CHANGE, valid, 0, TRUE);
 	}
+
+	return TRUE;
 }

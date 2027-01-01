@@ -774,7 +774,7 @@ short filetype_save(config_filetypes_data *data)
 	// Open a port to stop dopus re-reading
 	if ((port = CreateMsgPort()))
 	{
-		port->mp_Node.ln_Name = "FILETYPE LOCK";
+		port->mp_Node.ln_Name = DOPUS_FILETYPE_LOCK_NAME;
 		AddPort(port);
 	}
 
