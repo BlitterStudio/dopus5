@@ -1,3 +1,9 @@
+[dopus5 next] Archives with a password
+xadopus.module change; version bump deferred.
+
+- Copying from an archive with a password asks for the password at once.
+  An error requester came first, and its Abort button did not abort.
+
 [dopus5 next] Clipboard text
 dopus5.library and Program change; version bump deferred.
 

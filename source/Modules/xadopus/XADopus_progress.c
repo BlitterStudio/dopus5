@@ -19,6 +19,22 @@
 
 #include "XADopus.h"
 
+// Copy a text for a requester command, without the characters that end it
+static void copy_request_text(char *buf, size_t size, const char *text)
+{
+	size_t i = 0;
+
+	while (*text && i < size - 1)
+	{
+		char ch = *text++;
+
+		if (ch == '"' || ch == '\r' || ch == '\n')
+			ch = ' ';
+		buf[i++] = ch;
+	}
+	buf[i] = 0;
+}
+
 ULONG LIBFUNC L_ProgressHook(REG(a0, struct Hook *hook), REG(a2, int skip), REG(a1, struct xadProgressInfo *xpi))
 {
 	struct xoData *data = hook->h_Data;
@@ -48,19 +64,13 @@ ULONG LIBFUNC L_ProgressHook(REG(a0, struct Hook *hook), REG(a2, int skip), REG(
 	case XADPMODE_ERROR: {
 		char safe_err[256];
 		const char *err_text = xadGetErrorText(xpi->xpi_Error);
-		const char *p = err_text ? err_text : "";
-		size_t i = 0;
 
-		while (*p && i < sizeof(safe_err) - 1)
-		{
-			char ch = *p++;
+		// A missing or wrong password of a file: the caller asks for it
+		// (PasswordReq); a disk archive gets no password, so it reports it
+		if (xpi->xpi_Error == XADERR_PASSWORD && !data->disk_unarc)
+			break;
 
-			if (ch == '"' || ch == '\r' || ch == '\n')
-				ch = ' ';
-			safe_err[i++] = ch;
-		}
-		safe_err[i] = 0;
-
+		copy_request_text(safe_err, sizeof(safe_err), err_text ? err_text : "");
 		snprintf(data->buf,
 				 1088,
 				 "lister request %s \"%s\" %s|%s",
