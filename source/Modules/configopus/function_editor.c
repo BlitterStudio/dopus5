@@ -1340,7 +1340,7 @@ void funced_store_edits(FuncEdData *data)
 
 	// Get key
 	ptr = (char *)GetGadgetValue(data->objlist, GAD_FUNCED_KEY);
-	if (ptr && !(ParseIX(ptr, &ix)))
+	if (ptr && *ptr && !(ParseIX(ptr, &ix)))
 	{
 		data->function->function.code = ix.ix_Code;
 		data->function->function.qual = QualValid(ix.ix_Qualifier);

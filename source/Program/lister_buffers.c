@@ -106,9 +106,9 @@ DirBuffer *lister_find_buffer(Lister *lister,
 	// Go through all buffers
 	for (; buffer->node.ln_Succ; buffer = (DirBuffer *)buffer->node.ln_Succ)
 	{
-		// Valid path in this directory?
-		if (buffer->flags & DWF_VALID &&
-			(flags & LISTER_BFPF_DONT_LOCK || !buffer->buf_CurrentLister || buffer->buf_CurrentLister == lister))
+		// Another lister may be clearing its buffer while we search the list.
+		if ((flags & LISTER_BFPF_DONT_LOCK || !buffer->buf_CurrentLister || buffer->buf_CurrentLister == lister) &&
+			(buffer->flags & DWF_VALID))
 		{
 			// Does pathname match?
 			if (stricmp(path_buffer, buffer->buf_Path) == 0)
@@ -386,7 +386,9 @@ void lister_show_buffer(Lister *lister, DirBuffer *buffer, int show, BOOL active
 		backdrop_free_list(lister->backdrop_info);
 
 		// Store new buffer pointer
+		Forbid();
 		lister->cur_buffer = buffer;
+		Permit();
 		buffer->buf_CurrentLister = lister;
 
 		// Remove buffer and add to head of list
@@ -754,8 +756,8 @@ BOOL lister_select_cache(Lister *lister, DirBuffer *test_buffer)
 	DirBuffer *buffer;
 	BOOL ret = 0;
 
-	// Lock buffer list
-	lock_listlock(&GUI->buffer_list, FALSE);
+	// Lock buffer list; exclusively, as check_special_buffer() may add a buffer
+	lock_listlock(&GUI->buffer_list, TRUE);
 
 	// Go through all buffers
 	for (buffer = (DirBuffer *)GUI->buffer_list.list.lh_Head; buffer->node.ln_Succ;

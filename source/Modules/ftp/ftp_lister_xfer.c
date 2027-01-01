@@ -761,6 +761,22 @@ static void init_multi_display(struct ftp_node *node, BOOL short_display, int si
 /********************************/
 /********************************/
 
+// Progress text with both paths. Long paths are cut to the buffer; mark the cut with "..."
+static void set_path_info(struct hook_rec_data *hc)
+{
+	char *text = hc->hc_ui.ui_infotext_path;
+	size_t size = sizeof(hc->hc_ui.ui_infotext_path);
+
+	if (snprintf(text,
+				 size,
+				 "%s '%s' %s '%s'",
+				 GetString(locale, MSG_FROM),
+				 hc->hc_fromdirname,
+				 GetString(locale, MSG_TO),
+				 hc->hc_todirname) >= (int)size)
+		strcpy(text + size - 4, "...");
+}
+
 //
 //	Hook called before commencing transfer of each entry
 //
@@ -794,12 +810,7 @@ static int hook_copy_pre(struct hook_rec_data *hc,
 
 		if (srcent)
 		{
-			sprintf(hc->hc_ui.ui_infotext_path,
-					"%s '%s' %s '%s'",
-					GetString(locale, MSG_FROM),
-					hc->hc_fromdirname,
-					GetString(locale, MSG_TO),
-					hc->hc_todirname);
+			set_path_info(hc);
 
 			lister_prog_name(hc->hc_prognode, srcent->ei_name);
 			lister_prog_info(hc->hc_prognode, hc->hc_ui.ui_infotext_path);
@@ -1546,7 +1557,7 @@ void lister_doubleclick(struct ftp_node *node, IPCMessage *msg)
 	unsigned int actual;  // Length actually read
 	BOOL cwdok = FALSE;	  // TRUE if 'CWD' worked (means its a directory)
 	int reply;			  // FTP reply code
-	BOOL abort;			  // passed to get(), (ignored)
+	BOOL abort = FALSE;	  // passed to get(), (ignored)
 	struct update_info ui = {0};
 	ULONG cwd_flags = CWD_RELATIVE;
 	int rexx_result = 0;
@@ -1941,7 +1952,7 @@ BOOL lister_xferindex(struct ftp_node *ftpnode, char *localname, char *remotenam
 {
 	IPTR handle;		  // Handle of the lister
 	unsigned int actual;  // Length actually read
-	BOOL abort;			  // passed to get(), (ignored)
+	BOOL abort = FALSE;	  // passed to get(), (ignored)
 	struct update_info ui = {0};
 	BOOL retval = TRUE;
 

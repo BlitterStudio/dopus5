@@ -266,6 +266,10 @@ void function_user_run(FunctionHandle *handle, Cfg_Function *function)
 	// Back-up handle
 	CopyMem((char *)handle, (char *)backup, sizeof(FunctionHandle));
 
+	// The file changes recorded so far stay with the backup; the run below
+	// starts a list of its own and must not free them
+	NewList(&handle->filechange);
+
 	// Initialise handle function
 	function_handle_init(handle, 0);
 
@@ -292,8 +296,10 @@ void function_user_run(FunctionHandle *handle, Cfg_Function *function)
 	// Save flags
 	flags = handle->flags;
 
-	// Restore handle
+	// Restore handle; the file changes of the run above are dropped, as
+	// before, but with their FileInfoBlocks
 	backup->ret_code = handle->ret_code;
+	function_filechange_free(handle);
 	CopyMem((char *)backup, (char *)handle, sizeof(FunctionHandle));
 
 	// Desktop flag?

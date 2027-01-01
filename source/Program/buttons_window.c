@@ -556,6 +556,14 @@ BOOL buttons_fix_drag(Buttons *buttons)
 {
 	short horiz = 0, ret = 0;
 	struct Image *image;
+	UWORD position = (UWORD)~0;
+
+	// A gadget of the open window leaves it while its size and image change:
+	// input.device reads them as it draws and hit-tests the gadget, and
+	// RemoveGList() and AddGList() wait for the gadget lock of Intuition,
+	// which it holds meanwhile
+	if (buttons->window)
+		position = RemoveGList(buttons->window, &buttons->drag_gadget, 1);
 
 	// No drag bar?
 	if (buttons->bank->window.flags & BTNWF_NONE)
@@ -597,6 +605,10 @@ BOOL buttons_fix_drag(Buttons *buttons)
 									  : (horiz) ? ((GUI->screen_info & SCRI_LORES) ? DRAG_LO_HEIGHT : DRAG_HI_HEIGHT)
 												: buttons->window->Height;
 	}
+
+	// Back into the window, where it was
+	if (position != (UWORD)~0)
+		AddGList(buttons->window, &buttons->drag_gadget, position, 1, 0);
 
 	// Save border type
 	if (buttons->border_type !=

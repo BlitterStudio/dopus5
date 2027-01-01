@@ -203,10 +203,24 @@ void buffers_clear(BOOL check_max)
 // Called from the LISTER PROCESS
 int check_special_buffer(Lister *lister, BOOL active)
 {
-	if (lister->cur_buffer == lister->special_buffer && lister->old_buffer)
+	if (lister->cur_buffer == lister->special_buffer)
 	{
+		// A panel of a dual lister that showed the device list from its start
+		// (lister_dual_capture_view()) has no buffer to return to: a new one
+		if (!lister->old_buffer)
+		{
+			lock_listlock(&GUI->buffer_list, TRUE);
+			if ((lister->old_buffer = lister_new_buffer(lister)))
+				lister->old_buffer->buf_CurrentLister = lister;
+			unlock_listlock(&GUI->buffer_list);
+			if (!lister->old_buffer)
+				return 0;
+		}
+
 		// Return to normal
+		Forbid();
 		lister->cur_buffer = lister->old_buffer;
+		Permit();
 
 		// Send active message
 		if (lister->cur_buffer->buf_CustomHandler[0] && active)
@@ -282,7 +296,9 @@ void buffer_show_special(Lister *lister, char *title)
 			buffer_inactive(lister->cur_buffer, 0);
 
 		// Store special window pointer
+		Forbid();
 		lister->cur_buffer = lister->special_buffer;
+		Permit();
 
 		// Got a title?
 		if (lister->more_flags & LISTERF_TITLE)

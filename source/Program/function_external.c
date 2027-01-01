@@ -23,6 +23,17 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopus.h"
 
+// Build the next command line and write it to the script file. Without the line
+// the script is not complete
+static short function_script_line(FunctionHandle *handle, InstructionParsed *instruction, char *line)
+{
+	short cont = function_build_instruction(handle, instruction, 0, line);
+
+	if (cont >= PARSE_OK && !function_write_script(handle, line, instruction->type))
+		cont = PARSE_ABORT;
+	return cont;
+}
+
 // Run an external instruction
 int function_external_command(FunctionHandle *handle, InstructionParsed *instruction)
 {
@@ -74,8 +85,8 @@ int function_external_command(FunctionHandle *handle, InstructionParsed *instruc
 		// Loop until this instruction is finished
 		while (cont == PARSE_MORE_FILES)
 		{
-			// Build string
-			if ((cont = function_build_instruction(handle, instruction, 0, func_string)) == PARSE_ABORT)
+			// Add a line to the script file
+			if ((cont = function_script_line(handle, instruction, func_string)) == PARSE_ABORT)
 			{
 				handle->inst_flags &= ~INSTF_REPEAT;
 				FreeVec(func_string);
@@ -94,9 +105,6 @@ int function_external_command(FunctionHandle *handle, InstructionParsed *instruc
 			// Valid?
 			if (cont >= PARSE_OK)
 			{
-				// Write a line to the script file
-				function_write_script(handle, func_string, instruction->type);
-
 				// Store last argument
 				last_arg = handle->func_current_arg;
 
