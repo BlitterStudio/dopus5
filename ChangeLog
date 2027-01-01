@@ -1,27 +1,135 @@
-[dopus5 next] The cache list in the second panel of a new Dual Lister
-Program change; version bump deferred.
+[dopus5 5.109] Release summary
+Program bumps to 5.109, library and modules to v73r15; the commands
+stay at v65r8. Dual Listers are saved with the layout and in snapshots,
+Opus can check for updates, FTP and SFTP are faster and more reliable,
+and there is a native build for mainline AROS on 64-bit PCs. Many
+hangs, crashes and memory errors found in a code audit are fixed.
+
+Program:
+- Save Layout stores Dual Lister mode with both directories and their
+  formats (#325). Panels that show an FTP site or an archive open empty
+  (#331).
+- Snapshot Lister stores Dual Lister mode (#327), and opening a drawer
+  from a list uses its name-mode snapshot (#328). ScanDir NEW and
+  FindFile follow the setting Open New Listers in Dual Mode (#326).
+- "Check for Updates..." in the Opus menu. Opus only checks when you
+  select it (#323).
+- Icon windows scroll with the mouse wheel (#282), and typing a name
+  selects an icon (#281). Clean Up fills columns on the desktop again
+  (#320, issue #315). Hidden drives stay hidden after a remount (#276).
+- Snapshots work for drawers and disks without an icon (#329). The last
+  position of a Lister no longer overwrites its snapshot (#330).
+- Opus no longer hangs when it quits while an FTP site or an ARexx
+  script talks to a Lister (#331). Listers take commands while their
+  path field is active (#339).
+- Hide and Reveal no longer crash or close the function editor (#341).
+- If the disk is full, snapshots and the FTP address book and options
+  keep their old file (#338).
+- The archive commands and DiskInfo show an error that names a missing
+  library. If another module does not open, an unknown command shows an
+  error that names the module (#332, #333, #336).
+- "Dual Lister" works in the menu of the screen (#365). The progress bars
+  of GetSizes and Check Fit move while a drawer is read, and Check Fit
+  works on disks with blocks of 64 KB and more (#367).
+- Auto snapshot keeps the other data in icon files (#348). On a full
+  disk, icon groups keep their shortcuts (#347), and Opus does not run a
+  script with missing lines (#349).
+- Files are not copied onto themselves, and a copy that ends early is
+  an error (#293).
+
+FTP module:
+- SFTP is up to six times faster and works with the ZZ9000 AmiSSL
+  (#280, #283). SFTP:// and FTPS:// addresses can be typed into the path
+  field, in builds that support them (#285).
+- The path in an sftp:// address starts at the root of the server.
+  Without a path, the home directory still opens (#284).
+- Passive FTP works on AmigaOS 3, and copies switch to it when active
+  mode fails (#297-#299).
+- Aborting a download keeps the connection to servers that send a single
+  reply. Aborted uploads are reported as incomplete, and aborting a copy
+  between two servers stops both (#300-#302, #343).
+- Move deletes a file only after a transfer without errors, and a
+  download that breaks off is an error (#337, #373). FTPQuit closes
+  Listers that lost their connection (#374).
+- The progress bar costs less time and shows the right values (#295,
+  issue #294).
+
+XADopus module:
+- Archive entries whose names lead outside the destination drawer are
+  skipped (#312). Names that start with "./" still work (#340). An
+  archive with a password asks for it without an error first (#370). The error and password requesters no longer use
+  an unset screen (#342).
+
+AROS:
+- New archive for mainline AROS (ABIv1) on 64-bit PCs, x86_64-aros-v1
+  (#287). It and the aarch64 archive include SFTP (#288, #289).
+- 68k programs start from name-mode Listers on systems that can run them
+  (#317), and changes to the default and workbench environments are kept
+  after a restart (#309).
+
+Stability:
+- Fixes for hangs, races, crashes and overlong text in the program,
+  library and modules, most of them by Grzegorz Murdzek (#290-#293,
+  #296, #310-#314, #318) and jaszczurtd (#344-#365, #367-#371,
+  #373-#377).
+- A password requester with a length limit no longer shows a part of the
+  text or crashes the Amiga (#356).
+- Opus loses less memory after copying and deleting files, and after
+  dragging on AROS (#360).
+- A Lister that opened while an environment was loaded could freeze the
+  whole Amiga (#378).
+- Skip in the replace requester no longer replaces the file on 64-bit
+  AROS (#358).
+
+Installer and archive:
+- On an upgrade, the Installer can keep the files in your Images and
+  Icons drawers and only add missing ones (#372).
+- The default configuration is in Defaults/DOpus5, apart from the
+  program files. A new installation by hand needs both drawers: copy
+  DOpus5, then Defaults/DOpus5 into the same drawer, and DOpus5.info
+  beside it. For an upgrade by hand, quit Opus and copy DOpus5 only;
+  this keeps your settings (#278).
+
+Build:
+- CI runs the library, program and module tests, with checks for memory
+  errors and data races (#316).
+
+Documentation:
+- DOpus5.guide 58.54 describes the new menu item, the Dual Lister and
+  snapshot changes and the new icon functions.
+
+Versioning notes:
+- PROG_REVISION moves 108 -> 109.
+- LIB_REVISION moves 12 -> 15; the library and all modules share this
+  revision. 73.13 and 73.14 were not released.
+- CMD_REVISION stays at 8; the commands did not change.
+
+2027-01-01 by Dimitris Panokostas <midwan@gmail.com>
+
+[dopus5 5.109] The cache list in the second panel of a new Dual Lister
+Program change; ships in 5.109.
 
 - If a Dual Lister opened with the device list in both panels, CacheList and
   DeviceList in the second panel read through a null pointer. On systems with
   memory protection this crashed Opus.
 
-[dopus5 next] Opening a Lister while the display is closed
-Program change; version bump deferred.
+[dopus5 5.109] Opening a Lister while the display is closed
+Program change; ships in 5.109.
 
 - A Lister, button bank or Start Menu that opens while an environment
   is loaded, or while Opus is hidden or changes its screen, now waits
   for the display. It could freeze the whole Amiga before.
 
-[dopus5 next] Keep your toolbar images and icons on an upgrade
-Installer script change.
+[dopus5 5.109] Keep your toolbar images and icons on an upgrade
+Installer script change; ships in 5.109.
 
 - The Installer asks on an upgrade whether to keep the files in the Images
   and Icons drawers, or to replace them with the standard or MagicWB set.
   If you keep them, only missing files are added. It used to replace them
   always. The answer is remembered in ENVARC:DOpus5Images.
 
-[dopus5 next] XADopus and names with spaces
-xadopus.module and Program change; version bump deferred.
+[dopus5 5.109] XADopus and names with spaces
+xadopus.module and Program change; ships in 5.109.
 
 - A command with more than 511 characters in a button or an ARexx script no
   longer writes past the end of a buffer.
@@ -33,44 +141,43 @@ xadopus.module and Program change; version bump deferred.
   "Work:" for "Work.lha", opens if you type its path into the Lister of
   the archive.
 
-[dopus5 next] A handler that is set twice leaves the other panel alone
-Program change; version bump deferred.
+[dopus5 5.109] A handler that is set twice leaves the other panel alone
+Program change; ships in 5.109.
 
 - If both panels of a Dual Lister show the same directory and a script
   sets its handler twice, for example to add an option, its commands no
   longer change the other panel.
 
-[dopus5 next] FTPQuit closes Listers that lost their connection
-ftp.module change; version bump deferred.
+[dopus5 5.109] FTPQuit closes Listers that lost their connection
+ftp.module change; ships in 5.109.
 
 - FTPQuit closes a Lister that has lost its connection, also while it asks
   whether to connect again. The Lister connected again and stayed open.
 
-[dopus5 next] FTP Move keeps the source of an unfinished file
-ftp.module change; version bump deferred.
+[dopus5 5.109] FTP Move keeps the source of an unfinished file
+ftp.module change; ships in 5.109.
 
 - A download whose data connection is reset is an error, also if the
   server reports success. The incomplete file counted as complete, and
   Move deleted the file on the server.
 - FTPQuit FORCE in the middle of a Move keeps the source, in both
   directions. It was deleted although only a part had arrived.
-
-[dopus5 next] Paths in a new Dual Lister on the device list
-Program change; version bump deferred.
+[dopus5 5.109] Paths in a new Dual Lister on the device list
+Program change; ships in 5.109.
 
 - A new Dual Lister that opens on the device list can show a directory in
   its second panel. The panel had no buffer of its own for the directory.
 
-[dopus5 next] Dual Lister in the screen menu, and pop-up menus
-dopus5.library and Program change; version bump deferred.
+[dopus5 5.109] Dual Lister in the screen menu, and pop-up menus
+dopus5.library and Program change; ships in 5.109.
 
 - Dual Lister in the Lister menu of the screen works. It only changed its
   check mark.
 - If a pop-up menu is open and you click another window, that window stays
   active. The window of the menu took the activation back.
 
-[dopus5 next] Icon groups keep their icons
-Program change; version bump deferred.
+[dopus5 5.109] Icon groups keep their icons
+Program change; ships in 5.109.
 
 - Icons in an icon group are still there when the group opens again on x86
   AROS. Opus did not recognise its own files on little-endian processors.
@@ -79,8 +186,8 @@ Program change; version bump deferred.
   complete.
 - An icon that lies above the top of the group window keeps its position.
 
-[dopus5 next] Long names and commands
-dopus5.library, Program and module changes; version bump deferred.
+[dopus5 5.109] Long names and commands
+dopus5.library, Program and module changes; ships in 5.109.
 
 - The filetype creator and editor work with file names of more than 30
   characters. They overwrote memory.
@@ -89,29 +196,29 @@ dopus5.library, Program and module changes; version bump deferred.
 - The command of an icon editor that is too long is not saved. It
   overwrote the stack.
 
-[dopus5 next] Archives with a password
-xadopus.module change; version bump deferred.
+[dopus5 5.109] Archives with a password
+xadopus.module change; ships in 5.109.
 
 - Copying from an archive with a password asks for the password at once.
   An error requester came first, and its Abort button did not abort.
 
-[dopus5 next] Clipboard text
-dopus5.library and Program change; version bump deferred.
+[dopus5 5.109] Clipboard text
+dopus5.library and Program change; ships in 5.109.
 
 - Other programs on x86 AROS can paste text that was copied in Opus, and
   Opus can paste theirs. Text from older versions of Opus still works.
 - Text with accented letters can be pasted while you edit a name in a
   Lister. All of it was refused.
 
-[dopus5 next] Dropping files and icons on other windows
-Program, icon.module and Configopus change; version bump deferred.
+[dopus5 5.109] Dropping files and icons on other windows
+Program, icon.module and Configopus change; ships in 5.109.
 
 - After icons are dropped on the window of another program, or a button on
   a button bank, a process of Opus no longer keeps multitasking switched
   off until it waits the next time.
 
-[dopus5 next] Processes of Opus no longer wait for each other
-dopus5.library, Program and icon.module change; version bump deferred.
+[dopus5 5.109] Processes of Opus no longer wait for each other
+dopus5.library, Program and icon.module change; ships in 5.109.
 
 - Opus no longer hangs if a Lister closes, or opens another one, while the
   toolbar changes or files are dragged over it.
@@ -120,8 +227,8 @@ dopus5.library, Program and icon.module change; version bump deferred.
 - Closing the button editor no longer hangs if a toolbar bank loads other
   buttons at the same moment.
 
-[dopus5 next] Scripts and copies on a full disk
-Program change; version bump deferred.
+[dopus5 5.109] Scripts and copies on a full disk
+Program change; ships in 5.109.
 
 - A function that runs commands through a script stops if a line of the
   script could not be written. The script ran without the missing lines,
@@ -130,8 +237,8 @@ Program change; version bump deferred.
   closed either. If only closing the file fails, the message gives that
   reason.
 
-[dopus5 next] Auto snapshot keeps icon files
-Program change; version bump deferred.
+[dopus5 5.109] Auto snapshot keeps icon files
+Program change; ships in 5.109.
 
 - Auto snapshot changes only the position in an icon file. It wrote the
   icon that Opus had in memory, so a new picture, default tool or tool
@@ -140,37 +247,37 @@ Program change; version bump deferred.
   directory.
 - The position of an AppIcon with a long name is found again.
 
-[dopus5 next] Dragging files and icons
-dopus5.library and Program change; version bump deferred.
+[dopus5 5.109] Dragging files and icons
+dopus5.library and Program change; ships in 5.109.
 
 - Icons dropped from Workbench or another program no longer make Opus read
   past the end of their message.
 - While files are dragged, Opus reads the Shift key from the right event.
   It looked at a message that it had already given back.
 
-[dopus5 next] Times with am and pm, and SysIHack
-dopus5.library change; version bump deferred.
+[dopus5 5.109] Times with am and pm, and SysIHack
+dopus5.library change; ships in 5.109.
 
 - A time like 3:15pm is accepted when you edit the date of a file. (AROS)
 - dopus5.library recognises SysIHack again and uses the 3D look with it.
 
-[dopus5 next] Eliza listens again
-Program change; version bump deferred.
+[dopus5 5.109] Eliza listens again
+Program change; ships in 5.109.
 
 - Eliza still understands you after a line like "?". She answered every
   later line as if it had no keyword.
 - A very long line no longer hangs her. (OS4/MorphOS)
 
-[dopus5 next] Progress of GetSizes, and Check Fit on large blocks
-Program change; version bump deferred.
+[dopus5 5.109] Progress of GetSizes, and Check Fit on large blocks
+Program change; ships in 5.109.
 
 - The progress bar of GetSizes and Check Fit moves while a drawer is read.
   It was full as soon as the first drawer started.
 - Check Fit works on disks with blocks of 64 KB and more. It left out all
   files on such a disk, so everything seemed to fit.
 
-[dopus5 next] Hidden drives and desktop shortcuts
-Program and Configopus change; version bump deferred.
+[dopus5 5.109] Hidden drives and desktop shortcuts
+Program and Configopus change; ships in 5.109.
 
 - Hiding the icon of a drive with Shift and the right mouse button no
   longer saves memory that does not belong to the entry.
@@ -178,8 +285,8 @@ Program and Configopus change; version bump deferred.
   the environment. It always used DOpus5:Desktop, so it did not appear
   with another folder.
 
-[dopus5 next] Lister fonts, button banks and string fields
-dopus5.library and Program change; version bump deferred.
+[dopus5 5.109] Lister fonts, button banks and string fields
+dopus5.library and Program change; ships in 5.109.
 
 - If the font of a Lister is missing and the font of the window is
   proportional, the columns stay in line.
@@ -187,8 +294,8 @@ dopus5.library and Program change; version bump deferred.
   resized with its contents.
 - The drag bar of a button bank is no longer drawn while its size changes.
 
-[dopus5 next] Options, keys and file requesters on AROS
-Program change; version bump deferred.
+[dopus5 5.109] Options, keys and file requesters on AROS
+Program change; ships in 5.109.
 
 - Opus adapts the look of the default environment only once. If you set all
   options and colours back to the old look and saved them, they changed
@@ -198,20 +305,20 @@ Program change; version bump deferred.
 - Open With and other file requesters no longer crash if the requester
   ends without a file name.
 
-[dopus5 next] Show opens PNG and JPEG pictures on AROS
-show.module change; version bump deferred.
+[dopus5 5.109] Show opens PNG and JPEG pictures on AROS
+show.module change; ships in 5.109.
 
 - Show opens PNG and JPEG pictures through datatypes on AROS. It returned
   at once without a picture. Transparency is not shown.
 
-[dopus5 next] Saving filetypes
-Program and Configopus change; version bump deferred.
+[dopus5 5.109] Saving filetypes
+Program and Configopus change; ships in 5.109.
 
 - Opus waits until the filetypes are saved before it reads them again. It
   could read a file that was only half written.
 
-[dopus5 next] Memory after copies, extractions and drags
-dopus5.library, Program and module changes; version bump deferred.
+[dopus5 5.109] Memory after copies, extractions and drags
+dopus5.library, Program and module changes; ships in 5.109.
 
 - Copy, Move, Delete and MakeDir no longer lose memory for each file that
   they change.
@@ -220,14 +327,14 @@ dopus5.library, Program and module changes; version bump deferred.
 - The date of the file in the title of the text viewer always has the same
   format.
 
-[dopus5 next] Functions without a key
-Configopus change; version bump deferred.
+[dopus5 5.109] Functions without a key
+Configopus change; ships in 5.109.
 
 - A function that is saved with an empty key field has no key. On AROS it
   could get a key that nobody had entered.
 
-[dopus5 next] Requesters and editors on 64-bit AROS
-dopus5.library and Configopus change; version bump deferred.
+[dopus5 5.109] Requesters and editors on 64-bit AROS
+dopus5.library and Configopus change; ships in 5.109.
 
 - Requesters with more than two buttons do what the button says on 64-bit
   AROS. Skip in the replace requester replaced this and all other files,
@@ -235,31 +342,31 @@ dopus5.library and Configopus change; version bump deferred.
 - Cancel in the editor of a file type no longer crashes 64-bit AROS.
 - Saving the hotkeys no longer crashes 64-bit AROS.
 
-[dopus5 next] Password fields
-dopus5.library and ftp.module change; version bump deferred.
+[dopus5 5.109] Password fields
+dopus5.library and ftp.module change; ships in 5.109.
 
 - A long password no longer writes past the end of a password field.
 - The connect window of the FTP module takes passwords of up to 128
   characters. It cut them to 64 without a message.
 
-[dopus5 next] FTP messages and long paths
-ftp.module change; version bump deferred.
+[dopus5 5.109] FTP messages and long paths
+ftp.module change; ships in 5.109.
 
 - The message with the reply of an FTP server, for example after a rename
   that failed, no longer uses random memory as options of the requester.
 - Transfers between directories with long paths no longer write past the
   end of the progress text. A text that does not fit ends with "...".
 
-[dopus5 next] Listers and functions share directory buffers safely
-Program change; version bump deferred.
+[dopus5 5.109] Listers and functions share directory buffers safely
+Program change; ships in 5.109.
 
 - The device list and the cache list no longer appear in the other panel
   of a Dual Lister if you click that panel while Opus reads them.
 - A Lister that redraws or scrolls while Opus adds devices no longer reads
   entries that are only half there.
 
-[dopus5 next] Listers no longer block each other
-Program change; version bump deferred.
+[dopus5 5.109] Listers no longer block each other
+Program change; ships in 5.109.
 
 - Reading a directory again right after another function no longer stops
   the Lister for good. The function waited for the Lister, and the Lister
@@ -267,15 +374,15 @@ Program change; version bump deferred.
 - Closing the Opus window no longer blocks if a function updates icons at
   the same moment.
 
-[dopus5 next] The Lister menu stays valid while it is open
-Program change; version bump deferred.
+[dopus5 5.109] The Lister menu stays valid while it is open
+Program change; ships in 5.109.
 
 - Use in the Environment editor no longer frees the Lister menu that is
   open at that moment. The menu could then do nothing or use freed memory.
 - Closing the active Lister no longer leaves Opus with a pointer to it.
 
-[dopus5 next] Keep the old file when saving snapshots or FTP settings fails
-Library change; version bump deferred.
+[dopus5 5.109] Keep the old file when saving snapshots or FTP settings fails
+Library change; ships in 5.109.
 
 - When Opus cannot create the new file, or the disk is full, the file from
   before is put back. Opus left it under a name like "safe1234", or deleted
@@ -283,31 +390,31 @@ Library change; version bump deferred.
   icons (position-info) and the address book and options of the FTP module.
 - Opening such a file no longer writes its name past the end of a buffer.
 
-[dopus5 next] Listers take commands while their path field is active
-Program change; version bump deferred.
+[dopus5 5.109] Listers take commands while their path field is active
+Program change; ships in 5.109.
 
 - After a click in the path field, a Lister took no commands until you
   finished the edit, clicked in the window again or activated another one.
   Functions and ARexx scripts waited for it, and quitting Opus in this
   state hung.
 
-[dopus5 next] Fix a crash of the XADopus error requester
-xadopus.module change; version bump deferred.
+[dopus5 5.109] Fix a crash of the XADopus error requester
+xadopus.module change; ships in 5.109.
 
 - Opening an archive that XAD cannot read could crash instead of showing
   the error. The requester used a screen pointer that was never set. The
   same goes for the password requester of an encrypted archive.
 
-[dopus5 next] Keep the Function Editor open when the display changes
-configopus.module change; version bump deferred.
+[dopus5 5.109] Keep the Function Editor open when the display changes
+configopus.module change; ships in 5.109.
 
 - Opus no longer crashes when it opens its display again, after Hide or a
   change of the environment or screen mode, while the function editor of
   Icons/New/Command or EditCommand is open. The editor took the new screen
   for a window.
 
-[dopus5 next] FTP Move keeps files that did not arrive
-ftp.module change; version bump deferred.
+[dopus5 5.109] FTP Move keeps files that did not arrive
+ftp.module change; ships in 5.109.
 
 - Move deleted the source file although the transfer had failed, when all
   bytes were sent before the error, for example when the server answers
@@ -317,8 +424,8 @@ ftp.module change; version bump deferred.
   counted as complete, and Move deleted the file on the server.
 - A download that ends because the connection is lost is an error, too.
 
-[dopus5 next] Extract archives whose names start with "./"
-xadopus.module change; version bump deferred.
+[dopus5 5.109] Extract archives whose names start with "./"
+xadopus.module change; ships in 5.109.
 
 - Archives made with "tar -c ." extract again. Every name in them starts
   with "./", and the check for names outside the destination left them all
@@ -327,15 +434,15 @@ xadopus.module change; version bump deferred.
 - The Lister of such an archive shows its files and drawers directly, not
   inside a drawer named ".".
 
-[dopus5 next] Abort the second half of a copy between two servers
-ftp.module change; version bump deferred.
+[dopus5 5.109] Abort the second half of a copy between two servers
+ftp.module change; ships in 5.109.
 
 - If two servers cannot copy directly, Opus downloads the file first and
   then uploads it. Aborting now also stops the upload. It did nothing
   until the upload was complete.
 
-[dopus5 next] Errors for modules that do not open
-Program change; version bump deferred.
+[dopus5 5.109] Errors for modules that do not open
+Program change; ships in 5.109.
 
 - A command that Opus does not know shows an error if a module did not
   open, for example a module from someone else that needs a missing
@@ -345,38 +452,38 @@ Program change; version bump deferred.
 - Opus no longer loses the commands of modules if it looks for modules
   twice at the same time.
 
-[dopus5 next] Long text in lists no longer covers the name
-dopus5.library change; version bump deferred.
+[dopus5 5.109] Long text in lists no longer covers the name
+dopus5.library change; ships in 5.109.
 
 - In lists with a second column, such as the command list of the function
   editor, a long description is cut off at the end of the name. It covered
   the name if the window was not wide enough.
 
-[dopus5 next] Long descriptions in the command list
-Configopus change; version bump deferred.
+[dopus5 5.109] Long descriptions in the command list
+Configopus change; ships in 5.109.
 
 - The command list of the function editor has room for long names and
   descriptions of your own commands. It wrote past the end of its buffer
   if both together were longer than 78 characters.
 
-[dopus5 next] Commands say which library they need
-Program change; version bump deferred.
+[dopus5 5.109] Commands say which library they need
+Program change; ships in 5.109.
 
 - XADOpen, XADOpenInLister and XADExtract show an error that names
   xadmaster.library if it is missing. They did nothing if it was already
   missing when Opus started. DiskInfo does the same for the mathieee
   libraries. The commands work as soon as the library is installed.
 
-[dopus5 next] Name the library a module needs
-Program and diskinfo change; version bump deferred.
+[dopus5 5.109] Name the library a module needs
+Program and diskinfo change; ships in 5.109.
 
 - If xadmaster.library is missing or does not open, the error for the
   archive commands names that library. It named xadopus.module.
 - A missing mathieee library no longer crashes the Amiga when Opus starts
   or when you open the disk information window. (OS3)
 
-[dopus5 next] FTP and ARexx no longer stop Opus
-Program change; version bump deferred.
+[dopus5 5.109] FTP and ARexx no longer stop Opus
+Program change; ships in 5.109.
 
 - Opus no longer hangs when it quits, or when a Lister closes, while an
   FTP site or an ARexx script sends a command to that Lister.
@@ -384,8 +491,8 @@ Program change; version bump deferred.
   the active panel. While Opus redrew the other panel, a command could
   change that panel instead, and the Lister could stop responding.
 
-[dopus5 next] FTP sites and archives in Dual Listers and saved layouts
-Program change; version bump deferred.
+[dopus5 5.109] FTP sites and archives in Dual Listers and saved layouts
+Program change; ships in 5.109.
 
 - A Lister that shows an FTP site or an archive opens empty from a saved
   layout. It showed a DOS error, because Opus looked for a disk or drawer
@@ -394,8 +501,8 @@ Program change; version bump deferred.
   both panels show the same directory, no longer changes the other panel.
   Opus sent the commands of that panel to the FTP site as well.
 
-[dopus5 next] Keep snapshots as you made them
-Program change; version bump deferred.
+[dopus5 5.109] Keep snapshots as you made them
+Program change; ships in 5.109.
 
 - Opening and closing a Lister no longer changes the snapshot of a drawer
   or disk without an icon. The last position and view mode replaced the
@@ -404,31 +511,31 @@ Program change; version bump deferred.
 - "Always use Snapshot position" works at once when you turn it on. It
   used positions from before until the next start.
 
-[dopus5 next] Use snapshots of drawers and disks without an icon
-Program change; version bump deferred.
+[dopus5 5.109] Use snapshots of drawers and disks without an icon
+Program change; ships in 5.109.
 
 - A drawer without an icon that you open from an icon window with Show
   All opens as you snapshotted it: position, size and view mode. It used
   the settings of the default icon. The same goes for disks without a
   Disk.info.
 
-[dopus5 next] Use snapshots in icons when opening from a list
-Program change; version bump deferred.
+[dopus5 5.109] Use snapshots in icons when opening from a list
+Program change; ships in 5.109.
 
 - Shift+double-click on a drawer in a name-mode Lister, Open Parent and
   "MakeDir NEW" use the position, size and Dual Lister mode that
   "Snapshot Lister" stored in the icon of the drawer. They ignored it. A
   drawer whose icon shows icons still opens as it did.
 
-[dopus5 next] Snapshot remembers Dual Lister mode
-Program change; version bump deferred.
+[dopus5 5.109] Snapshot remembers Dual Lister mode
+Program change; ships in 5.109.
 
 - "Snapshot Lister" stores Dual Lister mode with the position and size.
   When you open the drawer in a new Lister, it is dual again and the
   second panel is empty. Snapshot it as a normal Lister to undo this.
 
-[dopus5 next] Open new listers of ScanDir and FindFile in dual mode
-Program change; version bump deferred.
+[dopus5 5.109] Open new listers of ScanDir and FindFile in dual mode
+Program change; ships in 5.109.
 
 - "ScanDir NEW" and the new lister that FindFile opens follow the setting
   Open New Listers in Dual Mode. They always opened as normal listers.
@@ -437,16 +544,16 @@ Program change; version bump deferred.
 - FindFile and Search no longer deselect the file if it was selected the
   last time the directory was shown.
 
-[dopus5 next] Save Dual Listers with the layout
-Program and library change; version bump deferred.
+[dopus5 5.109] Save Dual Listers with the layout
+Program and library change; ships in 5.109.
 
 - Save Layout stores Dual Lister mode with the directory and the sort and
   display format of both panels, and which panel is active. Listers that
   were dual used to open as normal ones the next time Opus started.
 - Save the layout once more to store it; existing layouts open as before.
 
-[dopus5 next] Check for updates from the Opus menu
-Program change, new updatecheck.module; version bump deferred.
+[dopus5 5.109] Check for updates from the Opus menu
+Program change, new updatecheck.module; ships in 5.109.
 
 - "Check for Updates..." in the Opus menu compares your version with the
   latest release on Aminet. Opus only checks when you select it.
@@ -457,8 +564,8 @@ Program change, new updatecheck.module; version bump deferred.
 - Aminet has no 64-bit AROS builds, so Opus shows the address of the
   release page there.
 
-[dopus5 next] Fix problems found in the OS3 test run
-Program, ftp, xadopus and themes module change; version bump deferred.
+[dopus5 5.109] Fix problems found in the OS3 test run
+Program, ftp, xadopus and themes module change; ships in 5.109.
 
 - Copying drawers from an FTP server that cannot open active
   connections no longer leaves them out the first time.
@@ -476,16 +583,16 @@ Program, ftp, xadopus and themes module change; version bump deferred.
 - A Lister shows the new icon file after you snapshot an icon with a
   space in its name.
 
-[dopus5 next] Group the Environment pages by topic
-Configure module change; version bump deferred.
+[dopus5 5.109] Group the Environment pages by topic
+Configure module change; ships in 5.109.
 
 - The list in Settings > Environment has the same order in every
   language: display, Lister, desktop and icons, file operations, system.
   It used to be sorted by the translated names, so the Lister pages were
   apart in some languages. The window always opens on Display.
 
-[dopus5 next] Fix problems in the icon, theme, format and disk modules
-Module change; version bump deferred.
+[dopus5 5.109] Fix problems in the icon, theme, format and disk modules
+Module change; ships in 5.109.
 
 - Long names, paths and commands no longer overrun memory in the icon,
   fixicons, themes, diskinfo and format modules.
@@ -493,8 +600,8 @@ Module change; version bump deferred.
 - Icon Information no longer crashes on AROS when the icon of the Ram
   Disk cannot be loaded.
 
-[dopus5 next] Do not let archives write outside the destination
-xadopus.module change; version bump deferred.
+[dopus5 5.109] Do not let archives write outside the destination
+xadopus.module change; ships in 5.109.
 
 - Files in an archive whose names lead outside the destination drawer,
   with a device name or "..", are skipped when you extract them.
@@ -503,8 +610,8 @@ xadopus.module change; version bump deferred.
 - Files opened from an archive are extracted to a drawer of their own in
   T:, so two files with similar names do not replace each other.
 
-[dopus5 next] Fix FTP listings, address book export and left-out entries
-ftp.module change; version bump deferred.
+[dopus5 5.109] Fix FTP listings, address book export and left-out entries
+ftp.module change; ships in 5.109.
 
 - Unusual replies and file names from a server no longer crash Opus or
   break the ARexx commands the module sends.
@@ -515,8 +622,8 @@ ftp.module change; version bump deferred.
   contain spaces, quotes or asterisks.
 - Leaving out FTP files and drawers with long or quoted names works.
 
-[dopus5 next] Fix ARexx variables, scripts and results
-Program and library change; version bump deferred.
+[dopus5 5.109] Fix ARexx variables, scripts and results
+Program and library change; ships in 5.109.
 
 - "var" and "stem" in lister commands are found with extra spaces
   before or after them.
@@ -526,8 +633,8 @@ Program and library change; version bump deferred.
 - Very long names, values and requester lengths no longer overrun
   memory. A sound whose path contains a quote is not played.
 
-[dopus5 next] Fix ARexx hangs and crashes
-Program change; version bump deferred.
+[dopus5 5.109] Fix ARexx hangs and crashes
+Program change; ships in 5.109.
 
 - "dopus setappicon" no longer leaves the list of AppIcons locked,
   which could stop later ARexx commands.
@@ -539,8 +646,8 @@ Program change; version bump deferred.
   the lister is closed first.
 - Long paths and theme names no longer overrun memory.
 
-[dopus5 next] Fix menus, listers, dragging and the desktop
-Program and library change; version bump deferred.
+[dopus5 5.109] Fix menus, listers, dragging and the desktop
+Program and library change; ships in 5.109.
 
 - Deep pop-up menus, menus that scroll and menus that cannot open no
   longer crash or lose messages.
@@ -555,8 +662,8 @@ Program and library change; version bump deferred.
 - Cancelled drops on the desktop are answered, and a drop on an
   AppWindow that has just gone away is ignored.
 
-[dopus5 next] Check configuration, picture and icon files when reading
-Program, library and module change; version bump deferred.
+[dopus5 5.109] Check configuration, picture and icon files when reading
+Program, library and module change; ships in 5.109.
 
 - Damaged environments, button banks, filetypes, pictures and position
   files are refused or cut off instead of crashing Opus.
@@ -565,30 +672,30 @@ Program, library and module change; version bump deferred.
 - The version of a file with a resident structure is read correctly when
   Opus compares it with the one it would replace, also on AROS.
 
-[dopus5 next] Fix library calls and structures on PPC and AROS
-Program, library and module change; version bump deferred.
+[dopus5 5.109] Fix library calls and structures on PPC and AROS
+Program, library and module change; ships in 5.109.
 
 - 68k programs on AmigaOS 4 and MorphOS can call SimpleRequest() and
   SelectionList() in dopus5.library, and get a value from RandomDopus().
 - Semaphores and other internal structures of the library are aligned
   properly on AmigaOS 4, MorphOS and AROS.
 
-[dopus5 next] Run more tests on every change
+[dopus5 5.109] Run more tests on every change
 Build-system change.
 
 - The library, program and module tests run in CI, with checks for
   memory errors, undefined behaviour and data races.
 
-[dopus5 next] Clean Up fills columns on the desktop again
-Program change; version bump deferred.
+[dopus5 5.109] Clean Up fills columns on the desktop again
+Program change; ships in 5.109.
 
 - Clean Up and Arrange Icons in the main window place the icons in
   columns from top to bottom, as they did up to 5.100. They used rows
   since 5.101. Icon windows still use rows (issue #315).
 
-[dopus5 next] Run 68k programs from listers on AROS, fetch SSH libraries
-Program, library, Configure module and build-system change; version bump
-deferred.
+[dopus5 5.109] Run 68k programs from listers on AROS, fetch SSH libraries
+Program, library, Configure module and build-system change; ships
+in 5.109.
 
 - On AROS systems that can run 68k programs, double-clicking one in a
   lister in name mode starts it. Nothing used to happen; only icon mode
@@ -597,8 +704,8 @@ deferred.
   libssh2 and OpenSSL when the AROS SDK does not have them. The build
   used to stop in the FTP module.
 
-[dopus5 next] Keep changed settings on AROS, scroll configuration lists
-Program, library and Configure module change; version bump deferred.
+[dopus5 5.109] Keep changed settings on AROS, scroll configuration lists
+Program, library and Configure module change; ships in 5.109.
 
 - On AROS, changes to the "default" and "workbench" environments are
   kept after a restart. Choosing the left or the middle button alone for
@@ -610,14 +717,14 @@ Program, library and Configure module change; version bump deferred.
   the first or last entry, as in a lister. The number of lines comes from
   "Mouse Wheel Scroll Lines" in the environment settings.
 
-[dopus5 next] Fix gray blocks beside some dragged icons
-Program change; version bump deferred.
+[dopus5 5.109] Fix gray blocks beside some dragged icons
+Program change; ships in 5.109.
 
 - With custom dragging turned off, some icons no longer show gray blocks
   on their right side while they are dragged. This started in 5.105.
 
-[dopus5 next] Fix file copying, disk and script errors found in an audit
-Program and library change; version bump deferred.
+[dopus5 5.109] Fix file copying, disk and script errors found in an audit
+Program and library change; ships in 5.109.
 
 - Copying a file onto itself, for example through a hard link, is
   refused. Opus used to offer to replace it.
@@ -636,15 +743,15 @@ Program and library change; version bump deferred.
   information instead of reading invalid memory.
 - Overlong lines in text files Opus reads are cut off cleanly.
 
-[dopus5 next] Fix the scroll area after a desktop folder file is deleted
-Program change; version bump deferred.
+[dopus5 5.109] Fix the scroll area after a desktop folder file is deleted
+Program change; ships in 5.109.
 
 - When a file is deleted from the desktop folder, the scroll bars of the
   main window no longer keep room for its icon. They used to change only
   if a new icon appeared at the same time.
 
-[dopus5 next] Update icon windows after unlocking their icon list
-Program change; version bump deferred.
+[dopus5 5.109] Update icon windows after unlocking their icon list
+Program change; ships in 5.109.
 
 - Opus no longer updates the scroll bars and redraws the window while
   the icon list is locked when you drag icons, leave icons out, put
@@ -653,16 +760,16 @@ Program change; version bump deferred.
 - With Workbench left-outs shown, the desktop is drawn once after they
   are loaded instead of once for each of them.
 
-[dopus5 next] Fix the scroll area after an icon is deleted
-Program change; version bump deferred.
+[dopus5 5.109] Fix the scroll area after an icon is deleted
+Program change; ships in 5.109.
 
 - When the icon of a file is deleted while its window is open, the
   scroll bars no longer keep room for it.
 - Opus no longer updates the scroll bars and redraws the window while
   its icon list is locked in that case.
 
-[dopus5 next] Fix hangs, races and leaks found in a concurrency audit
-Program and library change; version bump deferred.
+[dopus5 5.109] Fix hangs, races and leaks found in a concurrency audit
+Program and library change; ships in 5.109.
 
 - Scrolling an icon window while its icons are being updated no longer
   risks a deadlock between the icon list and the window.
@@ -679,44 +786,44 @@ Program and library change; version bump deferred.
 - Opus fails cleanly when it cannot create a message port or timer in
   the process launcher, IPC and ARexx code.
 
-[dopus5 next] Stop both servers when aborting an FTP to FTP copy
-ftp.module change; version bump deferred.
+[dopus5 5.109] Stop both servers when aborting an FTP to FTP copy
+ftp.module change; ships in 5.109.
 
 - Aborting a copy between two FTP servers stops both of them and returns
   at once. Opus could wait without end when the first server answered
   the abort with a single reply.
 
-[dopus5 next] Tell the FTP server when an upload was aborted
-ftp.module change; version bump deferred.
+[dopus5 5.109] Tell the FTP server when an upload was aborted
+ftp.module change; ships in 5.109.
 
 - Aborting an upload, or failing to read the local file, tells the FTP
   server that the file is incomplete. The server used to take the
   partial file for a complete one.
 - An aborted upload no longer sets the archive bit of the local file.
 
-[dopus5 next] Keep the FTP connection after aborting a download
-ftp.module change; version bump deferred.
+[dopus5 5.109] Keep the FTP connection after aborting a download
+ftp.module change; ships in 5.109.
 
 - Aborting a download no longer waits for the Network Timeout and loses
   the connection when the server answers the abort with one reply
   instead of two.
 
-[dopus5 next] Stop waiting for FTP servers that never connect
-ftp.module change; version bump deferred.
+[dopus5 5.109] Stop waiting for FTP servers that never connect
+ftp.module change; ships in 5.109.
 
 - When an FTP server announces a transfer in active mode but never
   connects, Opus waits for the Network Timeout and then uses passive
   mode. It used to wait forever. Abort works during the wait.
 
-[dopus5 next] Copy in passive mode when an FTP server refuses active mode
-ftp.module change; version bump deferred.
+[dopus5 5.109] Copy in passive mode when an FTP server refuses active mode
+ftp.module change; ships in 5.109.
 
 - Copying from and to an FTP server switches to passive mode when the
   server cannot open an active data connection. Reading a directory
   already did. Opus keeps to passive mode until you disconnect.
 
-[dopus5 next] Fix passive FTP and report failed data connections
-ftp.module change; version bump deferred.
+[dopus5 5.109] Fix passive FTP and report failed data connections
+ftp.module change; ships in 5.109.
 
 - Passive transfers on AmigaOS 3 use the address from the server's PASV
   reply. It was garbled, so servers without EPSV that send data from
@@ -726,8 +833,8 @@ ftp.module change; version bump deferred.
 - A copy says why when the server refuses the data connection. It used
   to end without copying anything or showing an error.
 
-[dopus5 next] Update FTP transfer progress on a timer
-ftp.module change; version bump deferred.
+[dopus5 5.109] Update FTP transfer progress on a timer
+ftp.module change; ships in 5.109.
 
 - Fast FTP and SFTP transfers lose less time to the progress bar. It is
   redrawn at most four times a second instead of after every block of
@@ -737,8 +844,8 @@ ftp.module change; version bump deferred.
   minutes in place of seconds. On all systems the percentage was wrong
   for files over 42 MB.
 
-[dopus5 next] Fix wide requesters, password fields and buffer overruns
-Program, library and filetype.module change; version bump deferred.
+[dopus5 5.109] Fix wide requesters, password fields and buffer overruns
+Program, library and filetype.module change; ships in 5.109.
 
 - A requester whose buttons are too wide for the screen puts them on
   several rows. It used to stay closed and count as Abort, for example
@@ -750,14 +857,14 @@ Program, library and filetype.module change; version bump deferred.
 - Fixes memory leaks and accesses to missing data in listers, lists and
   the icon cache.
 
-[dopus5 next] Add SFTP to the AROS aarch64 build
-Build-system, ftp.module and release archive change; version bump deferred.
+[dopus5 5.109] Add SFTP to the AROS aarch64 build
+Build-system, ftp.module and release archive change; ships in 5.109.
 
 - The aarch64-aros archive includes SFTP in ftp.module. No separate SSH
   library is needed.
 
-[dopus5 next] Add an AROS x86_64 ABIv1 build
-Build-system, ftp.module and release archive change; version bump deferred.
+[dopus5 5.109] Add an AROS x86_64 ABIv1 build
+Build-system, ftp.module and release archive change; ships in 5.109.
 
 - The new x86_64-aros-v1 target builds for mainline AROS (ABIv1) on a
   PC and packs DOpus5_<rev>_x86_64-aros-v1.lha. Use that archive on a
@@ -766,22 +873,22 @@ Build-system, ftp.module and release archive change; version bump deferred.
 - The PC ABIv1 archive includes SFTP in ftp.module. No separate SSH
   library is needed.
 
-[dopus5 next] Scroll icon windows with the mouse wheel
-Program change; version bump deferred.
+[dopus5 5.109] Scroll icon windows with the mouse wheel
+Program change; ships in 5.109.
 
 - The mouse wheel scrolls icon windows and program groups. As in a list
   of names, Shift moves a page and Control goes to an end.
 
-[dopus5 next] Select icons by typing their name
-Program change; version bump deferred.
+[dopus5 5.109] Select icons by typing their name
+Program change; ships in 5.109.
 
 - Typing the start of a name selects that icon on the desktop, in icon
   views and in program groups, as on Workbench. The same first letter
   again steps through the matches, Backspace takes a letter back and
   Return opens the icon.
 
-[dopus5 next] Keep hidden drives hidden after a remount
-Library change; version bump deferred.
+[dopus5 5.109] Keep hidden drives hidden after a remount
+Library change; ships in 5.109.
 
 - A drive ticked in the hidden drives list stays hidden when its handler
   restarts under the same device name, for example when an SMB share is
