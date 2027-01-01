@@ -1,3 +1,11 @@
+[dopus5 next] Dual Lister in the screen menu, and pop-up menus
+dopus5.library and Program change; version bump deferred.
+
+- Dual Lister in the Lister menu of the screen works. It only changed its
+  check mark.
+- If a pop-up menu is open and you click another window, that window stays
+  active. The window of the menu took the activation back.
+
 [dopus5 next] Icon groups keep their icons
 Program change; version bump deferred.
 
