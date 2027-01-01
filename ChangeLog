@@ -1,3 +1,11 @@
+[dopus5 next] Keep your toolbar images and icons on an upgrade
+Installer script change.
+
+- The Installer asks on an upgrade whether to keep the files in the Images
+  and Icons drawers, or to replace them with the standard or MagicWB set.
+  If you keep them, only missing files are added. It used to replace them
+  always. The answer is remembered in ENVARC:DOpus5Images.
+
 [dopus5 next] XADopus and names with spaces
 xadopus.module and Program change; version bump deferred.
 

@@ -71,7 +71,8 @@ each supported system.
 - **Upgrade:** when the `DOpus5:` assign points to an existing
   installation, the script offers to upgrade it. Quit Directory Opus
   first. The program, libraries, modules, commands, manuals, ARexx
-  scripts, images and stored items are replaced; configuration drawers
+  scripts and stored items are replaced, and the images and icons unless
+  you choose to keep them; configuration drawers
   (`Buttons`, `Environment`, `Settings`, `Filetypes`, `Commands`,
   `Desktop`, `Groups`, `Themes`, `Sounds`, `System`) only receive files
   they do not have yet.
@@ -84,6 +85,9 @@ each supported system.
   `Buttons/Toolbar` and `Buttons/FTP_image` (keeping the old ones as
   `.old`). The MagicWB files are also in `IconSets/MagicWB` of the
   archive, laid out like the archive root.
+  An upgrade can also keep the files in `Images` and `Icons`, for example
+  if you changed them; it then only adds the ones that are missing. The
+  answer is remembered in `ENVARC:DOpus5Images`.
 - **Start mode:** manually, from an `Opus5_Startup` icon in
   `SYS:WBStartup` when Workbench starts, or (AmigaOS 3) instead of
   Workbench. Workbench replacement makes `DOpus5:C/LoadDB` resident as
@@ -143,6 +147,9 @@ drawers are replaced, your configuration is not touched.
 ```
 Copy DOpus5 Work:DOpus5 ALL CLONE
 ```
+
+To keep your own toolbar images and icons, delete the `Images` and `Icons`
+drawers of the unpacked `DOpus5` before you copy it.
 
 New filetypes and other new default files are in `Defaults/DOpus5`; copy the
 ones you want. Copying the whole drawer over an installation replaces your
