@@ -259,6 +259,9 @@ static void group_unused_name(char *buffer, char *name, ULONG *key)
 	for (;;)
 	{
 		lsprintf(FilePart(buffer), "safe%lx", (*key)++);
+		// A new icon is not there yet, but its name is taken
+		if (!stricmp(FilePart(buffer), FilePart(name)))
+			continue;
 		if (!(lock = Lock(buffer, ACCESS_READ)))
 			break;
 		UnLock(lock);
