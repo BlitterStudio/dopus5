@@ -1,3 +1,12 @@
+[dopus5 next] Hidden drives and desktop shortcuts
+Program and Configopus change; version bump deferred.
+
+- Hiding the icon of a drive with Shift and the right mouse button no
+  longer saves memory that does not belong to the entry.
+- Create Shortcut puts the shortcut into the desktop folder that is set in
+  the environment. It always used DOpus5:Desktop, so it did not appear
+  with another folder.
+
 [dopus5 next] Lister fonts, button banks and string fields
 dopus5.library and Program change; version bump deferred.
 

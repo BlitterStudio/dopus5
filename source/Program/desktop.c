@@ -22,6 +22,7 @@ For more information on Directory Opus for Windows please see:
 */
 
 #include "dopus.h"
+#include <stddef.h>
 
 // Find item in the hidden list
 BOOL desktop_find_hidden(char *name, BOOL bad)
@@ -259,16 +260,20 @@ BOOL desktop_add_hidden(char *name)
 	if (!name || !*name)
 		return 0;
 
-	// Lock desktop list
-	GetSemaphore(&environment->desktop_lock, SEMF_SHARED, 0);
+	// Lock desktop list (it changes)
+	GetSemaphore(&environment->desktop_lock, SEMF_EXCLUSIVE, 0);
 
 	// Allocate desktop node
-	if ((desk = AllocMemH(environment->desktop_memory, (len = (sizeof(Cfg_Desktop) + strlen(name))))))
+	len = strlen(name);
+	if ((desk = AllocMemH(environment->desktop_memory, sizeof(Cfg_Desktop) + len)))
 	{
-		// Fill out desktop node
+		// Fill out desktop node; the size is that of the data, which the
+		// environment saves (dt_Data holds the name's first four characters)
 		desk->data.dt_Type = DESKTOP_HIDE;
-		desk->data.dt_Size = len;
-		strcpy((char *)&desk->data.dt_Data, name);
+		desk->data.dt_Size = sizeof(CFG_DESK) + len;
+
+		// The name runs on past dt_Data, into the memory allocated for it
+		strcpy((char *)desk + offsetof(Cfg_Desktop, data.dt_Data), name);
 
 		// Add to list
 		AddTail((struct List *)&environment->desktop, (struct Node *)desk);
