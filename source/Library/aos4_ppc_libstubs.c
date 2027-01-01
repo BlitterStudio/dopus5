@@ -1004,7 +1004,7 @@ LIBSTUB(L_IPC_Hello, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner))
 	return L_IPC_Hello(ipc, owner);
 }
 
-LIBSTUB(L_IPC_Goodbye, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, ULONG goodbye_flags))
+LIBSTUB(L_IPC_Goodbye, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, IPTR goodbye_flags))
 {
 	return L_IPC_Goodbye(ipc, owner, goodbye_flags);
 }

@@ -958,7 +958,7 @@ void event_loop()
 
 				// See if locking port is present
 				Forbid();
-				port = FindPort("FILETYPE_LOCK");
+				port = FindPort(DOPUS_FILETYPE_LOCK_NAME);
 				Permit();
 
 				// Found it?
