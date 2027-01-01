@@ -941,7 +941,7 @@ void backdrop_read_group_objects(GroupData *group)
 					{
 						// Set position
 						object->flags |= BDOF_LEFTOUT_POS;
-						object->custom_pos = (pos.x << 16) | pos.y;
+						object->custom_pos = ((ULONG)(UWORD)pos.x << 16) | (UWORD)pos.y;
 					}
 
 					// No initial position
@@ -1069,7 +1069,7 @@ void backdrop_group_add_object(char *groupname, BackdropInfo *info, char *path, 
 			{
 				// Set position
 				object->flags |= BDOF_LEFTOUT_POS;
-				object->custom_pos = (x << 16) | y;
+				object->custom_pos = ((ULONG)(UWORD)x << 16) | (UWORD)y;
 			}
 
 			// No initial position

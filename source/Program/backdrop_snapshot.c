@@ -23,57 +23,93 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopus.h"
 
-// Before an icon is saved automatically: is it on disk, writable, and somewhere else?
-static BOOL snapshot_needed(BackdropObject *object, short x, short y)
+// Set the position of an icon, -1 for none
+static void snapshot_set_position(struct DiskObject *icon, BOOL unsnapshot, short x, short y)
 {
+	// Using Workbench positions?
+	if (environment->env->display_options & DISPOPTF_ICON_POS)
+	{
+		// Set position
+		icon->do_CurrentX = (unsnapshot) ? NO_ICON_POSITION : x - WBICONMAGIC_X;
+		icon->do_CurrentY = (unsnapshot) ? NO_ICON_POSITION : y - WBICONMAGIC_Y;
+
+		// Removing Opus positions?
+		if (environment->env->display_options & DISPOPTF_REMOPUSPOS)
+		{
+			// Remove Opus position from icon
+			SetIconFlags(icon, GetIconFlags(icon) & ~ICONF_POSITION_OK);
+		}
+	}
+
+	// Using Opus positions
+	else
+	{
+		// Set "position ok" flag
+		SetIconFlags(icon, GetIconFlags(icon) | ICONF_POSITION_OK);
+
+		// Update icon position
+		SetIconPosition(icon, x, y);
+	}
+}
+
+typedef struct
+{
+	LONG x, y;
+	short opus_x, opus_y;
+	ULONG flags;
+} IconPlace;
+
+static void snapshot_get_place(struct DiskObject *icon, IconPlace *place)
+{
+	place->x = icon->do_CurrentX;
+	place->y = icon->do_CurrentY;
+	GetIconPosition(icon, &place->opus_x, &place->opus_y);
+	place->flags = GetIconFlags(icon);
+}
+
+// Save the new place of a dragged icon, if it has one on disk that is somewhere else.
+// The icon is read again: the one in memory can be older than the file, or be an image
+// that DOpus made for it
+static BOOL snapshot_write_place(BackdropObject *object, short x, short y)
+{
+	char *name = (object->icon->do_Type == WBDISK) ? "Disk" : object->name;
 	struct DiskObject *disk;
-	BOOL needed = 0;
+	IconPlace before, after;
+	BOOL written = 0;
 	BPTR lock, old;
 	D_S(struct InfoData, data)
 
 	if (!(lock = backdrop_icon_lock(object)))
 		return 0;
+	old = CurrentDir(lock);
 
-	if (Info(lock, data) && data->id_DiskState != ID_WRITE_PROTECTED)
+	if (Info(lock, data) && data->id_DiskState != ID_WRITE_PROTECTED && (disk = GetDiskObject(name)))
 	{
-		old = CurrentDir(lock);
-
-		// Never create an icon that isn't there
-		if ((disk = GetDiskObject((object->icon->do_Type == WBDISK) ? "Disk" : object->name)))
-		{
-			// Using Workbench positions?
-			if (environment->env->display_options & DISPOPTF_ICON_POS)
-				needed = disk->do_CurrentX != x - WBICONMAGIC_X || disk->do_CurrentY != y - WBICONMAGIC_Y;
-
-			// Using Opus positions
-			else
-			{
-				short old_x, old_y;
-
-				GetIconPosition(disk, &old_x, &old_y);
-				needed = !(GetIconFlags(disk) & ICONF_POSITION_OK) || old_x != x || old_y != y;
-			}
-
-			// Don't write back an outdated drawer window over the one on disk
-			if (object->icon->do_DrawerData && disk->do_DrawerData)
-			{
-				struct DrawerData *from = disk->do_DrawerData, *to = object->icon->do_DrawerData;
-
-				*((struct IBox *)&to->dd_NewWindow.LeftEdge) = *((struct IBox *)&from->dd_NewWindow.LeftEdge);
-				to->dd_CurrentX = from->dd_CurrentX;
-				to->dd_CurrentY = from->dd_CurrentY;
-				to->dd_Flags = from->dd_Flags;
-				to->dd_ViewModes = from->dd_ViewModes;
-			}
-
-			FreeDiskObject(disk);
-		}
-
-		CurrentDir(old);
+		snapshot_get_place(disk, &before);
+		snapshot_set_position(disk, FALSE, x, y);
+		snapshot_get_place(disk, &after);
+		if (before.x != after.x || before.y != after.y || before.opus_x != after.opus_x ||
+			before.opus_y != after.opus_y || before.flags != after.flags)
+			written = WriteIcon(name, disk);
+		FreeDiskObject(disk);
 	}
 
+	CurrentDir(old);
 	UnLock(lock);
-	return needed;
+	return written;
+}
+
+// The icon file has been written, reload it in its lister
+static void snapshot_reload(BackdropInfo *info, BackdropObject *object)
+{
+	char name[256];
+
+	if (!info->lister)
+		return;
+
+	// In quotes, as it can have spaces
+	snprintf(name, sizeof(name), "\"%s.info\"", (object->icon->do_Type == WBDISK) ? "Disk" : object->name);
+	rexx_lister_reload_file(info->lister, name);
 }
 
 // Snapshot objects
@@ -158,8 +194,8 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 			// Snapshot
 			else
 			{
-				// Drawer?
-				if (object->icon->do_DrawerData)
+				// Drawer? A drag only moves its icon
+				if (object->icon->do_DrawerData && !automatic)
 				{
 					// Group icon?
 					if (object->type == BDO_GROUP)
@@ -174,8 +210,8 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 						}
 					}
 
-					// Otherwise go through listers (their windows save themselves on close)
-					else if (!automatic)
+					// Otherwise go through listers
+					else
 						for (ipc = (IPCData *)GUI->lister_list.list.lh_Head; ipc->node.mln_Succ;
 							 ipc = (IPCData *)ipc->node.mln_Succ)
 						{
@@ -213,7 +249,7 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 					if (left->node.ln_Type == PTYPE_APPICON)
 					{
 						// Match this icon?
-						if (strcmp(left->icon_label, object->name) == 0)
+						if (strncmp(left->icon_label, object->name, sizeof(left->icon_label) - 1) == 0)
 							break;
 					}
 				}
@@ -341,33 +377,17 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 				group_snapshot_icon(info, object, x, y);
 			}
 
-			// Save to icon
-			else if (!automatic || snapshot_needed(object, x, y))
+			// Only the new place to save?
+			else if (automatic)
 			{
-				// Using Workbench positions?
-				if (environment->env->display_options & DISPOPTF_ICON_POS)
-				{
-					// Set position
-					object->icon->do_CurrentX = (unsnapshot) ? NO_ICON_POSITION : x - WBICONMAGIC_X;
-					object->icon->do_CurrentY = (unsnapshot) ? NO_ICON_POSITION : y - WBICONMAGIC_Y;
+				if ((written = snapshot_write_place(object, x, y)))
+					snapshot_reload(info, object);
+			}
 
-					// Removing Opus positions?
-					if (environment->env->display_options & DISPOPTF_REMOPUSPOS)
-					{
-						// Remove Opus position from icon
-						SetIconFlags(object->icon, GetIconFlags(object->icon) & ~ICONF_POSITION_OK);
-					}
-				}
-
-				// Using Opus positions
-				else
-				{
-					// Set "position ok" flag
-					SetIconFlags(object->icon, GetIconFlags(object->icon) | ICONF_POSITION_OK);
-
-					// Update icon position
-					SetIconPosition(object->icon, x, y);
-				}
+			// Save to icon
+			else
+			{
+				snapshot_set_position(object->icon, unsnapshot, x, y);
 
 				// Get icon lock
 				if ((lock = backdrop_icon_lock(object)))
@@ -377,37 +397,17 @@ static void snapshot_objects(BackdropInfo *info, BOOL unsnapshot, BOOL all, Back
 
 					// Save this object out
 					if (!(WriteIcon((object->icon->do_Type == WBDISK) ? "Disk" : object->name, object->icon)))
-					{
-						beep = !automatic;
-						written = 0;
-					}
+						beep = 1;
 
-					// Success; is this in a lister?
-					else if (info->lister)
-					{
-						char name[256];
-
-						// Get icon name, in quotes as it can have spaces
-						snprintf(name,
-								 sizeof(name),
-								 "\"%s.info\"",
-								 (object->icon->do_Type == WBDISK) ? "Disk" : object->name);
-
-						// Reload the file
-						rexx_lister_reload_file(info->lister, name);
-					}
+					// Success
+					else
+						snapshot_reload(info, object);
 
 					// Restore directory
 					CurrentDir(old);
 					UnLock(lock);
 				}
-				else
-					written = 0;
 			}
-
-			// Saving automatically, the icon needed nothing
-			else
-				written = 0;
 
 			// Automatically, only count what was written
 			if (!automatic || written)
@@ -477,6 +477,10 @@ void backdrop_auto_snapshot(BackdropInfo *info)
 
 	// Custom handlers (FTP, archives) only hear about an explicit Snapshot
 	if (info->lister && (!info->lister->cur_buffer || info->lister->cur_buffer->buf_CustomHandler[0]))
+		return;
+
+	// In the list of caches or devices an entry is not where its icon is
+	if (info->lister && info->lister->cur_buffer == info->lister->special_buffer)
 		return;
 
 	// No requesters for a disk that is missing or can't be written
