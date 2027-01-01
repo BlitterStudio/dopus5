@@ -1246,8 +1246,11 @@ BOOL icon_send_appmsg(icon_data *data, struct Window *window, char *name)
 	DOpusAppMessage *msg;
 	BOOL ok = FALSE;
 
+	// FindAppWindow() returns in Forbid() so the window can't go
 	if ((appwin = WB_FindAppWindow(window)))
 	{
+		BOOL forbidden = TRUE;
+
 		if ((replyport = CreateMsgPort()))
 		{
 			if ((msg = AllocAppMessage(0, replyport, 1)))
@@ -1265,6 +1268,10 @@ BOOL icon_send_appmsg(icon_data *data, struct Window *window, char *name)
 
 					PutMsg(port, (struct Message *)msg);
 
+					// The message is sent; stop holding the window
+					Permit();
+					forbidden = FALSE;
+
 					while (1)
 					{
 						WaitPort(replyport);
@@ -1281,6 +1288,9 @@ BOOL icon_send_appmsg(icon_data *data, struct Window *window, char *name)
 			}
 			DeleteMsgPort(replyport);
 		}
+
+		if (forbidden)
+			Permit();
 	}
 
 	return ok;
@@ -1703,6 +1713,15 @@ void icon_drop(icon_data *data, int x, int y)
 		DisplayBeep(data->window->WScreen);
 }
 
+// Get an icon from Opus; NULL if it has none, or did not answer because it
+// is quitting this process (IPC_ABORT)
+static struct DiskObject *icon_get_from_opus(icon_data *data, char *name)
+{
+	IPTR res = IPC_Command(data->main_ipc, MAINCMD_GET_ICON, GCDOF_NOCACHE, name, 0, REPLY_NO_PORT);
+
+	return (res == IPC_ABORT) ? NULL : (struct DiskObject *)res;
+}
+
 // Reload icon after editing
 BOOL icon_edit_reload(icon_data *data)
 {
@@ -1714,8 +1733,7 @@ BOOL icon_edit_reload(icon_data *data)
 	if (*data->tempname)
 	{
 		// Get icon from Opus
-		if ((obj = (struct DiskObject *)IPC_Command(
-				 data->main_ipc, MAINCMD_GET_ICON, GCDOF_NOCACHE, data->tempname, 0, REPLY_NO_PORT)))
+		if ((obj = icon_get_from_opus(data, data->tempname)))
 		{
 			data->modified = 0;
 
@@ -2126,16 +2144,14 @@ short icon_info(icon_data *data, char *name, struct Node *next)
 	// maybe it's the Ram Disk?
 	if (!stricmp(data->name, "RAM Disk:Disk"))
 	{
-		data->icon = (struct DiskObject *)IPC_Command(
-			data->main_ipc, MAINCMD_GET_ICON, GCDOF_NOCACHE, "envarc:sys/def_ram", 0, REPLY_NO_PORT);
+		data->icon = icon_get_from_opus(data, "envarc:sys/def_ram");
 		if (data->icon)
 			data->icon->do_Type = WBDISK;
 	}
 	else
 #endif
 		// Get icon from Opus
-		data->icon = (struct DiskObject *)IPC_Command(
-			data->main_ipc, MAINCMD_GET_ICON, GCDOF_NOCACHE, data->name, 0, REPLY_NO_PORT);
+		data->icon = icon_get_from_opus(data, data->name);
 
 	// Store icon name
 	strcpy(data->icon_name, data->name);

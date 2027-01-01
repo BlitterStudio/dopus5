@@ -80,97 +80,105 @@ void LIBFUNC L_CloseClipBoard(REG(a0, ClipHandle *clip))
 
 BOOL LIBFUNC L_WriteClipString(REG(a0, ClipHandle *clip), REG(a1, char *string), REG(d0, long length))
 {
-	// Valid clip?
-	if (clip)
+	char pad = 0;
+	ULONG padding;
+	struct IOClipReq *req;
+
+	if (!clip || !string || length < -1)
+		return FALSE;
+
+	if (length == -1)
+		length = strlen(string);
+	if ((unsigned long)length > 0xffffffffUL - 4 * sizeof(ULONG))
+		return FALSE;
+	padding = length & 1;
+
+	clip->clip_Header[0] = ID_FORM;
+	clip->clip_Header[1] = 3 * sizeof(ULONG) + length + padding;
+	clip->clip_Header[2] = ID_FTXT;
+	clip->clip_Header[3] = ID_CHRS;
+	clip->clip_Header[4] = length;
+#ifdef __AROS__
+	for (int i = 0; i < 5; i++)
+		clip->clip_Header[i] = AROS_LONG2BE(clip->clip_Header[i]);
+#endif
+
+	// A write holds the clipboard unit until CMD_UPDATE: from the first one on,
+	// L_CloseClipBoard() has to send it, whatever happens to the rest
+	clip->clip_Write = 1;
+	req = clip->clip_Req;
+	req->io_Data = (APTR)clip->clip_Header;
+	req->io_Length = sizeof(clip->clip_Header);
+	req->io_Offset = 0;
+	req->io_Command = CMD_WRITE;
+	if (DoIO((struct IORequest *)req) || req->io_Actual != req->io_Length)
+		return FALSE;
+
+	if (length)
 	{
-		// Get length if not supplied
-		if (length == -1)
-			length = strlen(string);
-
-		// Fill out header
-		clip->clip_Header[0] = ID_FORM;
-		clip->clip_Header[1] = 3 * sizeof(ULONG) + length;
-		clip->clip_Header[2] = ID_FTXT;
-		clip->clip_Header[3] = ID_CHRS;
-		clip->clip_Header[4] = length;
-
-		// Odd-length string?
-		if (length & 1)
-		{
-			++clip->clip_Header[1];
-			++length;
-		}
-
-		// Write header
-		clip->clip_Req->io_Data = (APTR)clip->clip_Header;
-		clip->clip_Req->io_Length = sizeof(ULONG) * 5;
-		clip->clip_Req->io_Offset = 0;
-		clip->clip_Req->io_Command = CMD_WRITE;
-		DoIO((struct IORequest *)clip->clip_Req);
-
-		// Write string
-		if (length > 0)
-		{
-			clip->clip_Req->io_Data = string;
-			clip->clip_Req->io_Length = length;
-			DoIO((struct IORequest *)clip->clip_Req);
-		}
-
-		// Set write flag
-		clip->clip_Write = 1;
-		return 1;
+		req->io_Data = string;
+		req->io_Length = length;
+		if (DoIO((struct IORequest *)req) || req->io_Actual != req->io_Length)
+			return FALSE;
 	}
 
-	return 0;
+	if (padding)
+	{
+		req->io_Data = &pad;
+		req->io_Length = 1;
+		if (DoIO((struct IORequest *)req) || req->io_Actual != req->io_Length)
+			return FALSE;
+	}
+
+	return TRUE;
 }
 
 long LIBFUNC L_ReadClipString(REG(a0, ClipHandle *clip), REG(a1, char *string), REG(d0, long length))
 {
+	struct IOClipReq *req;
 	long len = 0;
 
-	// Valid clip?
-	if (clip)
+	if (!clip || !string || length < 1)
+		return 0;
+
+	req = clip->clip_Req;
+	req->io_Data = (APTR)clip->clip_Header;
+	req->io_Length = sizeof(clip->clip_Header);
+	req->io_Offset = 0;
+	req->io_Command = CMD_READ;
+	if (DoIO((struct IORequest *)req))
+		return 0;
+
+	if (req->io_Actual == sizeof(clip->clip_Header))
 	{
-		// Clear header
-		clip->clip_Header[0] = 0;
-		clip->clip_Header[2] = 0;
-
-		// Read header
-		clip->clip_Req->io_Data = (APTR)clip->clip_Header;
-		clip->clip_Req->io_Length = sizeof(ULONG) * 5;
-		clip->clip_Req->io_Offset = 0;
-		clip->clip_Req->io_Command = CMD_READ;
-		if (DoIO((struct IORequest *)clip->clip_Req))
-			return 0;
-
-		// Valid text?
-		if (clip->clip_Header[0] == ID_FORM && clip->clip_Header[2] == ID_FTXT)
+#ifdef __AROS__
+		// Accept clips written by older DOpus versions in native byte order.
+		if (clip->clip_Header[0] != ID_FORM)
+			for (int i = 0; i < 5; i++)
+				clip->clip_Header[i] = AROS_BE2LONG(clip->clip_Header[i]);
+#endif
+		if (clip->clip_Header[0] == ID_FORM && clip->clip_Header[2] == ID_FTXT && clip->clip_Header[3] == ID_CHRS)
 		{
-			// Check maximum length
-			if (clip->clip_Header[4] >= length)
-				clip->clip_Header[4] = length - 1;
-
-			// Read string
-			clip->clip_Req->io_Data = string;
-			clip->clip_Req->io_Length = clip->clip_Header[4];
-			if (DoIO((struct IORequest *)clip->clip_Req))
-				return 0;
-
-			// Null-terminate
-			string[clip->clip_Header[4]] = 0;
-
-			// Get length
-			len = (long)clip->clip_Header[4];
+			req->io_Length = clip->clip_Header[4];
+			if (req->io_Length >= (unsigned long)length)
+				req->io_Length = length - 1;
+			if (req->io_Length)
+			{
+				req->io_Data = string;
+				if (!DoIO((struct IORequest *)req))
+					len = req->io_Actual;
+			}
+			string[len] = 0;
 		}
+	}
 
-		// Flush clipboard
-		clip->clip_Req->io_Data = clip->clip_Buffer;
-		clip->clip_Req->io_Length = 128;
-		while (clip->clip_Req->io_Actual)
-		{
-			if (DoIO((struct IORequest *)clip->clip_Req))
-				break;
-		}
+	// Drain the read so clipboard.device releases this reader.
+	req->io_Data = clip->clip_Buffer;
+	req->io_Length = sizeof(clip->clip_Buffer);
+	while (req->io_Actual)
+	{
+		if (DoIO((struct IORequest *)req))
+			break;
 	}
 
 	return len;

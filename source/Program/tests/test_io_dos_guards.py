@@ -50,7 +50,7 @@ class ProgramIoDosGuardTests(unittest.TestCase):
         self.assertNotIn("file_size -= read_size - size;", copy_c)
         self.assertIn("close_ok = OriginalClose(out_file);", copy_c)
         self.assertIn("close_ok = Close(out_file);", copy_c)
-        self.assertIn("if (!close_ok)", copy_c)
+        self.assertIn("if (!close_ok && ret_code == COPY_OK)", copy_c)
         self.assertIn("LONG err_code;", copy_c)
 
     def test_parse_and_script_guards(self):

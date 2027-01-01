@@ -235,8 +235,8 @@ void set_appmsg_data(DOpusAppMessage *msg, IPTR value1, IPTR value2, IPTR value3
 // Get AppMessage custom data
 BOOL get_appmsg_data(DOpusAppMessage *msg, IPTR *value1, IPTR *value2, IPTR *value3)
 {
-	// Check for valid message
-	if (!msg || msg->da_Custom[0] != (IPTR)msg)
+	// Check for valid message (a Workbench AppMessage carries no data)
+	if (!CheckAppMessage(msg))
 		return 0;
 
 	// Return data

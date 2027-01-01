@@ -417,7 +417,7 @@ void display_store_pos(void);
 void hide_display(void);
 void display_set_shanghai(BOOL);
 
-void display_update_pattern(short which, short valid);
+BOOL display_update_pattern(short which, short valid);
 
 #define DSPOPENF_NO_REMAP (1 << 0)
 #define DSPOPENF_DESKTOP (1 << 7)

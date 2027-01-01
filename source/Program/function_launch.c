@@ -302,6 +302,11 @@ void function_handle_init(FunctionHandle *handle, BOOL clear)
 	handle->dest_entry_count = 0;
 	handle->dest_entry_path = 0;
 	handle->dest_last_filename[0] = 0;
+
+	// File changes of an earlier run are not used any more (the handle
+	// starts zeroed, so the first time the list is not set up yet)
+	if (handle->filechange.lh_Head)
+		function_filechange_free(handle);
 	NewList(&handle->filechange);
 
 	// Script file stuff
@@ -360,6 +365,9 @@ void function_free(FunctionHandle *handle)
 			FreeArgArray(handle->args);
 		if (handle->arg_passthru)
 			FreeArgArray(handle->arg_passthru);
+
+		// File changes left (their FileInfoBlocks are dos objects)
+		function_filechange_free(handle);
 
 		// Free handle memory
 		FreeMemHandle(handle->memory);

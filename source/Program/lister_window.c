@@ -51,6 +51,13 @@ struct Window *lister_open(Lister *lister, struct Screen *screen)
 	return window;
 }
 
+// Names in a proportional font are measured before they are drawn
+static void lister_check_prop_font(Lister *lister, struct TextFont *font)
+{
+	if (font && (font->tf_Flags & FPF_PROPORTIONAL))
+		lister->more_flags |= LISTERF_PROP_FONT;
+}
+
 struct Window *lister_open_window(Lister *lister, struct Screen *screen)
 {
 	struct Gadget *gadget, *lock_gad;
@@ -265,10 +272,7 @@ struct Window *lister_open_window(Lister *lister, struct Screen *screen)
 	if ((lister->font = OpenDiskFont(&lister->lister_font)))
 	{
 		// Proportional	font?
-		if (lister->font->tf_Flags & FPF_PROPORTIONAL)
-		{
-			lister->more_flags |= LISTERF_PROP_FONT;
-		}
+		lister_check_prop_font(lister, lister->font);
 	}
 
 	// Got a font?
@@ -284,6 +288,9 @@ struct Window *lister_open_window(Lister *lister, struct Screen *screen)
 	{
 		// Get font info
 		AskFont(lister->window->RPort, &lister->lister_font);
+
+		// The font of the window stands in, and it may be proportional
+		lister_check_prop_font(lister, lister->window->RPort->Font);
 	}
 
 	// Get DrawInfo
