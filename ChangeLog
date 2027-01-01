@@ -1,3 +1,10 @@
+[dopus5 next] The cache list in the second panel of a new Dual Lister
+Program change; version bump deferred.
+
+- If a Dual Lister opened with the device list in both panels, CacheList and
+  DeviceList in the second panel read through a null pointer. On systems with
+  memory protection this crashed Opus.
+
 [dopus5 next] XADopus and names with spaces
 xadopus.module and Program change; version bump deferred.
 
