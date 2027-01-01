@@ -485,6 +485,9 @@ BOOL backdrop_handle_button(BackdropInfo *info, struct IntuiMessage *msg, unsign
 							{
 								// Do app stuff
 								backdrop_drop_appwindow(info, appwindow, x - window->LeftEdge, y - window->TopEdge);
+
+								// WB_FindAppWindow() left us in (nested) Forbid()
+								Permit();
 							}
 
 							// Permit

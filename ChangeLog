@@ -1,3 +1,10 @@
+[dopus5 next] Dropping files and icons on other windows
+Program, icon.module and Configopus change; version bump deferred.
+
+- After icons are dropped on the window of another program, or a button on
+  a button bank, a process of Opus no longer keeps multitasking switched
+  off until it waits the next time.
+
 [dopus5 next] Processes of Opus no longer wait for each other
 dopus5.library, Program and icon.module change; version bump deferred.
 

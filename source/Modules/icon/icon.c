@@ -1246,8 +1246,11 @@ BOOL icon_send_appmsg(icon_data *data, struct Window *window, char *name)
 	DOpusAppMessage *msg;
 	BOOL ok = FALSE;
 
+	// FindAppWindow() returns in Forbid() so the window can't go
 	if ((appwin = WB_FindAppWindow(window)))
 	{
+		BOOL forbidden = TRUE;
+
 		if ((replyport = CreateMsgPort()))
 		{
 			if ((msg = AllocAppMessage(0, replyport, 1)))
@@ -1265,6 +1268,10 @@ BOOL icon_send_appmsg(icon_data *data, struct Window *window, char *name)
 
 					PutMsg(port, (struct Message *)msg);
 
+					// The message is sent; stop holding the window
+					Permit();
+					forbidden = FALSE;
+
 					while (1)
 					{
 						WaitPort(replyport);
@@ -1281,6 +1288,9 @@ BOOL icon_send_appmsg(icon_data *data, struct Window *window, char *name)
 			}
 			DeleteMsgPort(replyport);
 		}
+
+		if (forbidden)
+			Permit();
 	}
 
 	return ok;
