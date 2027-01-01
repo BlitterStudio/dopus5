@@ -604,9 +604,12 @@ UWORD LIBFUNC L_DoPopUpMenu(REG(a0, struct Window *window),
 				continue;
 			}
 
-			// Copy the message and reply
+			// Copy the message and reply; popup_cleanup() deals with a deactivation
 			msg_copy = *msg;
-			ReplyMsg((struct Message *)msg);
+			if (msg->Class == IDCMP_INACTIVEWINDOW && !data->inactive_msg)
+				data->inactive_msg = msg;
+			else
+				ReplyMsg((struct Message *)msg);
 
 			// Ignore intuiticks
 			if (msg_copy.Class == IDCMP_INTUITICKS)
@@ -829,8 +832,8 @@ static BOOL popup_keeps_input(PopUpData *data)
 // Cleanup popup menus
 void popup_cleanup(PopUpData *data)
 {
-	short a, b = 0;
-	BOOL reactivate = data->was_active && popup_keeps_input(data);
+	short a;
+	BOOL reactivate = data->was_active && data->menu_list[0].window && popup_keeps_input(data);
 
 	// Free DrawInfo
 	if (data->drawinfo)
@@ -862,8 +865,20 @@ void popup_cleanup(PopUpData *data)
 				if (imsg->IDCMPWindow == data->parent_window)
 				{
 					Remove((struct Node *)imsg);
-					ReplyMsg((struct Message *)imsg);
+					if (imsg->Class == IDCMP_INACTIVEWINDOW && !data->inactive_msg)
+						data->inactive_msg = imsg;
+					else
+						ReplyMsg((struct Message *)imsg);
 				}
+			}
+
+			// A parent window that stays inactive has to know about it
+			if (data->inactive_msg)
+			{
+				if (!reactivate && data->old_port && (data->old_idcmp & IDCMP_INACTIVEWINDOW))
+					PutMsg(data->old_port, (struct Message *)data->inactive_msg);
+				else
+					ReplyMsg((struct Message *)data->inactive_msg);
 			}
 
 			data->parent_window->UserPort = data->old_port;
@@ -889,14 +904,11 @@ void popup_cleanup(PopUpData *data)
 	for (a = MENU_DEPTH - 1; a >= 0; a--)
 	{
 		if (data->menu_list[a].window)
-		{
 			popup_close_display(&data->menu_list[a]);
-			b = 1;
-		}
 	}
 
 	// If parent window was active, reactivate it
-	if (b && reactivate)
+	if (reactivate)
 		ActivateWindow(data->parent_window);
 
 	// Free data
