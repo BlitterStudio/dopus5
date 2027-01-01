@@ -731,7 +731,7 @@ void lister_icon_copy_add(struct icon_copy_data *data);
 void lister_icon_copy_rem(Lister *lister, char *name);
 
 // lister_window.c
-struct Window *lister_open(Lister *lister, struct Screen *screen);
+struct Window *lister_open(Lister *lister);
 void lister_close(Lister *lister, BOOL);
 
 // lister_display.c

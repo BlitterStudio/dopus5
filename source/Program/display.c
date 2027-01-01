@@ -612,6 +612,10 @@ BOOL display_open(long flags)
 	RemapIcon(GUI->button_icon, GUI->iconify_icon_screen, FALSE);
 	ReleaseSemaphore(&GUI->iconify_icon_lock);
 
+	// Child windows can open from here on. One that was turned down is in its list
+	// by now, or looks at this flag later
+	GUI->display_closed = FALSE;
+
 	// Open buttons
 	IPC_ListCommand(&GUI->buttons_list, BUTTONS_OPEN, 0, (IPTR)GUI->screen_pointer, 0);
 
@@ -658,6 +662,14 @@ BOOL display_open(long flags)
 	return 1;
 }
 
+// Get the screen for a lister, button bank or start menu, 0 if the display is
+// closed or closing. display_open() opens all of them once it is open again. Use
+// this when the window opens, not a screen from a message: that one can be gone
+struct Screen *display_child_screen(void)
+{
+	return (GUI->display_closed) ? 0 : GUI->screen_pointer;
+}
+
 // Shut the display down
 void close_display(int close_flags, BOOL quit_all)
 {
@@ -678,6 +690,9 @@ void close_display(int close_flags, BOOL quit_all)
 	// Close child windows?
 	if (close_flags & (CLOSE_SCREEN | CLOSE_CHILDREN))
 	{
+		// Before the commands below: a process that starts now gets none of them
+		GUI->display_closed = TRUE;
+
 		// Close listers
 		if (quit_all)
 			IPC_ListQuit(&GUI->lister_list, &main_ipc, 0, TRUE);

@@ -84,9 +84,10 @@ Upgrade:
   When the DOpus5: assign points to an existing installation, the
   installer offers to upgrade it.  Quit Directory Opus first.  The
   program, Libs, Modules, C, Help, ARexx, Icons, Images, Storage and
-  WBStartup drawers are replaced.  The Buttons, Environment, Settings,
-  Filetypes, Commands, Desktop, Groups, Themes, Sounds and System drawers
-  hold your configuration; they only receive files they do not have yet.
+  WBStartup drawers are replaced.  Icons and Images are kept if you
+  choose so, see below.  The Buttons, Environment, Settings, Filetypes,
+  Commands, Desktop, Groups, Themes, Sounds and System drawers hold your
+  configuration; they only receive files they do not have yet.
   The installer also offers to remove the outdated stored filetypes that
   older releases left in DOpus5:Storage/Filetypes, including the stored
   copies of filetypes that are installed now.  Archives_over_XAD is
@@ -115,6 +116,9 @@ Installing by hand:
 
     Copy DOpus5 Work:DOpus5 ALL CLONE
 
+  To keep your own toolbar images and icons, delete the Images and Icons
+  drawers of the unpacked DOpus5 before you copy it.
+
   New filetypes and other new default files are in Defaults/DOpus5; copy
   the ones you want.  Copying the whole drawer over an installation
   replaces your settings with the defaults.
@@ -135,6 +139,10 @@ Images and icons:
   their own border.  Without an earlier answer the installer suggests
   MagicWB on AmigaOS 3 when neither Picasso96 nor CyberGraphX is
   installed.
+
+  An upgrade offers a third answer: keep the files in the Images and
+  Icons drawers, for example because you changed them.  The installer
+  then only adds the files that are missing.
 
   The MagicWB icons use colours 0 to 7 of the screen, and on the
   Workbench screen colours 4 to 7 hold the MagicWB colours.  With 'Remap

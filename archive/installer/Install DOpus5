@@ -54,7 +54,7 @@
     (if (= 1 (exists (tackon #olddir "DirectoryOpus") (noreq)))
         (if (askbool
                (prompt "Directory Opus 5 is installed in\n\n" #olddir "\n\nUpgrade that installation?")
-               (help "Upgrading replaces the program, its libraries, modules, commands, manuals, ARexx scripts, images and stored items. Your settings, environments, button banks, filetypes, FTP sites and other configuration files are kept; configuration drawers only receive files they do not have yet.\n\nAnswer No to install a separate copy somewhere else.")
+               (help "Upgrading replaces the program, its libraries, modules, commands, manuals, ARexx scripts and stored items, and the images unless you choose to keep them. Your settings, environments, button banks, filetypes, FTP sites and other configuration files are kept; configuration drawers only receive files they do not have yet.\n\nAnswer No to install a separate copy somewhere else.")
                (default 1))
             (set #dest #olddir))))
 
@@ -115,18 +115,44 @@
                    (= 0 (exists "LIBS:cybergraphics.library" (noreq))))))
     (set #iconset 1))
 
-(if (= 2 (exists (tackon #mwb "DOpus5") (noreq)))
+; An upgrade can also keep the images and icons that are installed, for
+; users who changed them; #keepimages is 1 then, and only missing files are
+; added.  ENVARC:DOpus5Images remembers that answer ("keep" or "replace").
+(set #keepimages 0)
+(if #upgrade
+    (
+       (set #oldimages (getenv "DOpus5Images"))
+       (set #imagechoice (+ #iconset 1))
+       (if (= #oldimages "keep")
+           (set #imagechoice 0))
+       (set #imagechoice
+          (askchoice
+             (prompt "Which toolbar images and icons should Directory Opus 5 use?")
+             (help "Keep: the files in the Images and Icons drawers stay as they are, also the ones you changed. Only files that are missing are added.\n\n"
+                   "Standard: images and icons made for RTG and other screens with many colours.\n\n"
+                   "MagicWB: 8 colour images and icons in the MagicWB style (MWB_DOpus 8 by Trevor Morris and Leo Davidson), for 8 and 16 colour screens with the MagicWB palette. "
+                   "They use colours 0 to 7 of the screen.\n\n"
+                   "Standard and MagicWB replace files of the same name. "
+                   "The DirectoryOpus, Help and drawer icons are always kept, because they hold your tool types and window positions. "
+                   "The MagicWB versions are in the IconSets/MagicWB drawer of this archive.")
+             (choices "Keep the installed ones, add missing" "Replace: Standard (many colours, RTG)" "Replace: MagicWB (8 or 16 colours)")
+             (default #imagechoice)))
+       (if (= #imagechoice 0)
+           (
+              (set #keepimages 1)
+              (set #iconset #oldset)
+           )
+           (set #iconset (- #imagechoice 1)))
+    )
     (set #iconset
        (askchoice
           (prompt "Which toolbar images and icons should Directory Opus 5 use?")
           (help "Standard: images and icons made for RTG and other screens with many colours.\n\n"
                 "MagicWB: 8 colour images and icons in the MagicWB style (MWB_DOpus 8 by Trevor Morris and Leo Davidson), for 8 and 16 colour screens with the MagicWB palette. "
-                "They use colours 0 to 7 of the screen."
-                "\n\nOn an upgrade the DirectoryOpus, Help and drawer icons are kept, because they hold your tool types and window positions. "
+                "They use colours 0 to 7 of the screen. "
                 "The MagicWB versions are in the IconSets/MagicWB drawer of this archive.")
           (choices "Standard (many colours, RTG)" "MagicWB (8 or 16 colours)")
-          (default #iconset)))
-    (set #iconset 0))
+          (default #iconset))))
 
 (set #setname "standard")
 (set #setsrc #src)
@@ -233,26 +259,35 @@
 ; Copy files
 ; --------------------------------------------------------------------
 
-; Copies the files from #defaults/#pdir that #dest/#pdir does not have yet.
-; Used for configuration drawers on an upgrade.
+; Copies the files from #pbase/#pdir that #dest/#pdir does not have yet, not
+; those in drawers inside it.  Used on an upgrade for configuration drawers,
+; and for the images when the user keeps them.
+(set #pbase #defaults)
 (procedure P_ADD_MISSING
-   (set #pd-src (tackon #defaults #pdir))
+   (set #pd-src (tackon #pbase #pdir))
    (set #pd-dst (tackon #dest #pdir))
    (if (= 2 (exists #pd-src (noreq)))
        (
           (if (= 0 (exists #pd-dst (noreq)))
               (makedir #pd-dst
                  (prompt "Create " #pd-dst)
-                 (help "This configuration drawer is new in this release.")))
+                 (help "This drawer is new in this release.")))
           (foreach #pd-src "#?"
              (if (and (= 1 (exists (tackon #pd-src @each-name) (noreq)))
                       (= 0 (exists (tackon #pd-dst @each-name) (noreq))))
                  (copyfiles
                     (prompt "Add " @each-name " to " #pd-dst)
-                    (help "This file is new in this release. Existing configuration files are not replaced.")
+                    (help "This file is not in your installation. Existing files are not replaced.")
                     (source (tackon #pd-src @each-name))
                     (dest #pd-dst))))
        )))
+
+; Adds the images and icons of #pbase that are missing.
+(procedure P_ADD_IMAGES
+   (set #pdir "Icons")             (P_ADD_MISSING)
+   (set #pdir "Icons/Icons-FTPNI") (P_ADD_MISSING)
+   (set #pdir "Images")            (P_ADD_MISSING)
+   (set #pdir "Images/Icons")      (P_ADD_MISSING))
 
 ; Replaces the contents of #src/#pdir in #dest/#pdir.
 (procedure P_REPLACE
@@ -366,8 +401,17 @@
        (complete 30)
        (set #pdir "Help")      (P_REPLACE)
        (set #pdir "ARexx")     (P_REPLACE)
-       (set #pdir "Icons")     (P_REPLACE)
-       (set #pdir "Images")    (P_REPLACE)
+       (if (not #keepimages)
+           (
+              (set #pdir "Icons")     (P_REPLACE)
+              (set #pdir "Images")    (P_REPLACE)
+           )
+           (
+              ; The set in use first, then what only the standard set has
+              (set #pbase #setsrc) (P_ADD_IMAGES)
+              (set #pbase #src)    (P_ADD_IMAGES)
+              (set #pbase #defaults)
+           ))
        (set #pdir "Storage")   (P_REPLACE)
        (set #pdir "WBStartup") (P_REPLACE)
        (complete 60)
@@ -409,8 +453,11 @@
         )
         (
            (set #pdir "Help")      (P_SET_REPLACE)
-           (set #pdir "Icons")     (P_SET_REPLACE)
-           (set #pdir "Images")    (P_SET_REPLACE)
+           (if (not #keepimages)
+               (
+                  (set #pdir "Icons")     (P_SET_REPLACE)
+                  (set #pdir "Images")    (P_SET_REPLACE)
+               ))
            (set #pdir "WBStartup") (P_SET_REPLACE)
         )))
 
@@ -849,18 +896,35 @@
    (dest "ENV:DOpus5Preload")
    (append #preloadname))
 
+; Kept images do not say which set they are
 (set #iconsname "standard")
 (if (= #iconset 1) (set #iconsname "magicwb"))
+(if (not #keepimages)
+    (
+       (textfile
+          (prompt "Remember the choice of images in ENVARC:DOpus5Icons")
+          (help "")
+          (dest "ENVARC:DOpus5Icons")
+          (append #iconsname))
+       (textfile
+          (prompt "Remember the choice of images in ENV:DOpus5Icons")
+          (help "")
+          (dest "ENV:DOpus5Icons")
+          (append #iconsname))
+    ))
+
+(set #imagesname "replace")
+(if #keepimages (set #imagesname "keep"))
 (textfile
-   (prompt "Remember the choice of images in ENVARC:DOpus5Icons")
+   (prompt "Remember in ENVARC:DOpus5Images whether upgrades keep the images")
    (help "")
-   (dest "ENVARC:DOpus5Icons")
-   (append #iconsname))
+   (dest "ENVARC:DOpus5Images")
+   (append #imagesname))
 (textfile
-   (prompt "Remember the choice of images in ENV:DOpus5Icons")
+   (prompt "Remember in ENV:DOpus5Images whether upgrades keep the images")
    (help "")
-   (dest "ENV:DOpus5Icons")
-   (append #iconsname))
+   (dest "ENV:DOpus5Images")
+   (append #imagesname))
 
 (if #polski-asked
     (

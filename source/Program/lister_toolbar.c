@@ -727,10 +727,13 @@ void lister_new_toolbar(Lister *lister, char *name, ToolBarInfo *bank)
 	else if (!bank)
 		lister->toolbar_path[0] = 0;
 
-	// Did we have an old toolbar?
-	old_toolbar = lister_valid_toolbar(lister);
-	if (lister->toolbar)
-		old_height = lister->toolbar->height;
+	// Did we have an old toolbar? Without a window, the global one may be gone
+	if (lister_valid_window(lister))
+	{
+		old_toolbar = lister_valid_toolbar(lister);
+		if (lister->toolbar)
+			old_height = lister->toolbar->height;
+	}
 
 	// Free existing custom toolbar
 	FreeToolBar(lister->toolbar_alloc);

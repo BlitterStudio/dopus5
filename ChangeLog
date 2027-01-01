@@ -5,6 +5,21 @@ Program change; version bump deferred.
   DeviceList in the second panel read through a null pointer. On systems with
   memory protection this crashed Opus.
 
+[dopus5 next] Opening a Lister while the display is closed
+Program change; version bump deferred.
+
+- A Lister, button bank or Start Menu that opens while an environment
+  is loaded, or while Opus is hidden or changes its screen, now waits
+  for the display. It could freeze the whole Amiga before.
+
+[dopus5 next] Keep your toolbar images and icons on an upgrade
+Installer script change.
+
+- The Installer asks on an upgrade whether to keep the files in the Images
+  and Icons drawers, or to replace them with the standard or MagicWB set.
+  If you keep them, only missing files are added. It used to replace them
+  always. The answer is remembered in ENVARC:DOpus5Images.
+
 [dopus5 next] XADopus and names with spaces
 xadopus.module and Program change; version bump deferred.
 
