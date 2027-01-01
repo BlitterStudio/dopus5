@@ -1630,7 +1630,7 @@ void IPC_Flush(IPCData *);
 IPCData *IPC_ProcStartup(IPTR *, ULONG (*ASM)(REG(a0, IPCData *), REG(a1, APTR)));
 void IPC_Quit(IPCData *, ULONG, BOOL);
 void IPC_Hello(IPCData *, IPCData *);
-void IPC_Goodbye(IPCData *, IPCData *, ULONG);
+void IPC_Goodbye(IPCData *, IPCData *, IPTR);
 IPTR IPC_GetGoodbye(IPCMessage *);
 ULONG IPC_ListQuit(struct ListLock *list, IPCData *owner, ULONG quit_flags, BOOL wait);
 void IPC_ListCommand(struct ListLock *list, ULONG command, IPTR flags, IPTR data, BOOL wait);

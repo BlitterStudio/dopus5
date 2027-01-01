@@ -842,7 +842,7 @@ LIBPROTO(L_IPC_Quit, void, REG(a0, IPCData *ipc), REG(d0, ULONG quit_flags), REG
 
 LIBPROTO(L_IPC_Hello, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner));
 
-LIBPROTO(L_IPC_Goodbye, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, ULONG goodbye_flags));
+LIBPROTO(L_IPC_Goodbye, void, REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, IPTR goodbye_flags));
 
 LIBPROTO(L_IPC_GetGoodbye, IPTR, REG(a0, IPCMessage *msg));
 
