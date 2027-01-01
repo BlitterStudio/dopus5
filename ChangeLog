@@ -1,3 +1,13 @@
+[dopus5 next] Icon groups keep their icons
+Program change; version bump deferred.
+
+- Icons in an icon group are still there when the group opens again on x86
+  AROS. Opus did not recognise its own files on little-endian processors.
+- Moving an icon in a group while the disk is full no longer loses the
+  icon. Opus writes a new file first and replaces the old one when it is
+  complete.
+- An icon that lies above the top of the group window keeps its position.
+
 [dopus5 next] Long names and commands
 dopus5.library, Program and module changes; version bump deferred.
 
