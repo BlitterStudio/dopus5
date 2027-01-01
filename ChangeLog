@@ -1,3 +1,11 @@
+[dopus5 next] Clipboard text
+dopus5.library and Program change; version bump deferred.
+
+- Other programs on x86 AROS can paste text that was copied in Opus, and
+  Opus can paste theirs. Text from older versions of Opus still works.
+- Text with accented letters can be pasted while you edit a name in a
+  Lister. All of it was refused.
+
 [dopus5 next] Dropping files and icons on other windows
 Program, icon.module and Configopus change; version bump deferred.
 
