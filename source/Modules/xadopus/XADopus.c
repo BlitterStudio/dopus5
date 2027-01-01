@@ -769,6 +769,23 @@ void RemoveTemp(struct xoData *data)
 ///
 
 /// Events
+// Append a quoted argument for ReadArgs(), where * starts an escape sequence in quotes
+static void append_quoted(char *buf, size_t size, const char *arg)
+{
+	size_t pos = strlen(buf);
+
+	// Room for two characters, the closing quote and the terminator
+	buf[pos++] = '"';
+	for (; *arg && pos + 4 <= size; ++arg)
+	{
+		if (*arg == '*' || *arg == '"')
+			buf[pos++] = '*';
+		buf[pos++] = *arg;
+	}
+	buf[pos++] = '"';
+	buf[pos] = 0;
+}
+
 void LaunchCommand(struct xoData *data, char *cmd, char *name, char *qual)
 {
 	DOpusCallbackInfo *infoptr = &data->hook;
@@ -797,7 +814,14 @@ void LaunchCommand(struct xoData *data, char *cmd, char *name, char *qual)
 	snprintf(data->buf, 1088, "dopus remtrap %s %s", cmd, data->mp_name);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 
-	snprintf(data->buf, 1088, "command %s %s %s", cmd, qual, name);
+	// Play has arguments after the name, the other commands take the rest of the line
+	if (stricmp(cmd, "Play") == 0)
+	{
+		snprintf(data->buf, 1088, "command %s %s ", cmd, qual);
+		append_quoted(data->buf, 1088, name);
+	}
+	else
+		snprintf(data->buf, 1088, "command %s %s %s", cmd, qual, name);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 
 	snprintf(data->buf, 1088, "dopus addtrap %s %s", cmd, data->mp_name);
@@ -811,7 +835,8 @@ void _scandir(struct xoData *data, char *listh, char *path)
 {
 	DOpusCallbackInfo *infoptr = &data->hook;
 
-	sprintf(data->buf, "command source %s ScanDir %s", listh, path);
+	snprintf(data->buf, 1088, "command source %s ScanDir ", listh);
+	append_quoted(data->buf, 1088, path);
 	DC_CALL4(infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 	// data->hook.dc_SendCommand(IPCDATA(data->ipc),data->buf,NULL,NULL);
 }
@@ -1360,7 +1385,8 @@ BOOL _path(struct xoData *data, char *path)
 		path++;
 		listerpath++;
 	}
-	if (*path != ':')
+	// The name of a volume can be the start of the name of the archive
+	if (*path != ':' || *listerpath != ':')
 	{
 		char safe_old[512];
 		size_t i = 0;
@@ -1374,7 +1400,7 @@ BOOL _path(struct xoData *data, char *path)
 			safe_old[i++] = ch;
 		}
 		safe_old[i] = 0;
-		snprintf(data->buf, 1088, "lister read %s %s", data->lists, safe_old);
+		snprintf(data->buf, 1088, "lister read %s \"%s\"", data->lists, safe_old);
 		DC_CALL4(
 			infoptr, dc_SendCommand, DC_REGA0, IPCDATA(data->ipc), DC_REGA1, data->buf, DC_REGA2, NULL, DC_REGD0, 0);
 		// data->hook.dc_SendCommand(IPCDATA(data->ipc),data->buf,NULL,NULL);

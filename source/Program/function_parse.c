@@ -51,7 +51,9 @@ int function_parse_function(FunctionHandle *handle)
 		 instruction && instruction->node.mln_Succ;
 		 instruction = next)
 	{
-		char *ptr, buf[512];
+		// function_parse_instruction() starts no code after 512 characters, but one
+		// code can take several
+		char *ptr, buf[512 + 8];
 		ULONG flags = 0;
 		CommandList *command = 0;
 
