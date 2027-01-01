@@ -1641,7 +1641,7 @@
 			 IPC_Goodbye,                         \
 			 AROS_LCA(IPCData *, (___ipc), A0),   \
 			 AROS_LCA(IPCData *, (___owner), A1), \
-			 AROS_LCA(ULONG, (___flags), D0),     \
+			 AROS_LCA(IPTR, (___flags), D0),      \
 			 struct Library *,                    \
 			 DOPUS_BASE_NAME,                     \
 			 98,                                  \

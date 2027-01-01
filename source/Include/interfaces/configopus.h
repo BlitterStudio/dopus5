@@ -69,7 +69,7 @@ struct ConfigOpusIFace
 										  Cfg_ButtonBank *bank,
 										  ULONG cmdlist,
 										  LONG init);
-	ULONG APICALL (*Config_Menu)(struct ConfigOpusIFace *Self,
+	IPTR APICALL (*Config_Menu)(struct ConfigOpusIFace *Self,
 								 char *name,
 								 IPCData *ipc,
 								 IPCData *owner,
