@@ -65,12 +65,18 @@ class LibraryIoDosGuardTests(unittest.TestCase):
 
     def test_diskio_and_devices_validate_fssm_and_bounds(self):
         diskio = read_source("diskio.c")
-        self.assertIn("if (!handle->dh_startup || !TypeOfMem(handle->dh_startup) || !dl->dol_Task)", diskio)
-        self.assertIn("if (!handle->dh_geo || !TypeOfMem(handle->dh_geo))", diskio)
+        self.assertLess(
+            diskio.index("if (!dl->dol_Task || !L_GetDeviceUnit(dl->dol_misc.dol_handler.dol_Startup, handle->dh_device, 0))"),
+            diskio.index("handle->dh_startup->fssm_Environ"),
+        )
         self.assertNotIn("if (!handle->dh_result)", diskio)
 
         devices = read_source("devices.c")
         get_unit = slice_between(devices, "BOOL LIBFUNC L_GetDeviceUnit(")
+        # A handler's option string must be rejected before its bytes are used as a pointer (issue #379)
+        first_device_use = get_unit.index("fssm->fssm_Device")
+        self.assertLess(get_unit.index("if (fssm->fssm_Unit > 0xffffff)"), first_device_use)
+        self.assertLess(get_unit.index("TypeOfMem(de) == 0 || de->de_TableSize > 0xff"), first_device_use)
         self.assertIn("AROS_BSTR_ADDR(fssm->fssm_Device)", get_unit)
         self.assertIn("AROS_BSTR_strlen(fssm->fssm_Device)", get_unit)
         self.assertIn("if (len > 31)", get_unit)

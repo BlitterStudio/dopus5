@@ -557,7 +557,7 @@ Att_List *get_device_list(char *only_get)
 	while ((dl = NextDosEntry(dl, LDF_DEVICES)))
 	{
 		// Is it a valid device?
-		if (dl->dol_Task && (IPTR)dl->dol_misc.dol_handler.dol_Startup > 512)
+		if (dl->dol_Task && GetDeviceUnit(dl->dol_misc.dol_handler.dol_Startup, 0, 0))
 		{
 			char devname[32];
 
@@ -610,7 +610,8 @@ void show_device_info(format_data *data)
 	dl = LockDosList(LDF_DEVICES | LDF_READ);
 
 	// Find entry
-	if ((dl = FindDosEntry(dl, name_buf, LDF_DEVICES)))
+	if ((dl = FindDosEntry(dl, name_buf, LDF_DEVICES)) &&
+		GetDeviceUnit(dl->dol_misc.dol_handler.dol_Startup, 0, 0))
 	{
 		struct DosEnvec *geo;
 		long tracks, track_size, size;

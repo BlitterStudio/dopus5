@@ -55,30 +55,23 @@ DiskHandle *LIBFUNC L_OpenDisk(REG(a0, char *disk), REG(a1, struct MsgPort *port
 	// Add colon back on
 	strcat(handle->dh_name, ":");
 
-	// Get pointer to startup message and geometry (devices like RAM:/CON: lack FSSM)
+	// Get real device name (devices like RAM:/CON: and network handlers lack FSSM)
+	if (!dl->dol_Task || !L_GetDeviceUnit(dl->dol_misc.dol_handler.dol_Startup, handle->dh_device, 0))
+	{
+		UnLockDosList(LDF_DEVICES | LDF_READ);
+		FreeVec(handle);
+		return 0;
+	}
+
+	// Get pointer to startup message and geometry
 	handle->dh_startup = (struct FileSysStartupMsg *)BADDR(dl->dol_misc.dol_handler.dol_Startup);
-	if (!handle->dh_startup || !TypeOfMem(handle->dh_startup) || !dl->dol_Task)
-	{
-		UnLockDosList(LDF_DEVICES | LDF_READ);
-		FreeVec(handle);
-		return 0;
-	}
 	handle->dh_geo = (struct DosEnvec *)BADDR(handle->dh_startup->fssm_Environ);
-	if (!handle->dh_geo || !TypeOfMem(handle->dh_geo))
-	{
-		UnLockDosList(LDF_DEVICES | LDF_READ);
-		FreeVec(handle);
-		return 0;
-	}
 
 	// Shortcuts to root block and blocksize
 	blocks = (unsigned long)((UQUAD)handle->dh_geo->de_BlocksPerTrack * (UQUAD)handle->dh_geo->de_Surfaces *
 							 (UQUAD)(handle->dh_geo->de_HighCyl - handle->dh_geo->de_LowCyl + 1));
 	handle->dh_root = (blocks - 1 + handle->dh_geo->de_Reserved) >> 1;
 	handle->dh_blocksize = handle->dh_geo->de_SizeBlock << 2;
-
-	// Get real device name
-	L_BtoCStr((BPTR)handle->dh_startup->fssm_Device, handle->dh_device, 32);
 
 	// Get information
 #ifdef __AROS__

@@ -1474,6 +1474,10 @@ BOOL ExtractD(struct xoData *data)
 		{
 			while ((dl = NextDosEntry(dl, LDF_DEVICES)))
 			{
+				// Skip handlers without disk geometry (RAM:, network)
+				if (!GetDeviceUnit(dl->dol_misc.dol_handler.dol_Startup, 0, 0))
+					continue;
+
 				de = BADDR(((struct FileSysStartupMsg *)BADDR(dl->dol_misc.dol_handler.dol_Startup))->fssm_Environ);
 				if ((xdi->xdi_Heads == de->de_Surfaces) &&
 					(xdi->xdi_Cylinders == (de->de_HighCyl - de->de_LowCyl + 1)) &&

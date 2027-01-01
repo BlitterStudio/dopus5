@@ -391,7 +391,8 @@ Att_List *get_device_list(char *get_only, char *like_device)
 	dl = LockDosList(LDF_DEVICES | LDF_READ);
 
 	// "Like-device" to look for?
-	if (like_device && (like = FindDosEntry(dl, like_device, LDF_DEVICES)))
+	if (like_device && (like = FindDosEntry(dl, like_device, LDF_DEVICES)) &&
+		GetDeviceUnit(like->dol_misc.dol_handler.dol_Startup, 0, 0))
 	{
 		like_geo = (struct DosEnvec *)BADDR(
 			((struct FileSysStartupMsg *)BADDR(like->dol_misc.dol_handler.dol_Startup))->fssm_Environ);
@@ -401,7 +402,7 @@ Att_List *get_device_list(char *get_only, char *like_device)
 	while ((dl = NextDosEntry(dl, LDF_DEVICES)))
 	{
 		// Is it a valid device?
-		if (dl->dol_Task && (IPTR)dl->dol_misc.dol_handler.dol_Startup > 512)
+		if (dl->dol_Task && GetDeviceUnit(dl->dol_misc.dol_handler.dol_Startup, 0, 0))
 		{
 			struct DosEnvec *geo;
 			char devname[32];

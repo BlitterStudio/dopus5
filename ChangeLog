@@ -1,3 +1,14 @@
+[dopus5 next] Fix a crash at startup with mounted NFS shares
+Library and module change; version bump deferred.
+
+- Opus no longer crashes at startup when a mounted handler is set up
+  with a text string, as the NFSv3 handler for AmigaOS 4 is (issue #379).
+- Disk Copy, Format, DiskInfo, Split and the disk extraction of XADopus
+  could crash on such a handler too. Disk Copy and Format no longer list
+  it, and DiskInfo shows the name of the handler instead of a device.
+- AROS on PC: disks on a unit other than 0 are recognised as disks that
+  can be formatted or ejected.
+
 [dopus5 next] Choose rows or columns for Clean Up on the desktop
 Program and Configure module change; version bump deferred.
 
