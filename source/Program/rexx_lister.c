@@ -1006,8 +1006,8 @@ BOOL rexx_lister_cmd(struct RexxMsg *msg, short command, char *args)
 
 				// The other panel of a dual lister may show this directory too. The
 				// handler may only want to watch it, so keep it for now
-				shared = handler[0] && strcmp(dirbuf->buf_CustomHandler, handler) != 0 &&
-						 rexx_lister_is_shared(lister, dirbuf);
+				shared = handler[0] && rexx_lister_is_shared(lister, dirbuf) &&
+						 (dirbuf->cust_flags & CUSTF_SHARED || strcmp(dirbuf->buf_CustomHandler, handler) != 0);
 
 				// Store handler name
 				strcpy(dirbuf->buf_CustomHandler, handler);

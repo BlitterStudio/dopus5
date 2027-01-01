@@ -1,3 +1,10 @@
+[dopus5 next] A handler that is set twice leaves the other panel alone
+Program change; version bump deferred.
+
+- If both panels of a Dual Lister show the same directory and a script
+  sets its handler twice, for example to add an option, its commands no
+  longer change the other panel.
+
 [dopus5 next] FTPQuit closes Listers that lost their connection
 ftp.module change; version bump deferred.
 
