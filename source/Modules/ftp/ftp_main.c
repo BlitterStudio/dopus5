@@ -3090,7 +3090,11 @@ static void ipc_list_signal(struct ListLock *listerlist, int force)
 		 node = (struct ftp_node *)node->fn_node.ln_Succ)
 	{
 		if (force)
+		{
+			// As with the Abort button, Move must keep the source of an unfinished file
+			node->fn_flags |= LST_ABORT;
 			Signal((struct Task *)node->fn_ipc->proc, SIGBREAKF_CTRL_C | SIGBREAKF_CTRL_D);
+		}
 
 		else if (node->fn_ftp.fi_abortsignals)
 		{
@@ -3341,6 +3345,9 @@ void dopus_ftp(void)
 						if ((quittry < 3 && med.med_status == STATE_START_QUITTING) ||
 							med.med_status == STATE_START_QUITTING_FORCE || med.med_status == STATE_CONTINUE_QUITTING)
 						{
+							// An open requester takes the quit message of its lister
+							og->og_quitting = TRUE;
+
 							// Should only send signals if trapped ARexx quit event
 							// or if FTPQuit FORCE is used
 							// or if received CTRL C
