@@ -1550,6 +1550,11 @@ unsigned int get(struct ftp_info *info,
 				}
 			}
 
+			// The server may report success although the data ended with an error here.
+			// With TLS, -1 can also mean that the server closed without the final message
+			if (!info->fi_aborted && b && (b != -1 || !ftp_tls_session_active(&data_tls)))
+				info->fi_errno |= FTPERR_XFER_SRCERR;
+
 			// Final progress bar redraw at 100% (if it finished)
 			if (!info->fi_aborted && !info->fi_errno && updatefn)
 				(*updatefn)(updateinfo, total, 0);
@@ -2160,6 +2165,7 @@ unsigned int put(struct ftp_info *info,
 					{
 						D(bug("** put() socket exception\n"));
 						info->fi_abortsignals = 0;
+						info->fi_errno |= FTPERR_XFER_DSTERR;
 						done = TRUE;
 					}
 				}
@@ -2167,6 +2173,7 @@ unsigned int put(struct ftp_info *info,
 				{
 					// some socket error -ve  a 0== timeout
 					D(bug("** put() WaitSelect error\n"));
+					info->fi_errno |= FTPERR_XFER_DSTERR;
 					done = TRUE;
 				}
 			}

@@ -498,7 +498,7 @@ static int connect_cwd(struct ftp_node *ftpnode,
 				}
 
 				// Still need to work out new path?
-				if (!pwd_done)
+				if (!pwd_done && path != ftpnode->fn_site.se_path)
 					strcpy(ftpnode->fn_site.se_path, path);
 			}
 			break;
@@ -1388,7 +1388,7 @@ static int opus_lostconn(struct opusftp_globals *og, struct ftp_node *ftpnode)
 		retval = 1;
 
 	// Show reconnect requester?
-	else if (!og->og_noreq)
+	else if (!og->og_noreq && !og->og_quitting)
 	{
 		ftpnode->fn_ftp.fi_errno &= ~FTPERR_XFER_MASK;
 
@@ -1420,7 +1420,8 @@ static int opus_lostconn(struct opusftp_globals *og, struct ftp_node *ftpnode)
 
 	lostconn(&ftpnode->fn_ftp);
 
-	return retval;
+	// A quit message closes the requester, too, with -1
+	return retval == 1 && !og->og_quitting;
 }
 
 /********************************/
@@ -1602,7 +1603,7 @@ void lister_reconnect(struct opusftp_globals *og, struct msg_loop_data *mld)
 
 	// Valid?
 
-	if (!og || !mld)
+	if (!og || !mld || mld->mld_quitmsg || og->og_quitting)
 		return;
 
 	// Build command string user:pass@host:port/path

@@ -5,6 +5,61 @@ Program change; version bump deferred.
   sets its handler twice, for example to add an option, its commands no
   longer change the other panel.
 
+[dopus5 next] FTPQuit closes Listers that lost their connection
+ftp.module change; version bump deferred.
+
+- FTPQuit closes a Lister that has lost its connection, also while it asks
+  whether to connect again. The Lister connected again and stayed open.
+
+[dopus5 next] FTP Move keeps the source of an unfinished file
+ftp.module change; version bump deferred.
+
+- A download whose data connection is reset is an error, also if the
+  server reports success. The incomplete file counted as complete, and
+  Move deleted the file on the server.
+- FTPQuit FORCE in the middle of a Move keeps the source, in both
+  directions. It was deleted although only a part had arrived.
+
+[dopus5 next] Paths in a new Dual Lister on the device list
+Program change; version bump deferred.
+
+- A new Dual Lister that opens on the device list can show a directory in
+  its second panel. The panel had no buffer of its own for the directory.
+
+[dopus5 next] Dual Lister in the screen menu, and pop-up menus
+dopus5.library and Program change; version bump deferred.
+
+- Dual Lister in the Lister menu of the screen works. It only changed its
+  check mark.
+- If a pop-up menu is open and you click another window, that window stays
+  active. The window of the menu took the activation back.
+
+[dopus5 next] Icon groups keep their icons
+Program change; version bump deferred.
+
+- Icons in an icon group are still there when the group opens again on x86
+  AROS. Opus did not recognise its own files on little-endian processors.
+- Moving an icon in a group while the disk is full no longer loses the
+  icon. Opus writes a new file first and replaces the old one when it is
+  complete.
+- An icon that lies above the top of the group window keeps its position.
+
+[dopus5 next] Long names and commands
+dopus5.library, Program and module changes; version bump deferred.
+
+- The filetype creator and editor work with file names of more than 30
+  characters. They overwrote memory.
+- Protect, Comment and Datestamp, and links, no longer overwrite memory
+  with names of more than 107 characters. (OS4)
+- The command of an icon editor that is too long is not saved. It
+  overwrote the stack.
+
+[dopus5 next] Archives with a password
+xadopus.module change; version bump deferred.
+
+- Copying from an archive with a password asks for the password at once.
+  An error requester came first, and its Abort button did not abort.
+
 [dopus5 next] Clipboard text
 dopus5.library and Program change; version bump deferred.
 
