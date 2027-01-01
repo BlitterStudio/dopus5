@@ -1,3 +1,9 @@
+[dopus5 next] Show opens PNG and JPEG pictures on AROS
+show.module change; version bump deferred.
+
+- Show opens PNG and JPEG pictures through datatypes on AROS. It returned
+  at once without a picture. Transparency is not shown.
+
 [dopus5 next] Saving filetypes
 Program and Configopus change; version bump deferred.
 
