@@ -22,6 +22,7 @@ For more information on Directory Opus for Windows please see:
 */
 
 #include "dopus.h"
+#include "iconpos.h"
 
 // Position an icon
 void backdrop_icon_position(BackdropInfo *info, BackdropObject *icon, short x, short y)
@@ -46,6 +47,13 @@ void backdrop_icon_position(BackdropInfo *info, BackdropObject *icon, short x, s
 	}
 }
 
+// See if Clean Up fills rows in this window. Icon windows and groups always
+// do; the main desktop fills columns unless the user asked for rows.
+static BOOL backdrop_cleanup_use_rows(BackdropInfo *info)
+{
+	return (BOOL)(!(info->flags & BDIF_MAIN_DESKTOP) || (environment->env->env_flags & ENVF_DESKTOP_ROWS));
+}
+
 // Clean up object positions
 BOOL backdrop_cleanup(BackdropInfo *info, short type, UWORD flags)
 {
@@ -66,15 +74,17 @@ BOOL backdrop_cleanup(BackdropInfo *info, short type, UWORD flags)
 
 	// Default ("Cleanup", type==BSORT_NORM) sorts by current position. The
 	// row-fill layout walks icons row-major, so when we're going to use it
-	// (i.e. not on the main desktop, and not aligning a selection rect) ask
-	// for horizontal weighting so icons that already shared a row stay
-	// together. The column-fill paths keep vertical weighting.
+	// (and not aligning a selection rect) ask for horizontal weighting so
+	// icons that already shared a row stay together. The column-fill paths
+	// keep vertical weighting.
 	sort_type = type;
-	if (!align && type == BSORT_NORM && !(info->flags & BDIF_MAIN_DESKTOP))
+	if (!align && type == BSORT_NORM && backdrop_cleanup_use_rows(info))
 		sort_type = BSORT_HORIZ;
 
 	// Sort objects according to type
 	backdrop_sort_objects(info, sort_type, align);
+	if (sort_type < BSORT_NAME)
+		flags |= CLEANUPF_BY_POSITION;
 
 	// Aligning?
 	if (align)
@@ -178,92 +188,200 @@ static BOOL backdrop_cleanup_positioned(BackdropInfo *info)
 	return found;
 }
 
-// Size of one icon for the row cleanup
+// Values of icons that are not in a line yet, and of icons to leave out
+#define SORT_VALUE_PENDING 0xfffffffe
+#define SORT_VALUE_NONE 0xffffffff
+
+// Set the position-sorting values of the icons marked SORT_VALUE_PENDING. Icons are grouped into lines (rows if
+// horiz is set, otherwise columns) and ordered within their line. Two icons
+// share a line if the centre of one is level with the other, so the order
+// holds for icons of different sizes, whether they are centred on the line or
+// aligned at one edge.
+static void backdrop_position_values(BackdropInfo *info, BOOL horiz)
+{
+	BackdropObject *object, *first;
+	unsigned long line;
+
+	// Build a line at a time
+	for (line = 0;; line++)
+	{
+		long first_pos = 0, first_mid, first_end;
+
+		// The line starts at the topmost (or leftmost) icon left
+		first = 0;
+		for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
+			 object = (BackdropObject *)object->node.ln_Succ)
+		{
+			long pos = (horiz) ? object->pos.Top : object->pos.Left;
+
+			if (object->value != SORT_VALUE_PENDING)
+				continue;
+			if (!first || pos < first_pos)
+			{
+				first = object;
+				first_pos = pos;
+			}
+		}
+
+		// All done?
+		if (!first)
+			break;
+
+		first_mid = first_pos + (((horiz) ? first->pos.Height : first->pos.Width) >> 1);
+		first_end = first_pos + ((horiz) ? first->pos.Height : first->pos.Width);
+
+		// Add the icons on this line
+		for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
+			 object = (BackdropObject *)object->node.ln_Succ)
+		{
+			long pos, mid, across;
+
+			if (object->value != SORT_VALUE_PENDING)
+				continue;
+
+			pos = (horiz) ? object->pos.Top : object->pos.Left;
+			mid = pos + (((horiz) ? object->pos.Height : object->pos.Width) >> 1);
+			if (pos > first_mid && mid >= first_end)
+				continue;
+
+			// Centre along the line; biased, as positions can be negative
+			across = (horiz) ? object->pos.Left + (object->pos.Width >> 1) : object->pos.Top + (object->pos.Height >> 1);
+			object->value = (line << 16) | ((across + 0x8000) & 0xffff);
+		}
+	}
+}
+
+// Size of one icon for the cleanup
 typedef struct
 {
 	BackdropObject *object;
 	short width;	// Full width (image or label)
 	short image_h;	// Image height, borders included
 	short label_h;	// Label height, -1 for no label
+	short left;		// New position of the image
+	short top;
 } CleanupCell;
 
-// Default row-based cleanup. Icons fill rows left-to-right. Each column is
-// as wide as its widest icon and each row as tall as its tallest icon, so a
-// single large icon does not spread out all the others. Icon images are
-// bottom-aligned within their row so the labels of a row share a baseline.
-// Returns -1 if out of memory.
-static short backdrop_cleanup_objects_rows(BackdropInfo *info, UWORD flags)
+// Working data for the cleanup
+typedef struct
+{
+	CleanupCell *cells;		 // Icons to place
+	CleanupCell *sub;		 // Icons for one positioning area
+	long *col_x;			 // Column positions
+	short *col_w;			 // Column widths
+	long count;				 // Number of icons
+	long space_x;			 // Space between icons
+	long space_y;
+	long win_w;				 // Window size
+	long win_h;
+	struct IBox *used;		 // Space taken by the icons of each positioning area
+	struct IBox *reserved;	 // The same, with the whole area
+	struct IBox *taken;		 // Space to keep clear: one of the two above
+	long taken_count;
+} CleanupWork;
+
+// Height of an icon with its label
+static long backdrop_cleanup_cell_height(long image_h, long label_h)
+{
+	return (label_h > -1) ? image_h + ICON_LABEL_SPACE + label_h : image_h;
+}
+
+// Get the size of every icon to place. The backdrop list must be locked.
+// Returns FALSE if out of memory.
+static BOOL backdrop_cleanup_get_cells(BackdropInfo *info, UWORD flags, long area_count, CleanupWork *work)
 {
 	BackdropObject *object;
-	CleanupCell *cells;
-	long *col_x;
-	short *col_w;
-	long count = 0, cols, num, col, row_start;
-	long usable_width, space_x, space_y, min_width = 0x7fff;
-	long row_top;
+	CleanupCell *cell;
 	short icon_width, icon_height;
 
-	// Lock backdrop list for the duration of placement
-	lock_listlock(&info->objects, 0);
+	memset(work, 0, sizeof(*work));
 
 	// Count the icons to place
 	for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
 		 object = (BackdropObject *)object->node.ln_Succ)
 	{
 		if (backdrop_cleanup_eligible(object, flags))
-			++count;
+			++work->count;
 	}
 
 	// Nothing to do?
-	if (!count)
-	{
-		unlock_listlock(&info->objects);
-		return 0;
-	}
+	if (!work->count)
+		return TRUE;
 
-	// Column positions, icon sizes and column widths in one block
-	if (!(col_x = AllocVec(count * (sizeof(long) + sizeof(CleanupCell) + sizeof(short)), 0)))
-	{
-		unlock_listlock(&info->objects);
-		return -1;
-	}
-	cells = (CleanupCell *)(col_x + count);
-	col_w = (short *)(cells + count);
+	// Everything in one block
+	if (!(work->col_x = AllocVec(work->count * (sizeof(long) + sizeof(CleanupCell) * 2 + sizeof(short)) +
+									 area_count * sizeof(struct IBox) * 2,
+								 0)))
+		return FALSE;
+	work->cells = (CleanupCell *)(work->col_x + work->count);
+	work->sub = work->cells + work->count;
+	work->used = (struct IBox *)(work->sub + work->count);
+	work->reserved = work->used + area_count;
+	work->col_w = (short *)(work->reserved + area_count);
+	work->taken = work->used;
 
 	// Spacing between icons (account for screen ratio for X)
-	space_x = environment->env->env_icon_space_x;
+	work->space_x = environment->env->env_icon_space_x;
 	if (GUI->screen_info & SCRI_LORES)
-		space_x <<= 1;
-	space_y = environment->env->env_icon_space_y;
+		work->space_x <<= 1;
+	work->space_y = environment->env->env_icon_space_y;
+
+	// Window size
+	work->win_w = RECTWIDTH(&info->size);
+	work->win_h = RECTHEIGHT(&info->size);
 
 	// Get the size of every icon
-	for (object = (BackdropObject *)info->objects.list.lh_Head, num = 0; object->node.ln_Succ;
+	for (object = (BackdropObject *)info->objects.list.lh_Head, cell = work->cells; object->node.ln_Succ;
 		 object = (BackdropObject *)object->node.ln_Succ)
 	{
 		if (!backdrop_cleanup_eligible(object, flags))
 			continue;
 
 		backdrop_icon_size(info, object, &icon_width, &icon_height);
-		cells[num].object = object;
-		cells[num].width = icon_width;
-		backdrop_icon_image_size(object, 0, &cells[num].image_h);
-		cells[num].label_h = -1;
+		cell->object = object;
+		cell->width = icon_width;
+		backdrop_icon_image_size(object, 0, &cell->image_h);
+		cell->label_h = -1;
 		if (!(object->flags & BDOF_NO_LABEL))
 		{
-			cells[num].label_h = icon_height - cells[num].image_h - ICON_LABEL_SPACE;
-			if (cells[num].label_h < 0)
-				cells[num].label_h = 0;
+			cell->label_h = icon_height - cell->image_h - ICON_LABEL_SPACE;
+			if (cell->label_h < 0)
+				cell->label_h = 0;
 		}
-		if (icon_width < min_width)
-			min_width = icon_width;
-		++num;
+		++cell;
+	}
+	return TRUE;
+}
+
+// The functions below lay out icons in a box (the window, or a positioning
+// area), and store the positions in the cells. They return FALSE if the icons
+// do not fit, unless "last" is set. An icon that is larger than the box may
+// stick out if it is the first in its row or column, but not out of the window.
+
+// Row-based cleanup. Icons fill rows left-to-right. Each column is as wide as
+// its widest icon and each row as tall as its tallest icon, so a single large
+// icon does not spread out all the others. Icon images are bottom-aligned
+// within their row so the labels of a row share a baseline.
+static BOOL backdrop_cleanup_table(CleanupWork *work, CleanupCell *cells, long count, struct IBox *box, BOOL last)
+{
+	long *col_x = work->col_x;
+	short *col_w = work->col_w;
+	long cols, num, col, row_start;
+	long usable_width, min_width = 0x7fff;
+	long row_top;
+
+	// Get the narrowest icon
+	for (num = 0; num < count; num++)
+	{
+		if (cells[num].width < min_width)
+			min_width = cells[num].width;
 	}
 
 	// Row width budget: visible area minus the start margin on both sides
-	usable_width = RECTWIDTH(&info->size) - (CLEANUP_START_X * 2);
+	usable_width = box->Width - (CLEANUP_START_X * 2);
 
 	// No more columns than the narrowest icons would allow
-	cols = (min_width + space_x > 0) ? (usable_width + space_x) / (min_width + space_x) : count;
+	cols = (min_width + work->space_x > 0) ? (usable_width + work->space_x) / (min_width + work->space_x) : count;
 	if (cols > count)
 		cols = count;
 
@@ -283,7 +401,7 @@ static short backdrop_cleanup_objects_rows(BackdropInfo *info, UWORD flags)
 		col_x[0] = CLEANUP_START_X;
 		for (col = 1; col < cols; col++)
 		{
-			col_x[col] = col_x[col - 1] + col_w[col - 1] + space_x;
+			col_x[col] = col_x[col - 1] + col_w[col - 1] + work->space_x;
 			backdrop_check_grid(&col_x[col], 0);
 		}
 
@@ -303,6 +421,10 @@ static short backdrop_cleanup_objects_rows(BackdropInfo *info, UWORD flags)
 			if (cells[num].width > col_w[0])
 				col_w[0] = cells[num].width;
 		}
+
+		// Too wide for the area, and for the window?
+		if (!last && CLEANUP_START_X + col_w[0] > box->Width && box->Left + CLEANUP_START_X + col_w[0] > work->win_w)
+			return FALSE;
 	}
 
 	// Place the icons a row at a time
@@ -310,6 +432,7 @@ static short backdrop_cleanup_objects_rows(BackdropInfo *info, UWORD flags)
 	for (row_start = 0; row_start < count; row_start += cols)
 	{
 		short image_h = 0, label_h = -1;
+		long row_bottom;
 
 		// Tallest image and label in this row
 		for (num = row_start; num < count && num < row_start + cols; num++)
@@ -320,31 +443,476 @@ static short backdrop_cleanup_objects_rows(BackdropInfo *info, UWORD flags)
 				label_h = cells[num].label_h;
 		}
 
+		// Does the row fit?
+		row_bottom = row_top + backdrop_cleanup_cell_height(image_h, label_h);
+		if (!last && row_bottom > box->Height && (row_start > 0 || box->Top + row_bottom > work->win_h))
+			return FALSE;
+
 		// Place the icons of this row
 		for (num = row_start; num < count && num < row_start + cols; num++)
 		{
-			object = cells[num].object;
 			col = num - row_start;
 
 			// Centre the image horizontally in its column
-			object->pos.Left = col_x[col] + ((col_w[col] - object->pos.Width) >> 1);
+			cells[num].left = box->Left + col_x[col] + ((col_w[col] - cells[num].object->pos.Width) >> 1);
 
 			// Bottom-align the image so the labels of the row line up
-			object->pos.Top = row_top + (image_h - cells[num].image_h);
-
-			// Now has a valid position
-			object->flags &= ~BDOF_NO_POSITION;
+			cells[num].top = box->Top + row_top + (image_h - cells[num].image_h);
 		}
 
 		// Next row
-		row_top += image_h + space_y;
-		if (label_h > -1)
-			row_top += ICON_LABEL_SPACE + label_h;
+		row_top = row_bottom + work->space_y;
 		backdrop_check_grid(0, &row_top);
 	}
 
-	FreeVec(col_x);
+	return TRUE;
+}
+
+// See if a place in a box must be kept clear. Returns what is there.
+static struct IBox *backdrop_cleanup_taken(CleanupWork *work, struct IBox *box, long x, long y, long width, long height)
+{
+	long num;
+
+	// Taken space is relative to the window
+	x += box->Left;
+	y += box->Top;
+
+	for (num = 0; num < work->taken_count; num++)
+	{
+		struct IBox *taken = &work->taken[num];
+
+		if (taken->Width > 0 && x < taken->Left + taken->Width + work->space_x &&
+			x + width + work->space_x > taken->Left && y < taken->Top + taken->Height + work->space_y &&
+			y + height + work->space_y > taken->Top)
+			return taken;
+	}
+	return 0;
+}
+
+// Row-based cleanup around space that is taken. This needs cells of one size.
+static BOOL backdrop_cleanup_rows_around(CleanupWork *work,
+										 CleanupCell *cells,
+										 long count,
+										 struct IBox *box,
+										 BOOL last)
+{
+	long num, x = CLEANUP_START_X, y = CLEANUP_START_Y;
+	long width = 0, image_h = 0, label_h = -1, height;
+
+	// Get cell size
+	for (num = 0; num < count; num++)
+	{
+		if (cells[num].width > width)
+			width = cells[num].width;
+		if (cells[num].image_h > image_h)
+			image_h = cells[num].image_h;
+		if (cells[num].label_h > label_h)
+			label_h = cells[num].label_h;
+	}
+	height = backdrop_cleanup_cell_height(image_h, label_h);
+
+	// Too wide for the area, and for the window?
+	if (!last && CLEANUP_START_X + width > box->Width && box->Left + CLEANUP_START_X + width > work->win_w)
+		return FALSE;
+
+	for (num = 0; num < count;)
+	{
+		struct IBox *taken;
+
+		// End of the row?
+		if (x > CLEANUP_START_X && x + width > box->Width - CLEANUP_START_X)
+		{
+			x = CLEANUP_START_X;
+			y += height + work->space_y;
+			backdrop_check_grid(0, &y);
+		}
+
+		// End of the area?
+		if (!last && y + height > box->Height && (y > CLEANUP_START_Y || box->Top + y + height > work->win_h))
+			return FALSE;
+
+		// Step over icons that are there already
+		if ((taken = backdrop_cleanup_taken(work, box, x, y, width, height)))
+		{
+			x = taken->Left + taken->Width - box->Left + work->space_x;
+			backdrop_check_grid(&x, 0);
+			continue;
+		}
+
+		// Centred in the cell, with the labels of a row on one line
+		cells[num].left = box->Left + x + ((width - cells[num].object->pos.Width) >> 1);
+		cells[num].top = box->Top + y + (image_h - cells[num].image_h);
+		++num;
+
+		// Next cell
+		x += width + work->space_x;
+		backdrop_check_grid(&x, 0);
+	}
+
+	return TRUE;
+}
+
+// Column-based cleanup. Icons fill columns top-to-bottom, and are centred
+// within their column. Each column is as wide as its widest icon.
+static BOOL backdrop_cleanup_columns(CleanupWork *work, CleanupCell *cells, long count, struct IBox *box, BOOL last)
+{
+	long num, x = CLEANUP_START_X, max_width = 0;
+
+	// Get the widest icon
+	for (num = 0; num < count; num++)
+	{
+		if (cells[num].width > max_width)
+			max_width = cells[num].width;
+	}
+
+	// Place a column at a time
+	for (num = 0; num < count;)
+	{
+		long col_start = num, width = 0, next_x = 0, y = CLEANUP_START_Y, a;
+
+		while (num < count)
+		{
+			long height = backdrop_cleanup_cell_height(cells[num].image_h, cells[num].label_h);
+			long new_width = (cells[num].width > width) ? cells[num].width : width;
+			struct IBox *taken;
+
+			// End of the column? An icon taller than the box goes at the top
+			if (y > CLEANUP_START_Y && y + height > box->Height)
+				break;
+
+			// End of the area?
+			if (!last && ((x + new_width > box->Width - CLEANUP_START_X &&
+						   (x > CLEANUP_START_X || box->Left + x + new_width > work->win_w)) ||
+						  (y + height > box->Height && box->Top + y + height > work->win_h)))
+				return FALSE;
+
+			// Step over icons that are there already. The column can still
+			// get wider, so check for the widest icon.
+			if ((taken = backdrop_cleanup_taken(work, box, x, y, max_width, height)))
+			{
+				long right = taken->Left + taken->Width - box->Left + work->space_x;
+
+				if (!next_x || right < next_x)
+					next_x = right;
+				y = taken->Top + taken->Height - box->Top + work->space_y;
+				backdrop_check_grid(0, &y);
+				continue;
+			}
+
+			// Goes in this column
+			cells[num].top = box->Top + y;
+			width = new_width;
+			++num;
+
+			// Next position
+			y += height + work->space_y;
+			backdrop_check_grid(0, &y);
+		}
+
+		// Centre the icons within the column
+		for (a = col_start; a < num; a++)
+			cells[a].left = box->Left + x + ((width - cells[a].object->pos.Width) >> 1);
+
+		// Next column. If nothing fitted here, go past what is in the way
+		x = (num > col_start) ? x + width + work->space_x : next_x;
+		backdrop_check_grid(&x, 0);
+	}
+
+	return TRUE;
+}
+
+// Move icons to their new positions
+static void backdrop_cleanup_move(CleanupCell *cells, long count)
+{
+	for (; count > 0; count--, cells++)
+	{
+		cells->object->pos.Left = cells->left;
+		cells->object->pos.Top = cells->top;
+		cells->object->flags &= ~BDOF_NO_POSITION;
+	}
+}
+
+// Row-based cleanup of a window without positioning areas. Returns -1 if out
+// of memory.
+static short backdrop_cleanup_objects_rows(BackdropInfo *info, UWORD flags)
+{
+	CleanupWork work;
+	struct IBox box;
+	short ret = -1;
+
+	// Lock backdrop list for the duration of placement
+	lock_listlock(&info->objects, 0);
+
+	if (backdrop_cleanup_get_cells(info, flags, 0, &work))
+	{
+		ret = 0;
+		if (work.count)
+		{
+			box.Left = box.Top = 0;
+			box.Width = work.win_w;
+			box.Height = work.win_h;
+			backdrop_cleanup_table(&work, work.cells, work.count, &box, TRUE);
+			backdrop_cleanup_move(work.cells, work.count);
+			FreeVec(work.col_x);
+			ret = 1;
+		}
+	}
+
 	unlock_listlock(&info->objects);
+	return ret;
+}
+
+// Enlarge a box so that the widest and tallest icon fit
+static void backdrop_cleanup_enlarge(CleanupCell *cells, long count, struct IBox *box)
+{
+	short image_h = 0, label_h = -1;
+	long height;
+
+	for (; count > 0; count--, cells++)
+	{
+		if (CLEANUP_START_X + cells->width > box->Width)
+			box->Width = CLEANUP_START_X + cells->width;
+		if (cells->image_h > image_h)
+			image_h = cells->image_h;
+		if (cells->label_h > label_h)
+			label_h = cells->label_h;
+	}
+	height = CLEANUP_START_Y + backdrop_cleanup_cell_height(image_h, label_h);
+	if (height > box->Height)
+		box->Height = height;
+}
+
+// Place icons of the main desktop in a box, in rows or columns
+static BOOL backdrop_cleanup_box(CleanupWork *work, CleanupCell *cells, long count, struct IBox *box, BOOL last)
+{
+	struct IBox reach = *box;
+
+	if (!count)
+		return TRUE;
+	if (!(environment->env->env_flags & ENVF_DESKTOP_ROWS))
+		return backdrop_cleanup_columns(work, cells, count, box, last);
+
+	// An icon can be larger than the box
+	backdrop_cleanup_enlarge(cells, count, &reach);
+	if (backdrop_cleanup_taken(work, box, 0, 0, reach.Width, reach.Height))
+		return backdrop_cleanup_rows_around(work, cells, count, box, last);
+	return backdrop_cleanup_table(work, cells, count, box, last);
+}
+
+// Sort icons by the positions they have on the screen now
+static void backdrop_cleanup_sort(BackdropInfo *info, CleanupCell *cells, long count)
+{
+	BackdropObject *object;
+	long a, b;
+
+	for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
+		 object = (BackdropObject *)object->node.ln_Succ)
+		object->value = SORT_VALUE_NONE;
+	for (a = 0; a < count; a++)
+	{
+		if (!(cells[a].object->flags & BDOF_NO_POSITION))
+			cells[a].object->value = SORT_VALUE_PENDING;
+	}
+	backdrop_position_values(info, backdrop_cleanup_use_rows(info));
+
+	for (a = 1; a < count; a++)
+	{
+		CleanupCell cell = cells[a];
+
+		for (b = a; b > 0 && cells[b - 1].object->value > cell.object->value; b--)
+			cells[b] = cells[b - 1];
+		cells[b] = cell;
+	}
+}
+
+// See if an icon is in an area now
+static BOOL backdrop_cleanup_in_area(CleanupCell *cell, struct IBox *area)
+{
+	struct IBox *pos = &cell->object->pos;
+	long left = pos->Left + ((pos->Width - cell->width) >> 1);
+
+	return (BOOL)(!(cell->object->flags & BDOF_NO_POSITION) && left < area->Left + area->Width &&
+				  left + cell->width > area->Left && pos->Top < area->Top + area->Height &&
+				  pos->Top + backdrop_cleanup_cell_height(cell->image_h, cell->label_h) > area->Top);
+}
+
+// Fill a positioning area from the icons in work->sub. The first "inside" of
+// them are in the area already, and keep their place. Returns the number of
+// icons that fit, and moves those to the front.
+static long backdrop_cleanup_fill_area(CleanupWork *work, long count, long inside, struct IBox *area)
+{
+	CleanupCell *sub = work->sub;
+	long placed, num;
+	BOOL added;
+
+	// All of them?
+	if (backdrop_cleanup_box(work, sub, count, area, FALSE))
+		return count;
+
+	// Start with the ones that are there, then add what fits. An icon that did
+	// not fit can do so when others have changed the rows or columns.
+	placed = (backdrop_cleanup_box(work, sub, inside, area, FALSE)) ? inside : 0;
+	do
+	{
+		added = FALSE;
+		for (num = placed; num < count; num++)
+		{
+			CleanupCell cell = sub[num];
+
+			// Try this icon after the others
+			memmove(&sub[placed + 1], &sub[placed], (num - placed) * sizeof(CleanupCell));
+			sub[placed] = cell;
+			if (backdrop_cleanup_box(work, sub, placed + 1, area, FALSE))
+			{
+				++placed;
+				added = TRUE;
+			}
+
+			// Put it back
+			else
+			{
+				memmove(&sub[placed], &sub[placed + 1], (num - placed) * sizeof(CleanupCell));
+				sub[num] = cell;
+			}
+		}
+	} while (added);
+
+	// The last try can have changed the positions
+	backdrop_cleanup_box(work, sub, placed, area, FALSE);
+	return placed;
+}
+
+// Cleanup of the main desktop. Each icon goes to the first positioning area
+// for its type that has room, in order of priority. Icons without an area, or
+// that do not fit, use the rest of the window. Returns -1 if out of memory.
+//
+// Cleaning up a clean desktop must not move anything, so when the icons are
+// sorted by position an area keeps the icons it has, and the others stay out
+// of the areas as long as there is room for them elsewhere.
+static short backdrop_cleanup_desktop(BackdropInfo *info, UWORD flags)
+{
+	CleanupWork work;
+	iconpos_data *area;
+	struct MinList *areas;
+	struct IBox box;
+	long count, area_count = 0, a, b;
+
+	// Get positioning areas
+	if ((areas = backdrop_build_poslist(
+			 info, ICONPOSF_DISKS | ICONPOSF_APPICONS | ICONPOSF_LISTERS | ICONPOSF_GROUPS | ICONPOSF_LEFTOUTS)))
+	{
+		for (area = (iconpos_data *)areas->mlh_Head; area->ip_Node.ln_Succ;
+			 area = (iconpos_data *)area->ip_Node.ln_Succ)
+			++area_count;
+	}
+
+	// Lock backdrop list for the duration of placement
+	lock_listlock(&info->objects, 0);
+
+	// Get icon sizes
+	if (!backdrop_cleanup_get_cells(info, flags, area_count, &work) || !work.count)
+	{
+		unlock_listlock(&info->objects);
+		backdrop_free_poslist(areas);
+		return (work.count) ? -1 : 0;
+	}
+
+	count = work.count;
+	for (area = (area_count) ? (iconpos_data *)areas->mlh_Head : 0; area && area->ip_Node.ln_Succ;
+		 area = (iconpos_data *)area->ip_Node.ln_Succ)
+	{
+		struct IBox *used = &work.used[work.taken_count], *reserved = &work.reserved[work.taken_count];
+		struct Rectangle rect;
+		long num = 0, inside = 0, placed;
+
+		// The space that icons of this area can take
+		for (a = 0; a < count; a++)
+		{
+			if (get_list_type(work.cells[a].object) & area->ip_Flags)
+				work.sub[num++] = work.cells[a];
+		}
+		*reserved = area->ip_Area;
+		backdrop_cleanup_enlarge(work.sub, num, reserved);
+		num = 0;
+
+		// Get the icons for this area, first the ones that are in it
+		if (flags & CLEANUPF_BY_POSITION)
+		{
+			for (a = 0; a < count; a++)
+			{
+				if (get_list_type(work.cells[a].object) & area->ip_Flags &&
+					backdrop_cleanup_in_area(&work.cells[a], reserved))
+					work.sub[num++] = work.cells[a];
+			}
+			inside = num;
+			backdrop_cleanup_sort(info, work.sub, inside);
+		}
+		for (a = 0; a < count; a++)
+		{
+			if (get_list_type(work.cells[a].object) & area->ip_Flags &&
+				!(flags & CLEANUPF_BY_POSITION && backdrop_cleanup_in_area(&work.cells[a], reserved)))
+				work.sub[num++] = work.cells[a];
+		}
+
+		// Lay them out
+		placed = backdrop_cleanup_fill_area(&work, num, inside, &area->ip_Area);
+
+		// Take the icons that fitted off the list
+		for (a = 0, num = 0; a < count; a++)
+		{
+			for (b = 0; b < placed && work.sub[b].object != work.cells[a].object; b++)
+				;
+			if (b == placed)
+				work.cells[num++] = work.cells[a];
+		}
+		count = num;
+
+		// Get the space they take
+		rect.MinX = rect.MinY = 0;
+		rect.MaxX = rect.MaxY = -1;
+		for (a = 0; a < placed; a++)
+		{
+			CleanupCell *cell = &work.sub[a];
+			short left = cell->left + ((cell->object->pos.Width - cell->width) >> 1);
+			short right = left + cell->width - 1;
+			short bottom = cell->top + backdrop_cleanup_cell_height(cell->image_h, cell->label_h) - 1;
+
+			if (!a || left < rect.MinX)
+				rect.MinX = left;
+			if (!a || cell->top < rect.MinY)
+				rect.MinY = cell->top;
+			if (!a || right > rect.MaxX)
+				rect.MaxX = right;
+			if (!a || bottom > rect.MaxY)
+				rect.MaxY = bottom;
+		}
+		used->Left = rect.MinX;
+		used->Top = rect.MinY;
+		used->Width = RECTWIDTH(&rect);
+		used->Height = RECTHEIGHT(&rect);
+		++work.taken_count;
+
+		backdrop_cleanup_move(work.sub, placed);
+	}
+
+	// The others use the rest of the window. If that is too small they can
+	// have the free space in the areas.
+	if (flags & CLEANUPF_BY_POSITION)
+		backdrop_cleanup_sort(info, work.cells, count);
+	box.Left = box.Top = 0;
+	box.Width = work.win_w;
+	box.Height = work.win_h;
+	work.taken = work.reserved;
+	if (!backdrop_cleanup_box(&work, work.cells, count, &box, FALSE))
+	{
+		work.taken = work.used;
+		backdrop_cleanup_box(&work, work.cells, count, &box, TRUE);
+	}
+	backdrop_cleanup_move(work.cells, count);
+
+	FreeVec(work.col_x);
+	unlock_listlock(&info->objects);
+	backdrop_free_poslist(areas);
 	return 1;
 }
 
@@ -530,28 +1098,22 @@ BOOL backdrop_cleanup_objects(BackdropInfo *info, struct Rectangle *rect, UWORD 
 
 	// flags&=~CLEANUPF_CHECK_POS;
 
-	// Main desktop? Fill columns, using the whole window
-	if (!rect && info->flags & BDIF_MAIN_DESKTOP)
-	{
-		rect = &info->size;
-		start_x = CLEANUP_START_X;
-		start_y = CLEANUP_START_Y;
-	}
-
 	// No rectangle supplied?
-	else if (!rect)
+	if (!rect)
 	{
-		short rows = -1;
+		short done = -1;
 
-		// Icon windows and groups fill rows, sized to the icons in each row
-		// and column. Placing only new icons (CHECK_POS) among icons that
-		// already have a position uses the uniform grid, which can step
-		// around them. The column-fill code below is for the main desktop
-		// and the CTRL+CleanUp align-selection-rectangle case.
-		if (!(flags & CLEANUPF_CHECK_POS) || !backdrop_cleanup_positioned(info))
-			rows = backdrop_cleanup_objects_rows(info, flags);
-		if (rows >= 0)
-			return (BOOL)rows;
+		// The main desktop has its own layout. Other windows fill rows,
+		// sized to the icons in each row and column. Placing only new icons
+		// (CHECK_POS) among icons that already have a position uses the
+		// uniform grid, which can step around them. The code below is for
+		// the CTRL+CleanUp align-selection-rectangle case.
+		if (info->flags & BDIF_MAIN_DESKTOP)
+			done = backdrop_cleanup_desktop(info, flags);
+		else if (!(flags & CLEANUPF_CHECK_POS) || !backdrop_cleanup_positioned(info))
+			done = backdrop_cleanup_objects_rows(info, flags);
+		if (done >= 0)
+			return (BOOL)done;
 		return backdrop_cleanup_objects_grid(info, flags);
 	}
 
@@ -883,6 +1445,18 @@ void backdrop_sort_objects(BackdropInfo *info, short type, BOOL align)
 	else
 		info->flags &= ~BDIF_LAST_SORT_HORIZ;
 
+	// Sorting by position?
+	if (type < BSORT_NAME)
+	{
+		// Mark the icons to sort
+		for (object = (BackdropObject *)info->objects.list.lh_Head; object->node.ln_Succ;
+			 object = (BackdropObject *)object->node.ln_Succ)
+			object->value = ((align && !object->state) || object->flags & BDOF_NO_POSITION) ? SORT_VALUE_NONE
+																							 : SORT_VALUE_PENDING;
+
+		backdrop_position_values(info, type == BSORT_HORIZ);
+	}
+
 	// Initialise temporary list
 	NewList(&temp);
 
@@ -902,38 +1476,6 @@ void backdrop_sort_objects(BackdropInfo *info, short type, BOOL align)
 			// Get next and continue
 			object = next;
 			continue;
-		}
-
-		// Sort by position?
-		if (type < BSORT_NAME)
-		{
-			unsigned short left, top;
-
-			// Valid position?
-			if (!(object->flags & BDOF_NO_POSITION))
-			{
-				// Sorting with a vertical weighting?
-				if (type == BSORT_NORM)
-				{
-					// Calculate object value from position (center of object)
-					left = (object->pos.Left + (object->pos.Width >> 1)) >> 4;
-					top = object->pos.Top + (object->pos.Height >> 1);
-					object->value = (left << 16) | top;
-				}
-
-				// Horizontal weighting
-				else
-				{
-					// Calculate object value from position (center of object)
-					top = (object->pos.Top + (object->pos.Height >> 1)) >> 4;
-					left = object->pos.Left + (object->pos.Width >> 1);
-					object->value = (top << 16) | left;
-				}
-			}
-
-			// Nope
-			else
-				object->value = 0xffffffff;
 		}
 
 		// Go through temporary list

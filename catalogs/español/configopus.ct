@@ -2238,3 +2238,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 _Recordar ventanas de iconos automáticamente
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Ordenar escritorio en _filas
+; Clean Up Desktop in _Rows
+;

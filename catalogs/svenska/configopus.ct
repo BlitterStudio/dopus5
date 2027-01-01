@@ -1854,3 +1854,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 Spara _ikonfönster automatiskt
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Städa arbetsbänken i _rader
+; Clean Up Desktop in _Rows
+;

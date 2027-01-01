@@ -1878,3 +1878,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 Lagre _ikonvinduer automatisk
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Rydd skrivebordet i _rader
+; Clean Up Desktop in _Rows
+;

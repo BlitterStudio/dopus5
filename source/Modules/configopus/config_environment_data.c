@@ -1129,8 +1129,8 @@ const ObjectDef _config_environment_objects[] =
 			// Icon spacing X
 			{OD_GADGET,
 			 INTEGER_KIND,
-			 {16, 3, 6, 1},
-			 {2, 14, 8, 6},
+			 {16, 2, 6, 1},
+			 {2, 12, 8, 6},
 			 MSG_ENVIRONMENT_ICON_SPACE_X,
 			 PLACETEXT_LEFT,
 			 GAD_ENVIRONMENT_ICON_SPACE_X,
@@ -1139,8 +1139,8 @@ const ObjectDef _config_environment_objects[] =
 			// Icon spacing Y
 			{OD_GADGET,
 			 INTEGER_KIND,
-			 {16, 4, 6, 1},
-			 {2, 22, 8, 6},
+			 {16, 3, 6, 1},
+			 {2, 20, 8, 6},
 			 MSG_ENVIRONMENT_ICON_SPACE_Y,
 			 PLACETEXT_LEFT,
 			 GAD_ENVIRONMENT_ICON_SPACE_Y,
@@ -1149,8 +1149,8 @@ const ObjectDef _config_environment_objects[] =
 			// Icon grid X (1 = no grid)
 			{OD_GADGET,
 			 INTEGER_KIND,
-			 {16, 6, 6, 1},
-			 {2, 36, 8, 6},
+			 {16, 4, 6, 1},
+			 {2, 32, 8, 6},
 			 MSG_ENVIRONMENT_ICON_GRID_X,
 			 PLACETEXT_LEFT,
 			 GAD_ENVIRONMENT_ICON_GRID_X,
@@ -1159,8 +1159,8 @@ const ObjectDef _config_environment_objects[] =
 			// Icon grid Y (1 = no grid)
 			{OD_GADGET,
 			 INTEGER_KIND,
-			 {16, 7, 6, 1},
-			 {2, 44, 8, 6},
+			 {16, 5, 6, 1},
+			 {2, 40, 8, 6},
 			 MSG_ENVIRONMENT_ICON_GRID_Y,
 			 PLACETEXT_LEFT,
 			 GAD_ENVIRONMENT_ICON_GRID_Y,
@@ -1169,8 +1169,8 @@ const ObjectDef _config_environment_objects[] =
 			// Drop on desktop saves position permanently
 			{OD_GADGET,
 			 CHECKBOX_KIND,
-			 {4, 9, 0, 1},
-			 {5, 58, 26, 4},
+			 {4, 7, 0, 1},
+			 {5, 50, 26, 4},
 			 MSG_ENVIRONMENT_BENIFY,
 			 PLACETEXT_RIGHT,
 			 GAD_ENVIRONMENT_BENIFY,
@@ -1179,11 +1179,21 @@ const ObjectDef _config_environment_objects[] =
 			// Save icon window layout without Snapshot
 			{OD_GADGET,
 			 CHECKBOX_KIND,
-			 {4, 10, 0, 1},
-			 {5, 64, 26, 4},
+			 {4, 8, 0, 1},
+			 {5, 56, 26, 4},
 			 MSG_ENVIRONMENT_AUTO_SNAPSHOT,
 			 PLACETEXT_RIGHT,
 			 GAD_ENVIRONMENT_AUTO_SNAPSHOT,
+			 _environment_relative_taglist},
+
+			// Clean Up fills rows on the main desktop
+			{OD_GADGET,
+			 CHECKBOX_KIND,
+			 {4, 9, 0, 1},
+			 {5, 62, 26, 4},
+			 MSG_ENVIRONMENT_DESKTOP_ROWS,
+			 PLACETEXT_RIGHT,
+			 GAD_ENVIRONMENT_DESKTOP_ROWS,
 			 _environment_relative_taglist},
 
 			{OD_END}},

@@ -532,6 +532,7 @@ BOOL backdrop_goodbad_check(char *device, struct List *dos_list);
 
 #define CLEANUPF_ALIGN_OK (1 << 0)
 #define CLEANUPF_CHECK_POS (1 << 1)
+#define CLEANUPF_BY_POSITION (1 << 2)  // Icons are sorted by position (set by backdrop_cleanup())
 
 #define ICON_BORDER_X 4
 #define ICON_BORDER_Y_TOP 3

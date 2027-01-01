@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.54 (31.12.2026)
+@$VER: Dopus5Guide 58.55 (1.1.2027)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -2962,11 +2962,20 @@ Main Window and Icon windows to their optimal positions within the confines
 of their window's dimensions.
 
 In the Opus Main Window the icons are laid out in columns from top to
-bottom, starting at the left.
+bottom, starting at the left.  If you prefer rows there, turn on "Clean Up
+Desktop in Rows" in @{" Environment - Icon Layout " link "Environment - Icon Layout"}.
 
 In Icon windows they are laid out in rows from left to right.  Each column
 is as wide as its widest icon and each row as tall as its tallest icon, and
 the icons of a row stand on one line so that their labels line up.
+
+The icons keep the order they have on the screen: down each column, or along
+each row.
+
+If you have set up areas with @{" Icon Positioning " link "Settings - Icon Positioning"}, the icons on the Opus
+Main Window go to the areas for their type, in order of priority.  Icons
+that have no area or do not fit use the rest of the window.  They only use
+free space in an area if the rest of the window is full.
 
 @endnode
 
@@ -3282,6 +3291,8 @@ can be resized, re-positioned and closed as normal. Each window has a RMB
 sticky popup menu to configure which types of icons will appear in that
 area. You can also select one of five priorities for the area, which
 determines in what order the positioning areas will be used.
+
+@{" Clean Up " link "Icons - CleanUp"} and @{" Arrange Icons " link "Icons - Arrange Icons"} also place the icons in these areas.
 
 These areas are saved in the Environment file. Defined areas may
 optionally include Appicons, Disks, iconified Listers and  Buttons, Groups
@@ -3966,6 +3977,12 @@ Variables appendix).
     itself, as with Snapshot).  Listers showing an archive, FTP site or
     other custom handler are left alone.  Icons moved by Clean Up are not
     saved until you drag or Snapshot them.
+
+  Clean Up Desktop in Rows:
+    When enabled, @{" Clean Up " link "Icons - CleanUp"} and @{" Arrange Icons " link "Icons - Arrange Icons"} place the icons of the
+    Opus main window in rows, from left to right.  Otherwise they place
+    them in columns, from top to bottom; this is the default.  Icon windows
+    always use rows.
 
 @endnode
 

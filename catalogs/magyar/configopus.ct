@@ -1914,3 +1914,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 Ikonablakok _automatikus mentése
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Munkaasztal rendezése _sorokba
+; Clean Up Desktop in _Rows
+;

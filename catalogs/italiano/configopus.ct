@@ -1890,3 +1890,7 @@ MSG_ENVIRONMENT_AUTO_SNAPSHOT
 Salva da solo le _finestre a icone
 ; _Auto snapshot icon windows
 ;
+MSG_ENVIRONMENT_DESKTOP_ROWS
+Ridisponi la scrivania in _righe
+; Clean Up Desktop in _Rows
+;
