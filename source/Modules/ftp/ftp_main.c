@@ -3345,6 +3345,9 @@ void dopus_ftp(void)
 						if ((quittry < 3 && med.med_status == STATE_START_QUITTING) ||
 							med.med_status == STATE_START_QUITTING_FORCE || med.med_status == STATE_CONTINUE_QUITTING)
 						{
+							// An open requester takes the quit message of its lister
+							og->og_quitting = TRUE;
+
 							// Should only send signals if trapped ARexx quit event
 							// or if FTPQuit FORCE is used
 							// or if received CTRL C
