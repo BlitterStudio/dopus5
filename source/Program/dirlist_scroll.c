@@ -510,7 +510,7 @@ BOOL lister_fix_horiz_len(Lister *lister)
 	else if (((DirEntry *)buffer->entry_list.mlh_Head)->de_Node.dn_Type == ENTRY_DEVICE)
 	{
 		DirEntry *entry;
-		short len;
+		short len = 0;
 		char *ptr;
 
 		// Initialise name width
@@ -565,7 +565,7 @@ BOOL lister_fix_horiz_len(Lister *lister)
 				NetworkInfo *network = 0;
 				VersionInfo *info;
 				char *ptr;
-				short length;
+				short length = 0;
 
 				// Get NetworkInfo
 				if (entry->de_Flags & ENTF_NETWORK)

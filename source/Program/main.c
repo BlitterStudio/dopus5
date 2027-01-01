@@ -633,8 +633,8 @@ void startup_open_libraries()
 	// Seed random number with something interesting
 	if ((file = Open("DOpus5:System/seed", MODE_OLDFILE)))
 	{
-		char buf[20];
-		Read(file, buf, 20);
+		char buf[20] = {0};
+		Read(file, buf, sizeof(buf) - 1);
 		Close(file);
 		seed = atoi((buf[0] == '-' ? buf + 1 : buf));
 	}

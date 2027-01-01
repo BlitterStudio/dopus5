@@ -156,13 +156,10 @@ void backdrop_init_info(BackdropInfo *info, struct Window *window, short no_icon
 		backdrop_install_clip(info);
 }
 
-// Free icon remapping
-void backdrop_free_remap(BackdropInfo *info, struct Window *window)
+// Free icon remapping; the caller has locked the icon list
+void backdrop_free_remap_locked(BackdropInfo *info, struct Window *window)
 {
 	BackdropObject *icon;
-
-	// Lock icon list
-	lock_listlock(&info->objects, 0);
 
 	// Free icon remapping
 	for (icon = (BackdropObject *)info->objects.list.lh_Head; icon->node.ln_Succ;
@@ -171,8 +168,13 @@ void backdrop_free_remap(BackdropInfo *info, struct Window *window)
 		// Remap the icon
 		RemapIcon(icon->icon, (window) ? window->WScreen : 0, 1);
 	}
+}
 
-	// Unlock icon list
+// Free icon remapping
+void backdrop_free_remap(BackdropInfo *info, struct Window *window)
+{
+	lock_listlock(&info->objects, 0);
+	backdrop_free_remap_locked(info, window);
 	unlock_listlock(&info->objects);
 }
 

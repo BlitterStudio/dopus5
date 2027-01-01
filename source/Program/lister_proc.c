@@ -103,9 +103,6 @@ IPC_StartupCode(lister_init, Lister *, lister, static)
 	if (!(lister->special_buffer = buffer_new()))
 		return 0;
 
-	// Build popup menu
-	lister_build_menu(lister);
-
 	// Initialise flags
 	lister->flags |= LISTERF_FIRST_TIME;
 	lister->flags2 |= LISTERF2_UNAVAILABLE;
@@ -1136,12 +1133,16 @@ IPC_EntryCode(lister_code)
 					if (select && lmsg->data_free == select)
 					{
 						lister_proc_view_side(lister, select->side);
+						buffer_lock(lister->cur_buffer, FALSE);
 						MakeReselect(select->reselect, lister->cur_buffer, select->flags);
+						buffer_unlock(lister->cur_buffer);
 					}
 					else
 					{
 						lister = lister_dual_active_side(lister);
+						buffer_lock(lister->cur_buffer, FALSE);
 						MakeReselect((ReselectionData *)data, lister->cur_buffer, flags);
+						buffer_unlock(lister->cur_buffer);
 					}
 					lister_dual_active_side(lister);
 					break;
@@ -1863,6 +1864,15 @@ static void lister_lock_list_closing(Lister *lister)
 	}
 }
 
+// The lister is freed next, and lister activation reads the current lister
+static void lister_not_current(Lister *lister)
+{
+	Forbid();
+	if (GUI->current_lister == lister)
+		GUI->current_lister = 0;
+	Permit();
+}
+
 // Cleanup a lister
 void lister_cleanup(Lister *lister, BOOL bye)
 {
@@ -1874,6 +1884,9 @@ void lister_cleanup(Lister *lister, BOOL bye)
 
 	// Detach from any dual lister state
 	lister_dual_detach_closing(lister);
+
+	// No longer the current lister
+	lister_not_current(lister);
 
 	// Send goodbye message?
 	if (bye)
@@ -1982,9 +1995,6 @@ void lister_cleanup(Lister *lister, BOOL bye)
 
 	// Free history
 	Att_RemList(lister->path_history, 0);
-
-	// Free popup menu
-	PopUpFreeHandle(lister->lister_tool_menu);
 
 	// Free toolbar
 	FreeToolBar(lister->toolbar_alloc);
