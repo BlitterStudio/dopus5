@@ -534,15 +534,16 @@ void LIBFUNC L_SetGadgetValue(REG(a0, ObjectList *list), REG(d0, UWORD id), REG(
 		// Secure field?
 		if (object->flags2 & OBJECTF_SECURE && value)
 		{
-			short a;
+			short a, size;
 			char *ptr;
 			struct StringInfo *info;
 
 			// Get stringinfo pointer
 			info = (struct StringInfo *)gadget->SpecialInfo;
 
-			// Copy string to undo buffer
-			stccpy(info->UndoBuffer, (char *)value, info->MaxChars);
+			// Copy string to undo buffer: the text has half of the buffer
+			size = info->MaxChars >> 1;
+			stccpy(info->UndoBuffer, (char *)value, size);
 
 			// Turn copy into asterisks
 			for (a = 0; info->UndoBuffer[a]; a++)
@@ -555,7 +556,7 @@ void LIBFUNC L_SetGadgetValue(REG(a0, ObjectList *list), REG(d0, UWORD id), REG(
 			ptr = L_GetSecureString(gadget);
 
 			// Copy string to real buffer
-			strcpy(ptr, (char *)value);
+			stccpy(ptr, (char *)value, size);
 			break;
 		}
 

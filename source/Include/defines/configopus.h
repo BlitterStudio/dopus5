@@ -85,7 +85,7 @@
 
 #define Config_Menu(                                                                                     \
 	___name, ___ipc, ___owner, ___screen, ___bank, ___title, ___cmdlist, ___def, ___hotkeys, ___scripts) \
-	AROS_LC10(ULONG,                                                                                     \
+	AROS_LC10(IPTR,                                                                                      \
 			  Config_Menu,                                                                               \
 			  AROS_LCA(char *, (___name), A0),                                                           \
 			  AROS_LCA(IPCData *, (___ipc), A1),                                                         \

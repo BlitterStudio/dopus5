@@ -5,7 +5,7 @@
 
 BOOL buttoned_function_empty(Cfg_ButtonFunction *);
 
-ULONG LIBFUNC L_Config_Menu(REG(a0, char *menu_name),
+IPTR LIBFUNC L_Config_Menu(REG(a0, char *menu_name),
 							REG(a1, IPCData *ipc),
 							REG(a2, IPCData *owner_ipc),
 							REG(a3, struct Screen *screen),

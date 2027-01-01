@@ -1615,19 +1615,19 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 			}
 
 			// Command button? (Lister menu)
-			else if (msg->Code == SELECTDOWN && point_in_element(&lister->command_area, msg->MouseX, msg->MouseY) &&
-					 lister->lister_tool_menu)
+			else if (msg->Code == SELECTDOWN && point_in_element(&lister->command_area, msg->MouseX, msg->MouseY))
 			{
 				UWORD res;
+				PopUpHandle *menu;
 				PopUpItem *item;
 				BOOL help = 0;
 
-				// Get menu lock
+				// The menu points into the button bank, which the main process replaces
 				GetSemaphore(&GUI->lister_menu_lock, SEMF_SHARED, 0);
 
 				// Do pop-up menu
-				if ((res = DoPopUpMenu(lister->window, &lister->lister_tool_menu->ph_Menu, &item, msg->Code)) !=
-					(UWORD)-1)
+				if ((menu = popup_from_bank(GUI->lister_menu, 0)) &&
+					(res = DoPopUpMenu(lister->window, &menu->ph_Menu, &item, msg->Code)) != (UWORD)-1)
 				{
 					// Help?
 					if (res & POPUP_HELPFLAG)
@@ -1653,6 +1653,7 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 						}
 					}
 				}
+				PopUpFreeHandle(menu);
 
 				// Release menu lock
 				FreeSemaphore(&GUI->lister_menu_lock);
