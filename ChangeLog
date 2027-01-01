@@ -1,3 +1,11 @@
+[dopus5 next] Start AAR apps with a double-click
+Default files change; no version bump.
+
+- New stored filetype "Program, AAR App" for programs that run on the ARM
+  processor of an expansion card such as the ZZ9000. Once installed from
+  DOpus5:Storage/Filetypes, a double-click starts them with C:aar-run, and
+  the popup menu can start them with network access.
+
 [dopus5 next] Centre the desktop picture on the whole screen
 Program change; version bump deferred.
 
