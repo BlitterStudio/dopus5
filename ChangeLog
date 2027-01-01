@@ -1,3 +1,13 @@
+[dopus5 next] Auto snapshot keeps icon files
+Program change; version bump deferred.
+
+- Auto snapshot changes only the position in an icon file. It wrote the
+  icon that Opus had in memory, so a new picture, default tool or tool
+  types that another program had saved were lost.
+- Dragging an icon in the Cache List no longer replaces the icon of that
+  directory.
+- The position of an AppIcon with a long name is found again.
+
 [dopus5 next] Dragging files and icons
 dopus5.library and Program change; version bump deferred.
 
