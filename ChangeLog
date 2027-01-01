@@ -1,3 +1,14 @@
+[dopus5 next] Options, keys and file requesters on AROS
+Program change; version bump deferred.
+
+- Opus adapts the look of the default environment only once. If you set all
+  options and colours back to the old look and saved them, they changed
+  again at the next start. (AROS)
+- Home, End, Page Up and Page Down of a PC keyboard scroll a Lister.
+  (AROS)
+- Open With and other file requesters no longer crash if the requester
+  ends without a file name.
+
 [dopus5 next] Show opens PNG and JPEG pictures on AROS
 show.module change; version bump deferred.
 
