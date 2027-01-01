@@ -49,7 +49,7 @@ typedef ULONG _sfdc_vararg;
       , CONFIGOPUS_BASE_NAME)
 
 #define Config_Menu(___name, ___ipc, ___owner, ___screen, ___bank, ___title, ___cmdlist, ___def, ___hotkeys, ___scripts) \
-      LP10(0x48, ULONG, Config_Menu , char *, ___name, a0, IPCData *, ___ipc, a1, IPCData *, ___owner, a2, struct Screen *, ___screen, a3, Cfg_ButtonBank *, ___bank, d0, char *, ___title, d1, ULONG, ___cmdlist, d2, char *, ___def, d3, short, ___hotkeys, d4, Att_List *, ___scripts, d5,\
+      LP10(0x48, IPTR, Config_Menu , char *, ___name, a0, IPCData *, ___ipc, a1, IPCData *, ___owner, a2, struct Screen *, ___screen, a3, Cfg_ButtonBank *, ___bank, d0, char *, ___title, d1, ULONG, ___cmdlist, d2, char *, ___def, d3, short, ___hotkeys, d4, Att_List *, ___scripts, d5,\
       , CONFIGOPUS_BASE_NAME)
 
 #define Config_Menus(___ipc, ___owner, ___screen, ___menu, ___cmdlist, ___type, ___name) \

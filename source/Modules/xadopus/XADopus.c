@@ -1845,6 +1845,7 @@ int LIBFUNC L_Module_Entry(REG(a0, char *args),
 
 		if (data.ptr)
 			CloseProgressWindow(data.ptr);
+		FreeMemHandle(data.rhand);
 		return (1);
 	}
 

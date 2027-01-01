@@ -599,7 +599,7 @@ struct Goodbye_Packet
 };
 
 // Send goodbye to a launching process
-void LIBFUNC L_IPC_Goodbye(REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, ULONG goodbye_flags))
+void LIBFUNC L_IPC_Goodbye(REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, IPTR goodbye_flags))
 {
 	struct Goodbye_Packet *pkt = 0;
 
