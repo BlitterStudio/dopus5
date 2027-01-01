@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.55 (1.1.2027)
+@$VER: Dopus5Guide 58.56 (1.1.2027)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -4599,6 +4599,12 @@ double-clicking such files does not start the Filetype Finder.  Their
 names follow the "Category, Format" scheme, for example Graphics,
 Pic-GIF.  Filetypes that need other programs, such as the Prefs editors,
 disk image tools, LhA or LZX, are waiting in DOpus5:Storage/Filetypes.
+
+Program, AAR App is one of them.  It starts programs for the ARM processor
+of an expansion card such as the ZZ9000 (AAR apps) when you double-click
+them.  It needs C:aar-run and its icon, which come with the ZZ9000 drivers.
+The popup menu of such a file also has Run with network, which lets the app
+use your network connection.  Only use it for apps you trust.
 
 @endnode
 
