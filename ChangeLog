@@ -1,3 +1,12 @@
+[dopus5 next] FTP Move keeps the source of an unfinished file
+ftp.module change; version bump deferred.
+
+- A download whose data connection is reset is an error, also if the
+  server reports success. The incomplete file counted as complete, and
+  Move deleted the file on the server.
+- FTPQuit FORCE in the middle of a Move keeps the source, in both
+  directions. It was deleted although only a part had arrived.
+
 [dopus5 next] Clipboard text
 dopus5.library and Program change; version bump deferred.
 
