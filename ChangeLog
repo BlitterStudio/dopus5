@@ -6,6 +6,177 @@ dopus5.library and Program change; version bump deferred.
 - Text with accented letters can be pasted while you edit a name in a
   Lister. All of it was refused.
 
+[dopus5 next] Dropping files and icons on other windows
+Program, icon.module and Configopus change; version bump deferred.
+
+- After icons are dropped on the window of another program, or a button on
+  a button bank, a process of Opus no longer keeps multitasking switched
+  off until it waits the next time.
+
+[dopus5 next] Processes of Opus no longer wait for each other
+dopus5.library, Program and icon.module change; version bump deferred.
+
+- Opus no longer hangs if a Lister closes, or opens another one, while the
+  toolbar changes or files are dragged over it.
+- Opus no longer hangs at the end if the backdrop picture, an environment
+  or an icon is still being loaded.
+- Closing the button editor no longer hangs if a toolbar bank loads other
+  buttons at the same moment.
+
+[dopus5 next] Scripts and copies on a full disk
+Program change; version bump deferred.
+
+- A function that runs commands through a script stops if a line of the
+  script could not be written. The script ran without the missing lines,
+  and part of the selected files was left out without a message.
+- Aborting a copy no longer asks about an error if the file cannot be
+  closed either. If only closing the file fails, the message gives that
+  reason.
+
+[dopus5 next] Auto snapshot keeps icon files
+Program change; version bump deferred.
+
+- Auto snapshot changes only the position in an icon file. It wrote the
+  icon that Opus had in memory, so a new picture, default tool or tool
+  types that another program had saved were lost.
+- Dragging an icon in the Cache List no longer replaces the icon of that
+  directory.
+- The position of an AppIcon with a long name is found again.
+
+[dopus5 next] Dragging files and icons
+dopus5.library and Program change; version bump deferred.
+
+- Icons dropped from Workbench or another program no longer make Opus read
+  past the end of their message.
+- While files are dragged, Opus reads the Shift key from the right event.
+  It looked at a message that it had already given back.
+
+[dopus5 next] Times with am and pm, and SysIHack
+dopus5.library change; version bump deferred.
+
+- A time like 3:15pm is accepted when you edit the date of a file. (AROS)
+- dopus5.library recognises SysIHack again and uses the 3D look with it.
+
+[dopus5 next] Eliza listens again
+Program change; version bump deferred.
+
+- Eliza still understands you after a line like "?". She answered every
+  later line as if it had no keyword.
+- A very long line no longer hangs her. (OS4/MorphOS)
+
+[dopus5 next] Progress of GetSizes, and Check Fit on large blocks
+Program change; version bump deferred.
+
+- The progress bar of GetSizes and Check Fit moves while a drawer is read.
+  It was full as soon as the first drawer started.
+- Check Fit works on disks with blocks of 64 KB and more. It left out all
+  files on such a disk, so everything seemed to fit.
+
+[dopus5 next] Hidden drives and desktop shortcuts
+Program and Configopus change; version bump deferred.
+
+- Hiding the icon of a drive with Shift and the right mouse button no
+  longer saves memory that does not belong to the entry.
+- Create Shortcut puts the shortcut into the desktop folder that is set in
+  the environment. It always used DOpus5:Desktop, so it did not appear
+  with another folder.
+
+[dopus5 next] Lister fonts, button banks and string fields
+dopus5.library and Program change; version bump deferred.
+
+- If the font of a Lister is missing and the font of the window is
+  proportional, the columns stay in line.
+- Empty borders of the path field no longer stay behind while a Lister is
+  resized with its contents.
+- The drag bar of a button bank is no longer drawn while its size changes.
+
+[dopus5 next] Options, keys and file requesters on AROS
+Program change; version bump deferred.
+
+- Opus adapts the look of the default environment only once. If you set all
+  options and colours back to the old look and saved them, they changed
+  again at the next start. (AROS)
+- Home, End, Page Up and Page Down of a PC keyboard scroll a Lister.
+  (AROS)
+- Open With and other file requesters no longer crash if the requester
+  ends without a file name.
+
+[dopus5 next] Show opens PNG and JPEG pictures on AROS
+show.module change; version bump deferred.
+
+- Show opens PNG and JPEG pictures through datatypes on AROS. It returned
+  at once without a picture. Transparency is not shown.
+
+[dopus5 next] Saving filetypes
+Program and Configopus change; version bump deferred.
+
+- Opus waits until the filetypes are saved before it reads them again. It
+  could read a file that was only half written.
+
+[dopus5 next] Memory after copies, extractions and drags
+dopus5.library, Program and module changes; version bump deferred.
+
+- Copy, Move, Delete and MakeDir no longer lose memory for each file that
+  they change.
+- XADExtract no longer loses memory each time it runs, and neither does
+  each drag on AROS.
+- The date of the file in the title of the text viewer always has the same
+  format.
+
+[dopus5 next] Functions without a key
+Configopus change; version bump deferred.
+
+- A function that is saved with an empty key field has no key. On AROS it
+  could get a key that nobody had entered.
+
+[dopus5 next] Requesters and editors on 64-bit AROS
+dopus5.library and Configopus change; version bump deferred.
+
+- Requesters with more than two buttons do what the button says on 64-bit
+  AROS. Skip in the replace requester replaced this and all other files,
+  and Discard for a changed button bank cancelled.
+- Cancel in the editor of a file type no longer crashes 64-bit AROS.
+- Saving the hotkeys no longer crashes 64-bit AROS.
+
+[dopus5 next] Password fields
+dopus5.library and ftp.module change; version bump deferred.
+
+- A long password no longer writes past the end of a password field.
+- The connect window of the FTP module takes passwords of up to 128
+  characters. It cut them to 64 without a message.
+
+[dopus5 next] FTP messages and long paths
+ftp.module change; version bump deferred.
+
+- The message with the reply of an FTP server, for example after a rename
+  that failed, no longer uses random memory as options of the requester.
+- Transfers between directories with long paths no longer write past the
+  end of the progress text. A text that does not fit ends with "...".
+
+[dopus5 next] Listers and functions share directory buffers safely
+Program change; version bump deferred.
+
+- The device list and the cache list no longer appear in the other panel
+  of a Dual Lister if you click that panel while Opus reads them.
+- A Lister that redraws or scrolls while Opus adds devices no longer reads
+  entries that are only half there.
+
+[dopus5 next] Listers no longer block each other
+Program change; version bump deferred.
+
+- Reading a directory again right after another function no longer stops
+  the Lister for good. The function waited for the Lister, and the Lister
+  waited for the function.
+- Closing the Opus window no longer blocks if a function updates icons at
+  the same moment.
+
+[dopus5 next] The Lister menu stays valid while it is open
+Program change; version bump deferred.
+
+- Use in the Environment editor no longer frees the Lister menu that is
+  open at that moment. The menu could then do nothing or use freed memory.
+- Closing the active Lister no longer leaves Opus with a pointer to it.
+
 [dopus5 next] Keep the old file when saving snapshots or FTP settings fails
 Library change; version bump deferred.
 

@@ -462,6 +462,17 @@ IPTR LIBFUNC L_IPC_Command(REG(a0, IPCData *ipc),
 	return result;
 }
 
+// Is the process in the list? Call with the list locked
+static BOOL ipc_listed(struct ListLock *list, IPCData *ipc)
+{
+	IPCData *look;
+
+	for (look = (IPCData *)list->list.lh_Head; look->node.mln_Succ; look = (IPCData *)look->node.mln_Succ)
+		if (look == ipc)
+			return TRUE;
+	return FALSE;
+}
+
 // Send a safe command
 IPTR LIBFUNC L_IPC_SafeCommand(REG(a0, IPCData *ipc),
 							   REG(d0, ULONG command),
@@ -471,26 +482,50 @@ IPTR LIBFUNC L_IPC_SafeCommand(REG(a0, IPCData *ipc),
 							   REG(a3, struct MsgPort *reply),
 							   REG(a4, struct ListLock *list))
 {
-	IPCData *look;
 	IPTR res = -1;
+	struct MsgPort *port = 0;
+
+	// A command that waits for its reply waits after the list is unlocked: a
+	// process of the list that quits, or starts another one, needs the list
+	// exclusively before it can answer. Sent while the process is listed, the
+	// command is answered by the process or, when it ends, by IPC_Free().
+	// REPLY_NO_PORT_IPC (a sender without IPCData) keeps the synchronous send:
+	// with a port given, IPC_Command() would take the task's IPCData
+	if (reply && reply != NO_PORT_IPC && reply != REPLY_NO_PORT_IPC &&
+		(reply == REPLY_NO_PORT || reply->mp_Node.ln_Pri != PORT_ASYNC_MAGIC))
+	{
+		if (!(port = CreateMsgPort()))
+			return res;
+		port->mp_Node.ln_Pri = PORT_ASYNC_MAGIC;
+	}
 
 	// Lock list
 	L_GetSemaphore(&list->lock, SEMF_SHARED, 0);
 
-	// See if locker is still valid
-	for (look = (IPCData *)list->list.lh_Head; look->node.mln_Succ; look = (IPCData *)look->node.mln_Succ)
-	{
-		// Match pointer?
-		if (ipc == look)
-		{
-			// Send command
-			res = L_IPC_Command(ipc, command, flags, data, data_free, reply);
-			break;
-		}
-	}
+	// Send command if the process is still valid
+	if (ipc_listed(list, ipc))
+		res = L_IPC_Command(ipc, command, flags, data, data_free, (port) ? port : reply);
 
 	// Unlock list
 	L_FreeSemaphore(&list->lock);
+
+	// Wait for the reply (sent: the result is 1)
+	if (port)
+	{
+		if (res == 1)
+		{
+			IPCMessage *msg;
+
+			while (!(msg = (IPCMessage *)GetMsg(port)))
+				WaitPort(port);
+			res = msg->command;
+
+			// Free the message and its data
+			msg->msg.mn_ReplyPort = 0;
+			L_IPC_Reply(msg);
+		}
+		DeleteMsgPort(port);
+	}
 	return res;
 }
 
@@ -599,7 +634,7 @@ struct Goodbye_Packet
 };
 
 // Send goodbye to a launching process
-void LIBFUNC L_IPC_Goodbye(REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, ULONG goodbye_flags))
+void LIBFUNC L_IPC_Goodbye(REG(a0, IPCData *ipc), REG(a1, IPCData *owner), REG(d0, IPTR goodbye_flags))
 {
 	struct Goodbye_Packet *pkt = 0;
 
@@ -658,7 +693,9 @@ ULONG LIBFUNC L_IPC_ListQuit(REG(a0, struct ListLock *list),
 	// Loop while the process list is not empty
 	while (!(L_IsListLockEmpty(list)))
 	{
-		// Go through message list
+		// Go through message list; the list stays put meanwhile, so its
+		// processes can be looked up there
+		L_GetSemaphore(&list->lock, SEMF_SHARED, 0);
 		Forbid();
 		for (msg = (IPCMessage *)owner->command_port->mp_MsgList.lh_TailPred; msg->msg.mn_Node.ln_Pred;)
 		{
@@ -692,10 +729,21 @@ ULONG LIBFUNC L_IPC_ListQuit(REG(a0, struct ListLock *list),
 				}
 			}
 
+			// A process of the list waits for an answer, which the owner would
+			// give only once the list is empty, so it would never quit. Answer
+			// it as IPC_Flush() answers the commands for a process that ends
+			else if (msg->msg.mn_ReplyPort && msg->sender && ipc_listed(list, msg->sender))
+			{
+				Remove((struct Node *)msg);
+				msg->command = IPC_ABORT;
+				L_IPC_Reply(msg);
+			}
+
 			// Get next message
 			msg = next;
 		}
 		Permit();
+		L_FreeSemaphore(&list->lock);
 
 		// Wait for a message
 		Wait(1 << owner->command_port->mp_SigBit);

@@ -1385,6 +1385,22 @@ void button_field_shrink(StringData *sdata, struct Gadget *gadget, struct Window
 {
 	short shrink = 0;
 
+	// The border is drawn around the shrunk box. Intuition erases the bounds
+	// of a relative gadget before a resize, and without them only the inside:
+	// an opaque resize of the window left a field border at every step.
+	// Intuition places the right and bottom edges one pixel before
+	// button_render() does, as for the box below.
+	if (gadget->Flags & GFLG_EXTENDED)
+	{
+		struct ExtGadget *ext = (struct ExtGadget *)gadget;
+
+		ext->BoundsLeftEdge = sdata->border.Left + ((gadget->Flags & GFLG_RELRIGHT) ? 1 : 0);
+		ext->BoundsTopEdge = sdata->border.Top + ((gadget->Flags & GFLG_RELBOTTOM) ? 1 : 0);
+		ext->BoundsWidth = sdata->border.Width;
+		ext->BoundsHeight = sdata->border.Height;
+		ext->MoreFlags |= GMORE_BOUNDS;
+	}
+
 	// Not got font yet?
 	if (!sdata->string_font)
 	{

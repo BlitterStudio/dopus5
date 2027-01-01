@@ -630,8 +630,9 @@ BackdropObject *backdrop_create_shortcut(BackdropInfo *info, char *name, short x
 	// Unlock object
 	UnLock(lock);
 
-	// Get destination (shortcut) pathname
-	StrCombine(info->buffer, "DOpus5:Desktop/", fib->fib_FileName, sizeof(info->buffer));
+	// Get destination (shortcut) pathname, in the desktop folder
+	stccpy(info->buffer, environment->env->desktop_location, sizeof(info->buffer));
+	AddPart(info->buffer, fib->fib_FileName, sizeof(info->buffer));
 
 	// Make name unique
 	backdrop_unique_name(info->buffer);

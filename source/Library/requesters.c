@@ -40,7 +40,7 @@ struct RequestData
 {
 	struct DOpusSimpleRequest request;
 	char *gadgets[11];
-	long return_values[10];
+	int return_values[10];
 };
 
 #ifndef __amigaos3__
@@ -250,7 +250,7 @@ void SAVEDS requester_proc(void)
 
 		// Get gadget pointers
 		data->request.gadgets = data->gadgets;
-		data->request.return_values = (int *)data->return_values;
+		data->request.return_values = data->return_values;
 
 		// Get buffer
 		data->request.string_buffer = (char *)GetTagData(AR_Buffer, 0, tags);

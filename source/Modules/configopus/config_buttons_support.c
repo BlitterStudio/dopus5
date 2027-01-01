@@ -846,6 +846,9 @@ void _config_buttons_drop_button(config_buttons_data *data, short x, short y)
 			// Start editing that bank
 			_config_buttons_new_bank(data, bank, ipc);
 
+			// Permit now the bank knows its editor
+			Permit();
+
 			// Convert coordinates to window-relative
 			x -= pos.x;
 			y -= pos.y;

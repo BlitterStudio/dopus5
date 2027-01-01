@@ -27,6 +27,40 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopus.h"
 
+#ifdef __AROS__
+	// Raw key codes of the Home, End, Page Up and Page Down keys of a PC
+	// keyboard on AROS (devices/rawkeycodes.h)
+	#ifndef RAWKEY_HOME
+		#define RAWKEY_HOME 0x70
+	#endif
+	#ifndef RAWKEY_END
+		#define RAWKEY_END 0x71
+	#endif
+	#ifndef RAWKEY_PAGEUP
+		#define RAWKEY_PAGEUP 0x48
+	#endif
+	#ifndef RAWKEY_PAGEDOWN
+		#define RAWKEY_PAGEDOWN 0x49
+	#endif
+
+// These keys work as Home, End, Page Up and Page Down of the Amiga keypad
+static UWORD lister_pc_key(UWORD code)
+{
+	switch (code)
+	{
+	case RAWKEY_HOME:
+		return HOME;
+	case RAWKEY_END:
+		return END;
+	case RAWKEY_PAGEUP:
+		return PAGEUP;
+	case RAWKEY_PAGEDOWN:
+		return PAGEDOWN;
+	}
+	return code;
+}
+#endif
+
 static int lister_configured_wheel_scroll_lines(void)
 {
 	int scroll_line = environment->env->env_wheel_scroll_lines;
@@ -492,6 +526,12 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 					scroll_line = lister_configured_wheel_scroll_lines();
 				}
 			}
+
+#ifdef __AROS__
+			// Keys of a PC keyboard
+			else
+				msg->Code = lister_pc_key(msg->Code);
+#endif
 
 			// Look at key
 			switch (msg->Code)
@@ -1575,19 +1615,19 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 			}
 
 			// Command button? (Lister menu)
-			else if (msg->Code == SELECTDOWN && point_in_element(&lister->command_area, msg->MouseX, msg->MouseY) &&
-					 lister->lister_tool_menu)
+			else if (msg->Code == SELECTDOWN && point_in_element(&lister->command_area, msg->MouseX, msg->MouseY))
 			{
 				UWORD res;
+				PopUpHandle *menu;
 				PopUpItem *item;
 				BOOL help = 0;
 
-				// Get menu lock
+				// The menu points into the button bank, which the main process replaces
 				GetSemaphore(&GUI->lister_menu_lock, SEMF_SHARED, 0);
 
 				// Do pop-up menu
-				if ((res = DoPopUpMenu(lister->window, &lister->lister_tool_menu->ph_Menu, &item, msg->Code)) !=
-					(UWORD)-1)
+				if ((menu = popup_from_bank(GUI->lister_menu, 0)) &&
+					(res = DoPopUpMenu(lister->window, &menu->ph_Menu, &item, msg->Code)) != (UWORD)-1)
 				{
 					// Help?
 					if (res & POPUP_HELPFLAG)
@@ -1613,6 +1653,7 @@ void lister_process_msg(Lister *lister, struct IntuiMessage *msg)
 						}
 					}
 				}
+				PopUpFreeHandle(menu);
 
 				// Release menu lock
 				FreeSemaphore(&GUI->lister_menu_lock);

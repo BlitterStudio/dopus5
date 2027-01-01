@@ -414,14 +414,24 @@ static BOOL environment_has_shipped_look(CFG_ENVR *cfg)
 static void environment_harmonise_default_look(Cfg_Environment *env, char *name, BOOL first)
 {
 	CFG_ENVR *cfg;
+	BOOL factory;
 
 	if (!environment_is_factory_path(env, name, first))
 		return;
 
 	// Only touch known factory settings; anything else is the user's choice
 	cfg = env->env;
-	if (!environment_has_old_aros_default_look(cfg) && !environment_has_old_aros_workbench_look(cfg) &&
-		!environment_has_shipped_look(cfg))
+
+	// Once for an environment: a later choice of the user (an option of the
+	// look turned off and saved) stays at the next load
+	if (cfg->env_flags & ENVF_LOOK_HARMONISED)
+		return;
+
+	// Test before the flag is set: the old look has no flags at all
+	factory = environment_has_old_aros_default_look(cfg) || environment_has_old_aros_workbench_look(cfg) ||
+			  environment_has_shipped_look(cfg);
+	cfg->env_flags |= ENVF_LOOK_HARMONISED;
+	if (!factory)
 		return;
 
 	cfg->display_options &= ~DISPOPTF_NO_BACKDROP;
@@ -1463,6 +1473,28 @@ static BOOL environment_lock_load(struct SemaphoreMessage *request, struct MsgPo
 	return TRUE;
 }
 
+// Read an environment with the display closed. FALSE if the display was not
+// closed: the main process gives no answer (IPC_ABORT) when it quits this process
+static BOOL environment_load(char *path, APTR *progress)
+{
+	// Close display
+	if (IPC_Command(&main_ipc, MAINCMD_CLOSE_DISPLAY, TRUE, 0, 0, (struct MsgPort *)-1) == IPC_ABORT)
+		return FALSE;
+
+	// Open progress indicator
+	*progress = OpenProgressWindowTags(PW_Title,
+									   (IPTR)dopus_name,
+									   PW_Info,
+									   (IPTR)GetString(&locale, MSG_ENVIRONMENT_LOADING),
+									   PW_Flags,
+									   PWF_INFO | PWF_GRAPH,
+									   TAG_END);
+
+	// Read environment
+	environment_open(environment, path, 0, *progress);
+	return TRUE;
+}
+
 // Environment handler
 IPC_EntryCode(environment_proc)
 {
@@ -1556,23 +1588,8 @@ IPC_EntryCode(environment_proc)
 					break;
 			}
 
-			// Close display
-			IPC_Command(&main_ipc, MAINCMD_CLOSE_DISPLAY, TRUE, 0, 0, (struct MsgPort *)-1);
-
-			// Open progress indicator
-			progress = OpenProgressWindowTags(PW_Title,
-											  (IPTR)dopus_name,
-											  PW_Info,
-											  (IPTR)GetString(&locale, MSG_ENVIRONMENT_LOADING),
-											  PW_Flags,
-											  PWF_INFO | PWF_GRAPH,
-											  TAG_END);
-
-			// Read environment
-			environment_open(environment, path, 0, progress);
-
-			// Open display
-			reopen = 1;
+			// Read environment and open display
+			reopen = environment_load(path, &progress);
 			break;
 
 		// Edit
