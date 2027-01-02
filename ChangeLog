@@ -1,3 +1,13 @@
+[dopus5 next] Remove duplicate filetypes with underscores on an upgrade
+Release archive change; no version bump.
+
+- Some installations have the filetypes under names with underscores, such
+  as "Archive,_ARC", so an upgrade added "Archive, ARC" next to them. The
+  installer now removes the copies with underscores from DOpus5:Filetypes
+  when both files are the same, and asks which one to keep when they
+  differ. In DOpus5:Storage/Filetypes they are removed together with the
+  other outdated files (issue #390).
+
 [dopus5 next] Start AAR apps with a double-click
 Default files change; no version bump.
 
