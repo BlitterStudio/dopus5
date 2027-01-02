@@ -7,6 +7,21 @@ Program and library change; version bump deferred.
   program creating it, the Lister went back to the old details or showed a
   file that was gone. It now shows what is on the disk.
 
+[dopus5 next] Keep the old file when its replacement can't be read
+Program change; version bump deferred.
+
+- A copy or a move to another disk deleted the file it replaced before it
+  tried to read the new one. If the new file was protected from reading or
+  could not be opened, the old file was lost. Opus now checks this first.
+
+[dopus5 next] Keep overwritten files in the Lister
+Program change; version bump deferred.
+
+- With "Live Folder Updates (DOS Patches)" on, files that a copy, move or
+  rename replaced disappeared from the Lister up to five seconds later,
+  although they were on the disk. The same happened to files that were moved
+  to another disk and straight back (issue #392).
+
 [dopus5 next] Remove duplicate filetypes with underscores on an upgrade
 Release archive change; no version bump.
 

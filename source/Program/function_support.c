@@ -53,11 +53,20 @@ short function_check_same_path(char *source_path, char *dest_path)
 }
 
 // Check that a destination file is ok to write to
-int check_file_destination(FunctionHandle *handle, FunctionEntry *entry, char *destination, short *confirm_flags)
+int check_file_destination(FunctionHandle *handle,
+						   FunctionEntry *entry,
+						   char *path,
+						   char *destination,
+						   short *confirm_flags)
 {
 	BPTR lock, dest_lock = 0;
 	short confirm;
 	char name[35];
+
+	// The caller adds a top-level file to the listers itself. Notifications from
+	// the patched DOS functions are handled later, so the one for the old file
+	// would remove the new one from the listers.
+	BOOL top_level = (entry->flags & FUNCENTF_TOP_LEVEL) != 0;
 
 	// Get confirm flags
 	confirm = *confirm_flags;
@@ -251,11 +260,20 @@ int check_file_destination(FunctionHandle *handle, FunctionEntry *entry, char *d
 		}
 
 		// Clear delete bit
-		SetProtection(destination, handle->d_info->fib_Protection & (~FIBF_DELETE));
+		if (top_level)
+		{
+			ULONG prot = handle->d_info->fib_Protection & (~FIBF_DELETE);
+
+			if (OriginalSetProtection(destination, prot))
+				function_filechange_modify(
+					handle, path, (char *)FilePart(destination), FM_Protect, (IPTR)prot, TAG_END);
+		}
+		else
+			SetProtection(destination, handle->d_info->fib_Protection & (~FIBF_DELETE));
 	}
 
 	// Delete destination file
-	while (!(DeleteFile(destination)))
+	while (!((top_level) ? OriginalDeleteFile(destination) : DeleteFile(destination)))
 	{
 		short ret;
 
@@ -263,6 +281,10 @@ int check_file_destination(FunctionHandle *handle, FunctionEntry *entry, char *d
 		if ((ret = function_error(handle, handle->d_info->fib_FileName, MSG_DELETING, IoErr())) != 1)
 			return ret;
 	}
+
+	// Remove it from the listers, in case the new file can't be created
+	if (top_level)
+		function_filechange_delfile(handle, path, (char *)FilePart(destination), 0, TRUE);
 
 	// Okay to proceed
 	return 1;

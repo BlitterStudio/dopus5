@@ -102,6 +102,12 @@ typedef struct
 #endif
 
 void copy_icon_position(FunctionHandle *handle, char *name, struct DiskObject *icon);
+static BOOL copy_only_icon_exists(FunctionHandle *handle, char *source_file);
+static short copy_check_source(FunctionHandle *handle,
+							   FunctionEntry *entry,
+							   char *source_file,
+							   char *dest_file,
+							   BOOL move_flag);
 
 // COPY, etc internal function
 DOPUS_FUNC(function_copy)
@@ -808,8 +814,16 @@ DOPUS_FUNC(function_copy)
 						}
 					}
 
+					// Check that a file can be read before the one it replaces is deleted
+					// (with Skip All, nothing is replaced)
+					if (ok && !link_flag && entry->type < 0 && !(entry->flags & FUNCENTF_ICON) &&
+						!(data->confirm_each & COPYF_SKIP_ALL) &&
+						(ret = copy_check_source(handle, entry, source_file, dest_file, move_flag)) != 1)
+						ok = 0;
+
 					// Check destination is ok to write to
-					if (ok && (ret = check_file_destination(handle, entry, dest_file, &data->confirm_each)) == 1)
+					if (ok &&
+						(ret = check_file_destination(handle, entry, path->path, dest_file, &data->confirm_each)) == 1)
 					{
 						long error = 0;
 
@@ -950,27 +964,11 @@ DOPUS_FUNC(function_copy)
 										break;
 									}
 
-									// Icon operation?
-									if (handle->flags & FUNCF_ICONS && !(isicon(source_file)))
+									// If only the icon exists, skip over main file
+									if (copy_only_icon_exists(handle, source_file))
 									{
-										BPTR lock;
-										char *ptr;
-
-										// See if file has an icon on disk
-										strcat(source_file, ".info");
-										if ((lock = Lock(source_file, ACCESS_READ)))
-											UnLock(lock);
-
-										// Restore file name
-										if ((ptr = isicon(source_file)))
-											*ptr = 0;
-
-										// If icon exists, skip over main file
-										if (lock)
-										{
-											ret = -2;
-											break;
-										}
+										ret = -2;
+										break;
 									}
 								}
 
@@ -1103,6 +1101,12 @@ DOPUS_FUNC(function_copy)
 				// Delete file (or icon)
 				if (icon)
 					suc = DeleteDiskObject(source_no_icon);
+
+				// A top-level file is removed from the listers by function_cleanup()
+				else if (entry->flags & FUNCENTF_TOP_LEVEL)
+					suc = OriginalDeleteFile(source_file);
+
+				// Otherwise, allow patched function to be used
 				else
 					suc = DeleteFile(source_file);
 
@@ -1204,6 +1208,85 @@ DOPUS_FUNC(function_copy)
 	FreeVec(source_file);
 
 	return ret;
+}
+
+// See if a file that wasn't found has an icon to copy
+static BOOL copy_only_icon_exists(FunctionHandle *handle, char *source_file)
+{
+	BPTR lock;
+	char *ptr;
+
+	// Not an icon operation?
+	if (!(handle->flags & FUNCF_ICONS) || isicon(source_file))
+		return 0;
+
+	// See if file has an icon on disk
+	strcat(source_file, ".info");
+	if ((lock = Lock(source_file, ACCESS_READ)))
+		UnLock(lock);
+
+	// Restore file name
+	if ((ptr = isicon(source_file)))
+		*ptr = 0;
+
+	return (lock) ? 1 : 0;
+}
+
+// Check that the source can be read if the copy replaces a file. Returns 1 to
+// continue, 0 to skip the file, -1 to abort or -2 to copy only the icon.
+static short copy_check_source(FunctionHandle *handle,
+							   FunctionEntry *entry,
+							   char *source_file,
+							   char *dest_file,
+							   BOOL move_flag)
+{
+	BPTR lock, file;
+	short ret;
+
+	// Nothing to replace?
+	if (!(lock = Lock(dest_file, ACCESS_READ)))
+		return 1;
+	UnLock(lock);
+
+	// A move on the same volume is a rename, which doesn't read the file
+	if (move_flag && function_check_same_path(source_file, handle->dest_path) == LOCK_SAME_VOLUME)
+		return 1;
+
+	FOREVER
+	{
+		long error = 0;
+
+		// Lock and examine source
+		if (!(lock = Lock(source_file, ACCESS_READ)))
+			error = IoErr();
+		else
+		{
+			if (!(Examine(lock, handle->s_info)))
+				error = IoErr();
+			else if (handle->s_info->fib_Protection & FIBF_READ)
+				error = ERROR_READ_PROTECTED;
+			UnLock(lock);
+		}
+
+		// Try to open it
+		if (!error)
+		{
+			if ((file = Open(source_file, MODE_OLDFILE)))
+			{
+				Close(file);
+				return 1;
+			}
+			error = IoErr();
+		}
+
+		// If only the icon exists, skip over main file
+		if (error == ERROR_OBJECT_NOT_FOUND && copy_only_icon_exists(handle, source_file))
+			return -2;
+
+		// Display error
+		if ((ret = function_error(handle, entry->name, MSG_COPYING, error)) != 1)
+			return ret;
+	}
 }
 
 // Copy a file, with optional encryption
@@ -1736,7 +1819,15 @@ int function_copy_file(struct FileInfoBlock *s_info,
 
 	// Otherwise, delete failed file
 	else if (out_file)
-		DeleteFile(dest_file);
+	{
+		// A top-level file is not in the listers yet
+		if (copy_flags & COPY_TOP_LEVEL)
+			OriginalDeleteFile(dest_file);
+
+		// Otherwise, allow patched function to be used
+		else
+			DeleteFile(dest_file);
+	}
 
 	return ret_code;
 }

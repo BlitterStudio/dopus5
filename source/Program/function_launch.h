@@ -533,7 +533,11 @@ int function_write_script(FunctionHandle *, char *, short);
 void function_close_script(FunctionHandle *, int);
 
 short function_check_same_path(char *, char *);
-int check_file_destination(FunctionHandle *handle, FunctionEntry *entry, char *destination, short *confirm_each);
+int check_file_destination(FunctionHandle *handle,
+						   FunctionEntry *entry,
+						   char *path,
+						   char *destination,
+						   short *confirm_each);
 int function_error(FunctionHandle *handle, char *name, int action_msg, int error_code);
 BOOL function_check_dirs(FunctionHandle *);
 FunctionEntry *function_get_entry(FunctionHandle *);

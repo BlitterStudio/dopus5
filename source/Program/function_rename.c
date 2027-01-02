@@ -205,7 +205,7 @@ DOPUS_FUNC(function_rename)
 
 				// Check destination is ok
 				if ((stricmp(dest_name, entry->name)) == 0 ||
-					(ret = check_file_destination(handle, entry, dest_file, &data->confirm_each)) == 1)
+					(ret = check_file_destination(handle, entry, path->path, dest_file, &data->confirm_each)) == 1)
 				{
 					short suc = 0;
 
