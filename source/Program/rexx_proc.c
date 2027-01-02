@@ -147,6 +147,9 @@ IPC_EntryCode(rexx_proc)
 			// Check refresh timer
 			if (CheckTimer(timer))
 			{
+				// Check changes that are out of date
+				function_filechange_check(handle);
+
 				// See if change list is not empty
 				if (!(IsListEmpty(&handle->filechange)))
 				{
