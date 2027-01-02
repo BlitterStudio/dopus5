@@ -1,0 +1,112 @@
+## version $VER: updatecheck.catalog 1.0 (02.01.2027)
+## codeset 0
+## language polski
+;
+MSG_UPDATE_TITLE
+Aktualizacja Directory Opusa
+; Directory Opus Update
+;
+MSG_OK
+_OK
+; _OK
+;
+MSG_CANCEL
+Ponie_chaj
+; _Cancel
+;
+MSG_GITHUB
+_GitHub
+; _GitHub
+;
+MSG_AMINET
+_Aminet
+; _Aminet
+;
+MSG_INSTALL
+Za_instaluj
+; _Install
+;
+MSG_LATER
+_Póúniej
+; _Later
+;
+MSG_CHECKING
+Sprawdzam dostëpnoôê aktualizacji...
+; Checking for updates...
+;
+MSG_DOWNLOADING
+Pobieram aktualizacjë...
+; Downloading update...
+;
+MSG_UNPACKING
+Rozpakowujë aktualizacjë...
+; Unpacking update...
+;
+MSG_CHOOSE_DRAWER
+Wybierz katalog do pobrania pliku
+; Select a drawer for the download
+;
+MSG_UP_TO_DATE
+Directory Opus %lu.%lu jest aktualny.\n\nNajnowsza wersja w Aminecie to %lu.%lu.
+; Directory Opus %lu.%lu is up to date.\n\nThe latest release on Aminet is %lu.%lu.
+;
+MSG_AVAILABLE
+Dostëpny jest Directory Opus %lu.%lu.\nMasz wersjë %lu.%lu.\n\nSkâd pobraê aktualizacjë?\nOpus potrafi zweryfikowaê tylko archiwum z GitHuba.
+; Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nWhere should Opus download it from?\nIt can only verify the archive from GitHub.
+;
+MSG_AVAILABLE_AMINET
+Dostëpny jest Directory Opus %lu.%lu.\nMasz wersjë %lu.%lu.\n\nPobraê jâ z Aminetu? Opus nie moûe zweryfikowaê\narchiwum, bo nie znalazî biblioteki TLS\n(np. AmiSSL 6).
+; Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nDownload it from Aminet? Opus cannot verify\nthe archive, as it finds no TLS library\n(such as AmiSSL 6).
+;
+MSG_NO_ARCHIVE
+Na GitHubie nie ma jeszcze nowego archiwum dla tego\nsystemu (%s). Spróbuj pobraê je z Aminetu.
+; GitHub has no new archive for this\nsystem (%s) yet. Try Aminet instead.
+;
+MSG_READY
+Nowa wersja znajduje sië w katalogu:\n%s\n\nUruchomiê teraz instalator? Poinformuje Cië,\nkiedy zamknâê Directory Opusa.
+; The new version is in\n%s\n\nStart its installer now? It tells you\nwhen to quit Directory Opus.
+;
+MSG_GET_BY_HAND
+Dostëpny jest Directory Opus %lu.%lu.\nMasz wersjë %lu.%lu.\n\nPobierz jâ z adresu:\n%s
+; Directory Opus %lu.%lu is available.\nYou have version %lu.%lu.\n\nDownload it from\n%s
+;
+MSG_NO_TCPIP
+Sprawdzanie aktualizacji wymaga uruchomionego\nstosu TCP/IP.
+; Checking for updates needs a running\nTCP/IP stack.
+;
+MSG_NO_CONNECTION
+Nie udaîo sië poîâczyê z %s.
+; Could not connect to %s.
+;
+MSG_BAD_CERTIFICATE
+Nie udaîo sië zweryfikowaê certyfikatu GitHuba.\n\nSprawdú, czy data systemowa jest poprawna oraz czy\ncertyfikaty AmiSSL sâ aktualne.
+; GitHub's certificate could not be verified.\n\nCheck that the system date is right and that\nthe AmiSSL certificates are up to date.
+;
+MSG_CONNECTION_LOST
+Serwer %s zamknâî poîâczenie.\n\nGitHub robi tak, gdy wolniejsza Amiga potrzebuje\nponad dziesiëciu sekund na nawiâzanie poîâczenia.\nSpróbuj wtedy pobraê aktualizacjë z Aminetu.
+; %s closed the connection.\n\nGitHub does this when a slow Amiga needs\nmore than about ten seconds to connect.\nTry Aminet instead then.
+;
+MSG_BAD_ANSWER
+Serwer %s zwróciî nieoczekiwanâ odpowiedú\n(status HTTP %ld). Spróbuj ponownie póúniej.
+; %s sent an unexpected answer\n(HTTP status %ld). Try again later.
+;
+MSG_BAD_CHECKSUM
+Pobrane archiwum jest uszkodzone\ni zostaîo usuniëte.
+; The downloaded archive is damaged\nand was deleted.
+;
+MSG_WRITE_ERROR
+Nie udaîo sië zapisaê archiwum.\nCzy na dysku jest wystarczajâco duûo wolnego miejsca?
+; The archive could not be written.\nIs there enough free space?
+;
+MSG_UNPACK_ERROR
+Nie udaîo sië rozpakowaê archiwum.\n\nZostaîo zapisane jako:\n%s
+; The archive could not be unpacked.\n\nIt is saved as\n%s
+;
+MSG_NO_MEMORY
+Za maîo pamiëci!
+; Not enough memory!
+;
+MSG_NO_INSTALLER
+Nie udaîo sië uruchomiê instalatora.\n\nUruchom rëcznie "Install DOpus5" w katalogu:\n%s
+; The installer could not be started.\n\nStart "Install DOpus5" yourself in\n%s
+;

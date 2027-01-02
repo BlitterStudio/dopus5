@@ -1007,35 +1007,35 @@ MSG_FUNCED_ARGUMENT_8
 ; {s}\tSource directory name
 ;
 MSG_FUNCED_ARGUMENT_9
-{f!}\tJak {f}, ale nie wymagane
+{f!}\tJak {f}, lecz niewymagane
 ; {f!}\tAs {f} but not required
 ;
 MSG_FUNCED_ARGUMENT_10
-{fu!}\tJak {fu}, ale nie wymagane
+{fu!}\tJak {fu}, lecz niewymagane
 ; {fu!}\tAs {fu} but not required
 ;
 MSG_FUNCED_ARGUMENT_11
-{F!}\tJak {F}, ale nie wymagane
+{F!}\tJak {F}, lecz niewymagane
 ; {F!}\tAs {F} but not required
 ;
 MSG_FUNCED_ARGUMENT_12
-{o!}\tJak {o}, ale nie wymagane
+{o!}\tJak {o}, lecz niewymagane
 ; {o!}\tAs {o} but not required
 ;
 MSG_FUNCED_ARGUMENT_13
-{ou!}\tJak {ou}, ale nie wymagane
+{ou!}\tJak {ou}, lecz niewymagane
 ; {ou!}\tAs {ou} but not required
 ;
 MSG_FUNCED_ARGUMENT_14
-{O!}\tJak {O}, ale nie wymagane
+{O!}\tJak {O}, lecz niewymagane
 ; {O!}\tAs {O} but not required
 ;
 MSG_FUNCED_ARGUMENT_15
-{d!}\tJak {d}, ale nie wymagane
+{d!}\tJak {d}, lecz niewymagane
 ; {d!}\tAs {d} but not required
 ;
 MSG_FUNCED_ARGUMENT_16
-{s!}\tJak {s}, ale nie wymagane
+{s!}\tJak {s}, lecz niewymagane
 ; {s!}\tAs {s} but not required
 ;
 MSG_FUNCED_ARGUMENT_17

@@ -267,11 +267,11 @@ MSG_FTP_TIMEOUT
 ; (Connection timed out)
 ;
 MSG_FTP_CONN_REFUSED
-(Brak zgody na poîâczenie)
+(Poîâczenie odrzucone)
 ; (Connection refused)
 ;
 MSG_FTP_NO_ROUTE
-(Nie mogë znaleúê serwera)
+(Brak trasy do serwera)
 ; (No route to host)
 ;
 MSG_ERR_XX
@@ -403,7 +403,7 @@ Ten moduî FTP wymaga DOpusa\nw wersji 5.51 lub nowszej!
 ; This OpusFTP module requires\nDOpus version 5.51 or higher!
 ;
 MSG_QUERYSAVE
-Ustawienia moduîu FTP zostaîy zmienione, lecz\nnie zapisane. Czy chcesz je teraz zapisaê?
+Ustawienia moduîu FTP zostaîy zmienione, lecz\nniezapisane. Czy chcesz je teraz zapisaê?
 ; You have modified the FTP config and not\nsaved it. Would you like to?
 ;
 MSG_FTP_USE
