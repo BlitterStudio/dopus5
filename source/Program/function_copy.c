@@ -815,7 +815,9 @@ DOPUS_FUNC(function_copy)
 					}
 
 					// Check that a file can be read before the one it replaces is deleted
+					// (with Skip All, nothing is replaced)
 					if (ok && !link_flag && entry->type < 0 && !(entry->flags & FUNCENTF_ICON) &&
+						!(data->confirm_each & COPYF_SKIP_ALL) &&
 						(ret = copy_check_source(handle, entry, source_file, dest_file, move_flag)) != 1)
 						ok = 0;
 
