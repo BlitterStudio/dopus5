@@ -739,7 +739,10 @@ PATCHED_2(BPTR, LIBFUNC L_PatchedOpen, d1, char *, name, d2, LONG, accessMode)
 			{
 				// Fill out handle
 				handle->fhw_FileHandle = file;
-				handle->fhw_Flags = 0;
+
+				// Buffered output (FPuts etc) doesn't call the patched Write(), so
+				// assume that a file opened for writing is written to
+				handle->fhw_Flags = (accessMode == MODE_OLDFILE) ? 0 : FHWF_WRITTEN;
 				handle->fhw_Parent = lock;
 
 				// Lock file list
@@ -831,6 +834,10 @@ PATCHED_1(BOOL, LIBFUNC L_PatchedClose, d1, BPTR, file)
 	{
 		struct LibData *data;
 		struct MyLibrary *libbase;
+		struct FileInfoBlock *fib = NULL;
+		struct Process *task = NULL;
+		APTR wsave = (APTR)-1;
+		BPTR parent = 0;
 		BOOL res;
 
 		// Get library
@@ -867,10 +874,6 @@ PATCHED_1(BOOL, LIBFUNC L_PatchedClose, d1, BPTR, file)
 				// Did the file get written to?
 				if (handle->fhw_Flags & FHWF_WRITTEN)
 				{
-					struct FileInfoBlock *fib;
-					APTR wsave = (APTR)-1;
-					struct Process *task;
-
 					// Find process
 					if ((task = (struct Process *)FindTask(NULL)))
 					{
@@ -894,23 +897,16 @@ PATCHED_1(BOOL, LIBFUNC L_PatchedClose, d1, BPTR, file)
 						L_DevNameFromLockDopus(handle->fhw_Parent, path, 512, libbase);
 						AddPart(path, "", 512);
 
-						// Got path?
-						if (*path)
-						{
-							// Examine the file
+						// Examine the file
 #ifdef USE_64BIT
-							if (L_ExamineHandle64(file, (FileInfoBlock64 *)fib))
+						if (!*path || !L_ExamineHandle64(file, (FileInfoBlock64 *)fib))
 #else
-							if (ExamineFH(file, fib))
+						if (!*path || !ExamineFH(file, fib))
 #endif
-							{
-								// Send notification
-								L_SendNotifyMsg(DN_DOS_ACTION, 0, DNF_DOS_CLOSE, 0, path, fib, libbase);
-							}
+						{
+							L_FreeMemH(fib);
+							fib = NULL;
 						}
-
-						// Free fib
-						L_FreeMemH(fib);
 					}
 
 					// Fix requesters
@@ -918,8 +914,8 @@ PATCHED_1(BOOL, LIBFUNC L_PatchedClose, d1, BPTR, file)
 						task->pr_WindowPtr = wsave;
 				}
 
-				// Unlock parent lock
-				UnLock(handle->fhw_Parent);
+				// Keep the parent lock until the file is closed
+				parent = handle->fhw_Parent;
 
 				// Free wrapper handle
 				FreeVec(handle);
@@ -928,6 +924,51 @@ PATCHED_1(BOOL, LIBFUNC L_PatchedClose, d1, BPTR, file)
 
 		// Close file
 		res = WB_CALL_OLD_1(BOOL, WB_PATCH_CLOSE, d1, file);
+
+		// Did we have a wrapper?
+		if (parent)
+		{
+			LONG error = IoErr();
+
+			// Did the file get written to?
+			if (fib)
+			{
+				BPTR lock, old;
+
+				// Disable requesters
+				if (task)
+					task->pr_WindowPtr = (APTR)-1;
+
+				// Closing writes out buffered data, so get the final size
+				old = CurrentDir(parent);
+				if ((lock = Lock((char *)fib->fib_FileName, ACCESS_READ)))
+				{
+#ifdef USE_64BIT
+					L_ExamineLock64(lock, (FileInfoBlock64 *)fib);
+#else
+					Examine(lock, fib);
+#endif
+					UnLock(lock);
+				}
+				CurrentDir(old);
+
+				// Send notification
+				L_SendNotifyMsg(DN_DOS_ACTION, 0, DNF_DOS_CLOSE, 0, (char *)(fib + 1), fib, libbase);
+
+				// Free fib
+				L_FreeMemH(fib);
+
+				// Fix requesters
+				if (task)
+					task->pr_WindowPtr = wsave;
+			}
+
+			// Unlock parent lock
+			UnLock(parent);
+
+			// Keep the result of Close()
+			SetIoErr(error);
+		}
 
 		atomic_dec(&usecount[WB_PATCH_CLOSE]);
 		return res;

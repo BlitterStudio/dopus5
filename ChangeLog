@@ -1,3 +1,12 @@
+[dopus5 next] Show the right details with Live Folder Updates
+Program and library change; version bump deferred.
+
+- With "Live Folder Updates (DOS Patches)" on, files written with buffered
+  output, for example with "Echo >file", no longer show a size of 0.
+- If Opus replaced, moved or deleted a file within seconds of another
+  program creating it, the Lister went back to the old details or showed a
+  file that was gone. It now shows what is on the disk.
+
 [dopus5 next] Remove duplicate filetypes with underscores on an upgrade
 Release archive change; no version bump.
 

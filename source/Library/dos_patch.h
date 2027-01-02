@@ -37,7 +37,7 @@ struct FileHandleWrapper
 	BPTR fhw_Parent;
 };
 
-#define FHWF_WRITTEN (1 << 0)  // File has been written to
+#define FHWF_WRITTEN (1 << 0)  // File has (or may have) been written to
 
 struct FileHandleWrapper *find_filehandle(BPTR file, struct LibData *data);
 

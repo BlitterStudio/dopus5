@@ -23,6 +23,9 @@ For more information on Directory Opus for Windows please see:
 
 #include "dopus.h"
 
+// Counts how often functions have applied their own changes
+static volatile ULONG function_change_count = 0;
+
 // Find a list of file changes for a path
 FileChangeList *function_find_filechanges(FunctionHandle *handle,
 										  FileChangeList *start,
@@ -810,6 +813,14 @@ void function_filechange_do(FunctionHandle *handle, BOOL strip)
 	// Unlock lister list
 	unlock_listlock(&GUI->lister_list);
 
+	// Changes of a function make pending DOS notifications out of date
+	if (handle->ipc)
+	{
+		Forbid();
+		++function_change_count;
+		Permit();
+	}
+
 	// Strip used changes?
 	if (strip)
 	{
@@ -855,6 +866,85 @@ void function_filechange_do(FunctionHandle *handle, BOOL strip)
 				list->count = 0;
 		}
 	}
+}
+
+// Bring changes from DOS notifications up to date with the disk. They wait for
+// the refresh timer, so a function can have replaced, moved or deleted the
+// files since. Only the ARexx process calls this, before each refresh.
+void function_filechange_check(FunctionHandle *handle)
+{
+	static ULONG last_count[2] = {0, 0};
+	FileChangeList *list;
+	struct Process *proc;
+	APTR wsave;
+	ULONG count;
+	BOOL changed;
+	D_S(struct FileInfoBlock, fib)
+
+	// Compare with the count of two refreshes ago, because a notification can
+	// arrive too late for the refresh that follows the function's changes
+	count = function_change_count;
+	changed = (count != last_count[1]);
+	last_count[1] = last_count[0];
+	last_count[0] = count;
+	if (!changed)
+		return;
+
+	// Turn requesters off
+	proc = (struct Process *)FindTask(0);
+	wsave = proc->pr_WindowPtr;
+	proc->pr_WindowPtr = (APTR)-1;
+
+	// Go through lists
+	for (list = (FileChangeList *)handle->filechange.lh_Head; list->node.ln_Succ;
+		 list = (FileChangeList *)list->node.ln_Succ)
+	{
+		FileChange *change, *next;
+
+		// Go through changes
+		for (change = (FileChange *)list->files.mlh_Head; change->node.ln_Succ; change = next)
+		{
+			BPTR lock;
+			BOOL exists = 0;
+
+			// Cache next
+			next = (FileChange *)change->node.ln_Succ;
+
+			// Renames don't describe the current state of a file
+			if (change->node.ln_Type == FCTYPE_RENAME || change->flags & FMF_NAME)
+				continue;
+
+			// Examine the file
+			stccpy(handle->work_buffer, list->path, 512);
+			AddPart(handle->work_buffer, change->fib->fib_FileName, 768);
+			if ((lock = Lock(handle->work_buffer, ACCESS_READ)))
+			{
+#ifdef USE_64BIT
+				exists = ExamineLock64(lock, (FileInfoBlock64 *)fib) ? 1 : 0;
+#else
+				exists = Examine(lock, fib) ? 1 : 0;
+#endif
+				UnLock(lock);
+			}
+
+			// Use the current details, but keep the name (a link gives that of its target)
+			if (exists && change->node.ln_Type != FCTYPE_DEL)
+			{
+				stccpy(fib->fib_FileName, change->fib->fib_FileName, sizeof(fib->fib_FileName));
+				CopyMem((char *)fib, (char *)change->fib, sizeof(struct FileInfoBlock));
+			}
+
+			// Forget a file that has gone, or the removal of one that is back
+			else if (exists == (change->node.ln_Type == FCTYPE_DEL))
+			{
+				Remove((struct Node *)change);
+				free_filechange(change);
+			}
+		}
+	}
+
+	// Restore requesters
+	proc->pr_WindowPtr = wsave;
 }
 
 // Free all file changes of a handle (before its memory goes)
