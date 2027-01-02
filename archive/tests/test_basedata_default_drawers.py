@@ -223,7 +223,6 @@ class InstallerTests(unittest.TestCase):
         pairs = re.findall(r'\(set #oldft-name "([^"]+)"\)\s*\(set #newft-name "([^"]+)"\)\s*'
                            r'\(P_RENAMED_FILETYPE\)', self.script)
 
-        self.assertIn(("All,_Directories", "All, Directories"), pairs)
         self.assertIn(("Archives_over_XAD", "Archive, XAD"), pairs)
         for old, new in pairs:
             with self.subTest(old=old):

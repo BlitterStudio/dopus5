@@ -1,6 +1,6 @@
 @database dopus5
 @master dopus5.guide
-@$VER: Dopus5Guide 58.56 (1.1.2027)
+@$VER: Dopus5Guide 58.57 (2.1.2027)
 @author "Mark Anderson, Andrew Dunbar, Dr Greg Perry, Leo Davidson and Dave Clarke"
 @(c) "Directory Opus 5 Help Guide (c) GPSoftware 1999"
 @(c) "Directory Opus 5 Help Guide (c) DOPUS5 Open Source Team 2012-2026"
@@ -91,9 +91,10 @@ Upgrade:
   The installer also offers to remove the outdated stored filetypes that
   older releases left in DOpus5:Storage/Filetypes, including the stored
   copies of filetypes that are installed now.  Archives_over_XAD is
-  called Archive, XAD now, and some installations have a second copy of
-  All, Directories called All,_Directories; when an upgrade finds both
-  names of one of them, the installer asks which one to keep.
+  called Archive, XAD now; when an upgrade finds both, the installer asks
+  which one to keep.  Some installations have filetypes twice, for example
+  Archive, ARC and Archive,_ARC.  The installer removes the one with the
+  underscores when both are the same, and asks when they differ.
 
 Installing by hand:
   The archive keeps the program files and the default configuration

@@ -510,7 +510,26 @@
 ; Releases up to 5.102 named the files in Storage/Filetypes differently
 ; ("Picture,_GIF" is now "Graphics, Pic-GIF") and kept copies of filetypes
 ; that are now installed; 5.103 and 5.104 stored 61 filetypes that are
-; installed now.  A file is only removed when its replacement is present.
+; installed now.  Some installations also have the current names with "_"
+; for every space ("Archive,_ARC"), in this drawer and in Filetypes; no
+; release since 5.103 has them, so the tool that unpacked or copied the
+; files must have changed the names.  A file is only removed when its
+; replacement is present.
+
+; Sets #us-old to #us-name with "_" for every space.
+(procedure P_UNDERSCORE
+   (set #us-old "")
+   (set #us-n 0)
+   (set #us-len (strlen #us-name))
+   (while (< #us-n #us-len)
+      (set #us-char (substr #us-name #us-n 1))
+      (if (= #us-char " ")
+          (set #us-char "_"))
+      (set #us-old (cat #us-old #us-char))
+      (set #us-n (+ #us-n 1))))
+
+(set #ship-stored (tackon #src "Storage/Filetypes"))
+(set #ship-installed (tackon #defaults "Filetypes"))
 
 (set #olds (tackon #dest "Storage/Filetypes"))
 (set #oldft-pass 0)
@@ -634,7 +653,27 @@
    (set #old "System, Library"              #new (tackon #dest "Filetypes/System, Library")) (P_OLD_FILETYPE)
    (set #old "System, MUI Classes"          #new (tackon #dest "Filetypes/System, MUI Classes")) (P_OLD_FILETYPE)
    (set #old "System, Program"              #new (tackon #dest "Filetypes/System, Program")) (P_OLD_FILETYPE)
-   (set #old "System, Shell Script"         #new (tackon #dest "Filetypes/System, Shell Script")) (P_OLD_FILETYPE))
+   (set #old "System, Shell Script"         #new (tackon #dest "Filetypes/System, Shell Script")) (P_OLD_FILETYPE)
+   ; Current names with underscores.  A name without spaces stays the same
+   ; and is skipped.
+   (foreach #ship-stored "#?"
+      (
+         (set #us-name @each-name)
+         (P_UNDERSCORE)
+         (set #old #us-old)
+         (set #new (tackon #olds #us-name))
+         (if (<> #us-old #us-name)
+             (P_OLD_FILETYPE))
+      ))
+   (foreach #ship-installed "#?"
+      (
+         (set #us-name @each-name)
+         (P_UNDERSCORE)
+         (set #old #us-old)
+         (set #new (tackon #dest (cat "Filetypes/" #us-name)))
+         (if (<> #us-old #us-name)
+             (P_OLD_FILETYPE))
+      )))
 
 (if #upgrade
     (
@@ -652,9 +691,9 @@
 
 ; Installed filetypes that releases or older installations had under
 ; another file name.  An upgrade adds the file under the current name, so
-; keep only one of them.  "All,_Directories" is a copy of "All, Directories"
-; that some installations have; Archives_over_XAD is "Archive, XAD" since
-; the release after 5.104.
+; keep only one of them.  Archives_over_XAD is "Archive, XAD" since the
+; release after 5.104.  A name with underscores for spaces is removed
+; without a question when both files are the same.
 
 (procedure P_RENAMED_FILETYPE
    (set #oldft (tackon #dest (cat "Filetypes/" #oldft-name)))
@@ -664,7 +703,7 @@
             (= 1 (exists #newft (noreq))))
        (if (askbool
               (prompt "The " #oldft-name " filetype is now called " #newft-name ".\n\nRemove " #oldft-name " and use " #newft-name "?")
-              (help "Both files hold the same filetype, so Opus would use it twice. Answer Yes to use the one from this release.\n\nIf you changed " #oldft-name ", answer No: it stays and " #newft-name " is removed.")
+              (help "Both files hold the same filetype, so Opus would use it twice. Answer Yes to use " #newft-name ".\n\nIf you changed " #oldft-name " and want to keep it, answer No: it stays and " #newft-name " is removed.")
               (default 1))
            (delete #oldft
               (prompt "Remove " #oldft)
@@ -675,8 +714,31 @@
               (help "")
               (optional "force")))))
 
-(set #oldft-name "All,_Directories")  (set #newft-name "All, Directories") (P_RENAMED_FILETYPE)
-(set #oldft-name "Archives_over_XAD") (set #newft-name "Archive, XAD")     (P_RENAMED_FILETYPE)
+(procedure P_UNDERSCORED_FILETYPE
+   (set #oldft (tackon #dest (cat "Filetypes/" #oldft-name)))
+   (set #newft (tackon #dest (cat "Filetypes/" #newft-name)))
+   (if (and (= 1 (exists #oldft (noreq)))
+            (= 1 (exists #newft (noreq))))
+       (if (= (getsum #oldft) (getsum #newft))
+           (delete #oldft
+              (prompt "Remove " #oldft ", a copy of " #newft-name)
+              (help "")
+              (optional "force"))
+           (P_RENAMED_FILETYPE))))
+
+(set #oldft-name "Archives_over_XAD") (set #newft-name "Archive, XAD") (P_RENAMED_FILETYPE)
+
+(if #upgrade
+    (foreach #ship-installed "#?"
+       (
+          (set #us-name @each-name)
+          (P_UNDERSCORE)
+          (set #oldft-name #us-old)
+          (set #newft-name #us-name)
+          ; The same name would delete the file itself
+          (if (<> #oldft-name #newft-name)
+              (P_UNDERSCORED_FILETYPE))
+       )))
 
 (complete 85)
 
