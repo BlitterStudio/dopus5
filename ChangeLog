@@ -1,3 +1,10 @@
+[dopus5 next] Keep the old file when its replacement can't be read
+Program change; version bump deferred.
+
+- A copy or a move to another disk deleted the file it replaced before it
+  tried to read the new one. If the new file was protected from reading or
+  could not be opened, the old file was lost. Opus now checks this first.
+
 [dopus5 next] Keep overwritten files in the Lister
 Program change; version bump deferred.
 
