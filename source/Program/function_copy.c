@@ -809,7 +809,8 @@ DOPUS_FUNC(function_copy)
 					}
 
 					// Check destination is ok to write to
-					if (ok && (ret = check_file_destination(handle, entry, dest_file, &data->confirm_each)) == 1)
+					if (ok &&
+						(ret = check_file_destination(handle, entry, path->path, dest_file, &data->confirm_each)) == 1)
 					{
 						long error = 0;
 
@@ -1103,6 +1104,12 @@ DOPUS_FUNC(function_copy)
 				// Delete file (or icon)
 				if (icon)
 					suc = DeleteDiskObject(source_no_icon);
+
+				// A top-level file is removed from the listers by function_cleanup()
+				else if (entry->flags & FUNCENTF_TOP_LEVEL)
+					suc = OriginalDeleteFile(source_file);
+
+				// Otherwise, allow patched function to be used
 				else
 					suc = DeleteFile(source_file);
 
@@ -1736,7 +1743,15 @@ int function_copy_file(struct FileInfoBlock *s_info,
 
 	// Otherwise, delete failed file
 	else if (out_file)
-		DeleteFile(dest_file);
+	{
+		// A top-level file is not in the listers yet
+		if (copy_flags & COPY_TOP_LEVEL)
+			OriginalDeleteFile(dest_file);
+
+		// Otherwise, allow patched function to be used
+		else
+			DeleteFile(dest_file);
+	}
 
 	return ret_code;
 }
