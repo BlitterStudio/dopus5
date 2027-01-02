@@ -1,3 +1,11 @@
+[dopus5 next] Keep overwritten files in the Lister
+Program change; version bump deferred.
+
+- With "Live Folder Updates (DOS Patches)" on, files that a copy, move or
+  rename replaced disappeared from the Lister up to five seconds later,
+  although they were on the disk. The same happened to files that were moved
+  to another disk and straight back (issue #392).
+
 [dopus5 next] Remove duplicate filetypes with underscores on an upgrade
 Release archive change; no version bump.
 
