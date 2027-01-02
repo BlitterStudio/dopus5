@@ -868,6 +868,32 @@ void function_filechange_do(FunctionHandle *handle, BOOL strip)
 	}
 }
 
+// Examine a file, returns 0 or the error code
+static LONG filechange_examine(FunctionHandle *handle, char *path, char *name, struct FileInfoBlock *fib)
+{
+	BPTR lock;
+	LONG error = 0;
+
+	// Lock the file
+	stccpy(handle->work_buffer, path, 512);
+	AddPart(handle->work_buffer, name, 768);
+	if (!(lock = Lock(handle->work_buffer, ACCESS_READ)))
+		return IoErr();
+
+	// Examine it
+#ifdef USE_64BIT
+	if (!ExamineLock64(lock, (FileInfoBlock64 *)fib))
+#else
+	if (!Examine(lock, fib))
+#endif
+		error = IoErr();
+	UnLock(lock);
+
+	// Keep the name, a link gives that of its target
+	stccpy(fib->fib_FileName, name, sizeof(fib->fib_FileName));
+	return error;
+}
+
 // Bring changes from DOS notifications up to date with the disk. They wait for
 // the refresh timer, so a function can have replaced, moved or deleted the
 // files since. Only the ARexx process calls this, before each refresh.
@@ -904,38 +930,47 @@ void function_filechange_check(FunctionHandle *handle)
 		// Go through changes
 		for (change = (FileChange *)list->files.mlh_Head; change->node.ln_Succ; change = next)
 		{
-			BPTR lock;
-			BOOL exists = 0;
+			LONG error;
+			BOOL forget = 0;
+
+			// A rename becomes the removal of the old name and a new file. It goes
+			// first, so that the loop also checks the removal. Notifications cut the
+			// new name to 78 characters, and a cut name can't be looked up.
+			if (change->flags & FMF_NAME)
+			{
+				error = -1;
+				if (strlen((char *)change->fib->fib_Comment) < 78)
+					error = filechange_examine(handle, list->path, (char *)change->fib->fib_Comment, fib);
+				if (!error || error == ERROR_OBJECT_NOT_FOUND)
+				{
+					function_filechange_delfile(handle, list->path, change->fib->fib_FileName, 0, TRUE);
+					change->node.ln_Type = FCTYPE_ADD;
+					change->flags = 0;
+				}
+			}
+
+			// Examine the file
+			else
+				error = filechange_examine(handle, list->path, change->fib->fib_FileName, fib);
 
 			// Cache next
 			next = (FileChange *)change->node.ln_Succ;
 
-			// Renames don't describe the current state of a file
-			if (change->node.ln_Type == FCTYPE_RENAME || change->flags & FMF_NAME)
-				continue;
+			// Forget the removal of a file that is back
+			if (change->node.ln_Type == FCTYPE_DEL)
+				forget = (!error || error == ERROR_OBJECT_IN_USE);
 
-			// Examine the file
-			stccpy(handle->work_buffer, list->path, 512);
-			AddPart(handle->work_buffer, change->fib->fib_FileName, 768);
-			if ((lock = Lock(handle->work_buffer, ACCESS_READ)))
-			{
-#ifdef USE_64BIT
-				exists = ExamineLock64(lock, (FileInfoBlock64 *)fib) ? 1 : 0;
-#else
-				exists = Examine(lock, fib) ? 1 : 0;
-#endif
-				UnLock(lock);
-			}
-
-			// Use the current details, but keep the name (a link gives that of its target)
-			if (exists && change->node.ln_Type != FCTYPE_DEL)
-			{
-				stccpy(fib->fib_FileName, change->fib->fib_FileName, sizeof(fib->fib_FileName));
+			// Use the current details
+			else if (error == 0)
 				CopyMem((char *)fib, (char *)change->fib, sizeof(struct FileInfoBlock));
-			}
 
-			// Forget a file that has gone, or the removal of one that is back
-			else if (exists == (change->node.ln_Type == FCTYPE_DEL))
+			// Forget a file that has gone. Other errors don't mean that, for
+			// example another program can still be writing the file.
+			else
+				forget = (error == ERROR_OBJECT_NOT_FOUND);
+
+			// Forget this change?
+			if (forget)
 			{
 				Remove((struct Node *)change);
 				free_filechange(change);
